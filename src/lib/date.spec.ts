@@ -6,6 +6,7 @@ import {
 	formatTimeRange,
 	formatWhen,
 	weekAhead,
+	weekBack,
 } from "./date";
 
 describe("JST 表示", () => {
@@ -77,5 +78,22 @@ describe("weekAhead", () => {
 		expect(weekAhead(new Date("2026-11-08T11:00:00Z")).toISOString()).toBe(
 			"2026-11-15T11:00:00.000Z",
 		);
+	});
+});
+
+describe("weekBack", () => {
+	// JST 11/29(日) 18:25
+	const now = new Date("2026-11-29T09:25:00Z");
+
+	it("最初の回は、7 日前の 0 時（JST）から、今日のぶんを含めて次の正時まで", () => {
+		const { from, to } = weekBack(0, now);
+		expect(from.toISOString()).toBe("2026-11-21T15:00:00.000Z");
+		expect(to.toISOString()).toBe("2026-11-29T10:00:00.000Z");
+	});
+
+	it("次の回からは、その前の 7 日を日付の境目で切る（前の回と隙間も重なりも無い）", () => {
+		const { from, to } = weekBack(1, now);
+		expect(from.toISOString()).toBe("2026-11-14T15:00:00.000Z");
+		expect(to.toISOString()).toBe(weekBack(0, now).from.toISOString());
 	});
 });
