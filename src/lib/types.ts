@@ -84,6 +84,8 @@ export type ActorProfile = ActorRef & {
 	hasManager: boolean;
 	avatarUrl: string | null;
 	headerUrl: string | null;
+	// ハコのポスター（管理者が上げた画像）
+	posterUrl: string | null;
 	summary: string | null;
 	url: string | null;
 	xHandle: string | null;

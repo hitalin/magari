@@ -4,9 +4,10 @@ import { type LinkedSns, shownSns } from "#lib/actor.ts";
 import { wallKey } from "#lib/graffiti.ts";
 import { parseHandleInput, shortId } from "#lib/id.ts";
 import { linkedSns } from "#lib/server/events.ts";
+import { checkFlyer, putPoster } from "#lib/server/flyer-upload.ts";
 import { overpaint, setWallOpen } from "#lib/server/graffiti.ts";
 import { requireActor } from "#lib/server/me.ts";
-import { deleteMedia } from "#lib/server/media.ts";
+import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
 	addMember,
 	getManagedActor,
@@ -14,6 +15,7 @@ import {
 	type ManagedActor,
 	removeMember,
 	setHeaderKey,
+	setPosterKey,
 	updateActorPage,
 } from "#lib/server/spaces.ts";
 import { actorSns } from "#lib/sns.ts";
@@ -92,6 +94,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		handle: actor.handle,
 		kind: actor.kind,
 		headerUrl: mediaUrl(actor.headerKey),
+		posterUrl: mediaUrl(actor.posterKey),
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
 		wallOpen: actor.wallOpen,
@@ -175,6 +178,34 @@ export const actions: Actions = {
 		await setHeaderKey(locals.db, actor.id, key);
 		if (actor.headerKey) await deleteMedia(env.MEDIA, actor.headerKey);
 		return { section: "header", ok: true };
+	},
+	// ハコのポスターを上げる。ページに、会のフライヤーと同じように貼る
+	poster: async ({ request, locals, params }) => {
+		const actor = await managed(locals, params.handle);
+		if (actor.kind !== "space") error(404, "見つかりません");
+		const form = await request.formData();
+		const file = form.get("poster");
+		if (!(file instanceof File) || file.size === 0)
+			return fail(400, { section: "poster", error: "画像を選んでください" });
+		const invalid = checkFlyer(file);
+		if (invalid) return fail(400, { section: "poster", error: invalid });
+		const key = await putPoster(
+			env.MEDIA,
+			actor.id,
+			file,
+			await imageSize(env.IMAGES, file),
+		);
+		await setPosterKey(locals.db, actor.id, key);
+		if (actor.posterKey) await deleteMedia(env.MEDIA, actor.posterKey);
+		return { section: "poster", ok: true };
+	},
+	removePoster: async ({ locals, params }) => {
+		const actor = await managed(locals, params.handle);
+		if (actor.posterKey) {
+			await setPosterKey(locals.db, actor.id, null);
+			await deleteMedia(env.MEDIA, actor.posterKey);
+		}
+		return { section: "poster", ok: true };
 	},
 	// このページだけの落書きの壁を開ける・閉じる
 	wall: async ({ request, locals, params }) => {

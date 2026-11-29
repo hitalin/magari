@@ -31,6 +31,7 @@ export function toExport(input: {
 			body: a.body ?? null,
 			avatar: a.avatarUrl ?? null,
 			header: media(a.headerKey),
+			poster: media(a.posterKey),
 			website: a.url ?? null,
 			x: a.xHandle ?? null,
 			misskey: a.misskey ?? null,

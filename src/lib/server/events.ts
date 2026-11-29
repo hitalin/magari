@@ -509,6 +509,7 @@ export async function getActorByHandle(
 			name: actors.name,
 			avatarUrl: actors.avatarUrl,
 			headerKey: actors.headerKey,
+			posterKey: actors.posterKey,
 			summary: actors.summary,
 			url: actors.url,
 			xHandle: actors.xHandle,
@@ -537,7 +538,7 @@ export async function getActorByHandle(
 		.from(actorMembers)
 		.where(eq(actorMembers.actorId, row.id))
 		.limit(1);
-	const { headerKey, userId, floorPlan, wallOpen, ...rest } = row;
+	const { headerKey, posterKey, userId, floorPlan, wallOpen, ...rest } = row;
 	const linked =
 		row.kind === "person" && userId
 			? (await linkedSns(db, [userId])).get(userId)
@@ -549,6 +550,7 @@ export async function getActorByHandle(
 			...shownSns(row, linked),
 			hasManager: userId !== null || member !== undefined,
 			headerUrl: mediaUrl(headerKey),
+			posterUrl: mediaUrl(posterKey),
 			wall: wallOpen ? wallKey("actor", row.id) : null,
 		},
 		showSamples,

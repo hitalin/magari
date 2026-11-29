@@ -14,6 +14,7 @@ describe("toExport", () => {
 				kind: "person",
 				name: "太郎",
 				headerKey: "actors/a/b.jpg",
+				posterKey: "posters/a/c.jpg",
 				createdAt: at,
 				updatedAt: at,
 				id: "internal",
@@ -48,6 +49,7 @@ describe("toExport", () => {
 		expect(doc.exportedAt).toBe("2026-12-01T10:00:00.000Z");
 		expect(doc.pages[0].url).toBe("https://magari.cc/@taro");
 		expect(doc.pages[0].header).toBe("https://magari.cc/i/actors/a/b.jpg");
+		expect(doc.pages[0].poster).toBe("https://magari.cc/i/posters/a/c.jpg");
 		expect(doc.events[0].url).toBe("https://magari.cc/e/abc123");
 		expect(doc.events[0].startsAt).toBe("2026-12-01T10:00:00.000Z");
 		expect(doc.events[0].endsAt).toBeNull();
@@ -82,6 +84,7 @@ describe("toExport", () => {
 			"seriesId",
 			"hiddenAt",
 			"headerKey",
+			"posterKey",
 			"coverKey",
 			"sourceUid",
 			"internal",

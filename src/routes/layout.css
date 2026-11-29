@@ -239,6 +239,33 @@ h4 {
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		padding-left: 0.6rem;
+		/* 一覧を送っても、いま見ているのがどの日か分かるよう、次の日付が来るまでナビの下に残す。
+		   上の余白は、ナビのぼかしの裾（1.5rem）に字が掛からないようにするぶん */
+		position: sticky;
+		top: var(--spacing-header);
+		z-index: 2;
+		padding-block: 0.75rem 0.25rem;
+		margin-top: -0.75rem;
+	}
+	/* 残っている日付の下を通る行は、ナビと同じくぼかしで溶かす（下端へ向けて消えるので帯に見えない）。
+	   地の色は、貼り付いている間だけ敷く（いつも敷くと、アスファルトの上で帯に見える）。
+	   貼り付いたかを見られないブラウザ（scroll-state の無いもの）は、ぼかしだけ */
+	.day-rule {
+		container-type: scroll-state;
+	}
+	.day-rule::before {
+		content: "";
+		position: absolute;
+		inset: 0 -0.6rem -0.75rem;
+		z-index: -1;
+		pointer-events: none;
+		backdrop-filter: blur(14px);
+		mask-image: linear-gradient(to bottom, #000 65%, transparent);
+	}
+	@container scroll-state(stuck: top) {
+		.day-rule::before {
+			background: color-mix(in srgb, var(--color-bg) 84%, transparent);
+		}
 	}
 	.day-rule::after {
 		content: "";

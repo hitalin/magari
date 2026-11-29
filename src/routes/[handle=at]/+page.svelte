@@ -7,6 +7,7 @@ import FloorPlan from "#lib/components/FloorPlan.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey } from "#lib/date.ts";
+import { flyerStyle } from "#lib/flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { KIND_LABEL } from "#lib/types.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
@@ -81,8 +82,10 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 	<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="mt-4 aspect-[21/9] w-full rounded-lg border border-line object-cover sm:aspect-[3/1]" />
 {/if}
 
+<!-- ポスターのあるハコは、看板の横にポスターを貼る（狭い画面では看板の下） -->
+<div class={actor.posterUrl ? 'mb-8 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-10' : 'contents'}>
 <!-- ハコ（箱）のページは段ボールの看板 -->
-<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8">
+<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} {actor.posterUrl ? '' : 'mb-8'} p-6 sm:p-8">
 	<!-- 名刺は X や Misskey のプロフィールと同じ並び: 左上に顔、右上に編集、その下に名前・@ID・ひとこと・リンク -->
 	<div class="flex items-start justify-between gap-4">
 		{#if icon}
@@ -141,6 +144,13 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 		</nav>
 	{/if}
 </header>
+{#if actor.posterUrl}
+	<!-- 押すと元の大きさで開く -->
+	<a href={actor.posterUrl} class="flyer-pin mx-auto w-full max-w-[20rem] md:mt-8 md:max-w-none" style="--tilt: {flyerStyle(actor.id).tilt / 2}deg">
+		<Picture src={actor.posterUrl} alt="{actor.name} のポスター" sizes="(min-width: 48rem) 18rem, 20rem" />
+	</a>
+{/if}
+</div>
 
 {#if actor.rooms.length}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->

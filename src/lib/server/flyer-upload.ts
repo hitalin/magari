@@ -16,17 +16,38 @@ export function checkFlyer(file: File): string | null {
 	return null;
 }
 
-// R2 に置いてキーを返す。上げるたびにキーが変わるので、カード画像（cardVersion）も作り直される
-export async function putFlyer(
+type Size = { width: number; height: number };
+
+async function put(
 	media: R2Bucket,
-	eventId: string,
+	dir: string,
 	file: File,
-	// 画像の大きさ（imageSize）。分かれば名前に入れる
-	size: { width: number; height: number } | null = null,
+	size: Size | null,
 ): Promise<string> {
-	const key = `flyers/${eventId}/${sizedName(shortId(), IMAGE_TYPES[file.type], size)}`;
+	const key = `${dir}/${sizedName(shortId(), IMAGE_TYPES[file.type], size)}`;
 	await media.put(key, await file.arrayBuffer(), {
 		httpMetadata: { contentType: file.type },
 	});
 	return key;
+}
+
+// R2 に置いてキーを返す。上げるたびにキーが変わるので、カード画像（cardVersion）も作り直される
+export function putFlyer(
+	media: R2Bucket,
+	eventId: string,
+	file: File,
+	// 画像の大きさ（imageSize）。分かれば名前に入れる
+	size: Size | null = null,
+): Promise<string> {
+	return put(media, `flyers/${eventId}`, file, size);
+}
+
+// ハコのポスター。受け取れる画像は会のフライヤーと同じ（checkFlyer）
+export function putPoster(
+	media: R2Bucket,
+	actorId: string,
+	file: File,
+	size: Size | null = null,
+): Promise<string> {
+	return put(media, `posters/${actorId}`, file, size);
 }

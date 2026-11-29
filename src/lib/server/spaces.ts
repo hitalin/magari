@@ -220,6 +220,17 @@ export async function setHeaderKey(
 		.where(eq(actors.id, actorId));
 }
 
+export async function setPosterKey(
+	db: Db,
+	actorId: string,
+	posterKey: string | null,
+) {
+	await db
+		.update(actors)
+		.set({ posterKey, updatedAt: new Date() })
+		.where(eq(actors.id, actorId));
+}
+
 // 会をハコに紐づけるときの解決。handle が空なら null、場でなければ error
 export async function resolveSpace(
 	db: Db,

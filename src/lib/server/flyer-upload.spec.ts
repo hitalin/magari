@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkFlyer, putFlyer } from "./flyer-upload";
+import { checkFlyer, putFlyer, putPoster } from "./flyer-upload";
 
 const file = (type: string, size = 3) =>
 	new File([new Uint8Array(size)], "a", { type });
@@ -38,5 +38,20 @@ describe("putFlyer", () => {
 			height: 1700,
 		});
 		expect(key).toMatch(/^flyers\/ev1\/[^/]+-1200x1700\.png$/);
+	});
+});
+
+describe("putPoster", () => {
+	it("posters/{ハコの ID}/ の下に、大きさを名前に入れて置く", async () => {
+		const put = vi.fn(async () => null);
+		const media = { put } as unknown as R2Bucket;
+		const key = await putPoster(media, "sp1", file("image/webp"), {
+			width: 1200,
+			height: 1700,
+		});
+		expect(key).toMatch(/^posters\/sp1\/[^/]+-1200x1700\.webp$/);
+		expect(put).toHaveBeenCalledWith(key, expect.any(ArrayBuffer), {
+			httpMetadata: { contentType: "image/webp" },
+		});
 	});
 });

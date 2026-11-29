@@ -56,6 +56,26 @@ const KIND_WORD: Record<string, string> = {
 	</p>
 </section>
 
+{#if data.kind === 'space'}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">ポスター</h2></div>
+		{@render error('poster')}
+		{#if data.posterUrl}
+			<img src={data.posterUrl} alt="今のポスター" class="mb-3 w-full max-w-[14rem] border border-line" />
+		{/if}
+		<div class="flex flex-wrap items-center gap-3">
+			<form method="POST" action="?/poster" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+				<input type="file" name="poster" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" />
+				<button type="submit" class="btn">{data.posterUrl ? '差し替える' : 'アップロード'}</button>
+			</form>
+			{#if data.posterUrl}
+				<form method="POST" action="?/removePoster"><button type="submit" class="btn">外す</button></form>
+			{/if}
+		</div>
+		<p class="mt-2 text-xs text-dim">店のポスターやチラシ。ページの看板の横に、切り抜かずにそのまま貼ります。JPEG / PNG / WebP、10MB まで。</p>
+	</section>
+{/if}
+
 <section class="mb-12">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">紹介</h2></div>
 	<form method="POST" action="?/profile" class="space-y-6">
