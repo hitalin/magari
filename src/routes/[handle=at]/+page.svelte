@@ -160,10 +160,8 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 	</section>
 {/if}
 
-<section id="events" class="mb-12 scroll-mt-20">
-	<MonthGrid year={data.calendar.year} month={data.calendar.month} grid={data.calendar.grid} events={data.events} {anchorDays} compact />
-</section>
-
+<!-- 狭い画面では一覧が先（月の升目は 1 画面ぶんあり、今日の間が遠くなる）。広い画面では月の升目が先 -->
+<section id="events" class="flex scroll-mt-20 flex-col">
 <div class="section-head">
 	<h2 class="section-title">これからの間</h2>
 	<span class="flex items-center gap-3">
@@ -175,7 +173,11 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 {#if upcoming.length === 0}
 	<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
 {/if}
-<DayList events={upcoming} collapse={false} />
+<DayList events={upcoming} collapse={false} page={actor.handle} />
+<div class="mb-12 sm:order-first">
+	<MonthGrid year={data.calendar.year} month={data.calendar.month} grid={data.calendar.grid} events={data.events} {anchorDays} compact />
+</div>
+</section>
 
 <!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->
 {#if data.past.length}
@@ -184,7 +186,7 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 			<h2 class="section-title">これまでの間</h2>
 			{#if data.morePast}<a href="/@{actor.handle}/past" class="btn">すべて見る ›</a>{/if}
 		</div>
-		<DayList events={data.past} collapse={false} />
+		<DayList events={data.past} collapse={false} page={actor.handle} />
 	</section>
 {/if}
 

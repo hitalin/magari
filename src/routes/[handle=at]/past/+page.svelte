@@ -50,7 +50,7 @@ export const snapshot: Snapshot = {
 {#if events.length === 0}
 	<Empty title="これまでの間はまだありません。" />
 {/if}
-<DayList {events} collapse={false} />
+<DayList {events} collapse={false} page={data.actor.handle} />
 
 <!-- 続きは押さなくても足される。リンクのままにしてあるので、スクリプトが動かなくても次のページへ進める -->
 <nav class="mt-4 mb-12 flex flex-wrap items-center gap-2" aria-label="ページ送り">

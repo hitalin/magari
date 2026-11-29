@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collapseByActor, primaryActor } from "./group";
+import { collapseByActor, ownedBy, primaryActor } from "./group";
 import type { EventSummary } from "./types";
 
 const ev = (
@@ -27,6 +27,23 @@ describe("primaryActor", () => {
 		expect(primaryActor(ev("1", "g", "s"))?.handle).toBe("g");
 		expect(primaryActor(ev("2", null, "s"))?.handle).toBe("s");
 		expect(primaryActor(ev("3", null))).toBeNull();
+	});
+});
+
+describe("ownedBy", () => {
+	it("そのページ自身の会（主催がいないハコの会、本人だけが主催の会）", () => {
+		expect(ownedBy(ev("1", null, "s"), "s")).toBe(true);
+		expect(ownedBy(ev("2", "g"), "g")).toBe(true);
+	});
+	it("ほかの人がハコで開く会と、共同主催の会は違う", () => {
+		expect(ownedBy(ev("3", "g", "s"), "s")).toBe(false);
+		const co = ev("4", "g");
+		co.hosts.push({ handle: "h", name: "h", kind: "person" });
+		expect(ownedBy(co, "g")).toBe(false);
+	});
+	it("ページが分からなければ違う", () => {
+		expect(ownedBy(ev("5", "g"), undefined)).toBe(false);
+		expect(ownedBy(ev("6", null), undefined)).toBe(false);
 	});
 });
 

@@ -1,10 +1,12 @@
 <script lang="ts">
 import ActorFace from "#lib/components/ActorFace.svelte";
 import { formatTime } from "#lib/date.ts";
-import { primaryActor } from "#lib/group.ts";
+import { ownedBy, primaryActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
-let { event }: { event: EventSummary } = $props();
+// page: この一覧が載っているページ（/@handle）の handle。そのページ自身の会は、名前と顔を省く
+let { event, page }: { event: EventSummary; page?: string } = $props();
+const own = $derived(ownedBy(event, page));
 const hostNames = $derived(event.hosts.map((h) => h.name));
 // 顔と @ は先頭の主催（無ければ場）のもの。主催に画像が無ければハコのアイコンを出す
 const actor = $derived(primaryActor(event));
@@ -27,9 +29,9 @@ const place = $derived.by(() => {
 	<span class="text-sm leading-snug tabular-nums text-muted">
 		{#if event.allDay}終日{:else}{formatTime(event.startsAt)}{#if event.endsAt && event.endsAt !== event.startsAt}<br /><span class="text-dim">〜{formatTime(event.endsAt)}</span>{/if}{/if}
 	</span>
-	<span class="relative block min-h-9 min-w-0 pl-12">
-		<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />
-		{#if actor}
+	<span class="relative block min-w-0 {own ? '' : 'min-h-9 pl-12'}">
+		{#if !own}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
+		{#if actor && !own}
 			<span class="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug text-muted">
 				<span class="min-w-0 font-bold">{who}</span>
 				<span class="truncate text-dim">@{actor.handle}</span>

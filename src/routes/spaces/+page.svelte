@@ -38,24 +38,24 @@ const spaces = $derived(
 	{#if spaces.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} />
 	{:else}
-		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。写真の無い看板は低いので上で揃える -->
-		<div class="grid items-start gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。写真の無い看板は低いので上で揃える -->
+		<div class="grid grid-cols-2 items-start gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
 			{#each spaces as s (s.handle)}
-				<a href="/@{s.handle}" class="cardboard group flex flex-col p-3 transition-transform hover:-translate-y-1 active:translate-y-0" data-tape={s.area}>
+				<a href="/@{s.handle}" class="cardboard group flex flex-col p-2 transition-transform sm:p-3 hover:-translate-y-1 active:translate-y-0" data-tape={s.area}>
 					{#if s.headerUrl}
 						<!-- 写真は焼いたプリントを貼ったように、白い縁を付ける -->
-						<Picture src={s.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 100vw" lazy class="space-photo aspect-[16/9] w-full object-cover" />
+						<Picture src={s.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="space-photo aspect-[16/9] w-full object-cover" />
 					{/if}
-					<div class="px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
+					<div class="px-1 sm:px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
 						<div class="min-w-0">
-							<h2 class="font-serif text-[1.15rem] leading-snug font-bold group-hover:text-accent-ink">{s.name}</h2>
+							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold group-hover:text-accent-ink">{s.name}</h2>
 							{#if s.catch ?? s.summary}
 								<p class="mt-1 line-clamp-1 text-[0.8rem] leading-relaxed text-muted">{s.catch ?? s.summary}</p>
 							{/if}
 						</div>
 					</div>
 					<!-- 下端: これからの間の数と、非公式の判 -->
-					<div class="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-line px-1.5 pt-2 text-[0.8rem]">
+					<div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-dashed border-line px-1 pt-2 text-[0.8rem] sm:px-1.5">
 						{#if s.upcoming > 0}
 							<p><span class="text-base font-bold tabular-nums">{s.upcoming}</span> 件の間</p>
 						{:else}

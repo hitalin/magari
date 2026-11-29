@@ -8,7 +8,8 @@ import type { EventSummary } from "#lib/types.ts";
 let {
 	events,
 	collapse = true,
-}: { events: EventSummary[]; collapse?: boolean } = $props();
+	page,
+}: { events: EventSummary[]; collapse?: boolean; page?: string } = $props();
 
 const days = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
@@ -32,7 +33,7 @@ const days = $derived.by(() => {
 		<div class="rule-list times">
 			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 				{#if item.kind === 'event'}
-					<EventRow event={item.event} />
+					<EventRow event={item.event} {page} />
 				{:else}
 					<GroupRow actor={item.actor} events={item.events} />
 				{/if}
