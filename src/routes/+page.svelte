@@ -2,12 +2,22 @@
 import { areaFilter } from "#lib/area-filter.svelte.ts";
 import logo from "#lib/assets/logo.svg";
 import DayList from "#lib/components/DayList.svelte";
+import EventRow from "#lib/components/EventRow.svelte";
+import { dayKey, formatDay, formatTime } from "#lib/date.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 // 説明より先に実物を見せる。近い順に 5 つ
 const soon = $derived(data.events.slice(0, 5));
+// いま開いている間が無いときに添える、次に開く時刻。「今日 17:00」「11月30日(月) 12:00」
+const next = $derived.by(() => {
+	const e = soon[0];
+	if (!e) return null;
+	const day =
+		dayKey(e.startsAt) === dayKey(new Date()) ? "今日" : formatDay(e.startsAt);
+	return e.allDay ? day : `${day} ${formatTime(e.startsAt)}`;
+});
 // 間の多いハコを 5 つ
 const topSpaces = $derived(sortSpaces(data.spaces, "many").slice(0, 5));
 // この 7 日に間のあるエリアを、多い順に
@@ -87,6 +97,24 @@ const WORDS = [
 	</div>
 	<img src={logo} alt="" class="hero-logo" width="512" height="512" />
 </section>
+
+<!-- いま開いている間が無い時間帯も節は消さず、次にいつ開くかを一行で言う -->
+{#if data.open.length || next}
+	<section class="sect">
+		<div class="section-head">
+			<h2 class="section-title">いま開いている間</h2>
+		</div>
+		{#if data.open.length}
+			<div class="rule-list times">
+				{#each data.open as event (event.id)}
+					<EventRow {event} />
+				{/each}
+			</div>
+		{:else}
+			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
+		{/if}
+	</section>
+{/if}
 
 {#if soon.length}
 	<section class="sect">

@@ -40,7 +40,9 @@ import {
 	events,
 	user,
 } from "./db/schema.ts";
+import { SOURCES } from "./import/sources.ts";
 import { canEditEvent } from "./me.ts";
+import { allDayOpenAt } from "./open-now.ts";
 
 function selectEvents(db: Db) {
 	return db
@@ -407,6 +409,46 @@ export async function listUpcomingEvents(
 		rows.map((r) => r.id),
 	);
 	return rows.map((r) => toSummary(toDetail(r, hosts.get(r.id) ?? [])));
+}
+
+// いま開いている会。始まっていて、まだ終わっていないもの（終わりの時刻が無い会は、開いているか分からないので入れない）。
+// 終日の会は、店の営業時間のあいだだけ入れる（allDayOpenAt）。
+// 開いたばかりの順に並べて、何日も続く会が上を占めないようにする
+export async function listOpenEvents(
+	db: Db,
+	now = new Date(),
+): Promise<EventSummary[]> {
+	const rows = await selectEvents(db)
+		.where(
+			and(
+				eq(events.status, "published"),
+				listed(),
+				lt(events.startsAt, now),
+				gt(events.endsAt, now),
+				notHidden(db),
+			),
+		)
+		.orderBy(desc(events.startsAt))
+		.limit(100);
+	const hosts = await hostsByEvent(
+		db,
+		rows.map((r) => r.id),
+	);
+	return rows
+		.map((r) => toSummary(toDetail(r, hosts.get(r.id) ?? [])))
+		.filter(
+			(e) =>
+				!e.allDay ||
+				allDayOpenAt(
+					e.title,
+					SOURCES.find(
+						(src) =>
+							src.role === "space" && src.actor.handle === e.space?.handle,
+					)?.storeHours,
+					now,
+				),
+		)
+		.slice(0, 20);
 }
 
 export async function getEvent(
