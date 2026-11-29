@@ -11,42 +11,71 @@ import Empty from "#lib/components/Empty.svelte";
 import EventRow from "#lib/components/EventRow.svelte";
 import EventViews from "#lib/components/EventViews.svelte";
 import { weekBack } from "#lib/date.ts";
+import { nearView } from "#lib/near-view.ts";
 import { eventText } from "#lib/search.ts";
 import type { EventSummary } from "#lib/types.ts";
-import type { PageProps } from "./$types";
+import type { PageProps, Snapshot } from "./$types";
 
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
-const weekEvents = $derived(inQuery(inArea(data.events), eventText));
 // 始まった会は「これから」から外れるので、いま開いているものを日付の並びの先頭に置く
 const openEvents = $derived(inQuery(inArea(data.open), eventText));
 
-// これまでの間。押すたびに 7 日ぶんずつ、上へさかのぼって足す
-let past = $state<EventSummary[]>([]);
-let weeks = $state(0);
-// 「これから」の見出し。これまでの間は、この上に足していく
-let head: HTMLElement;
-let pastState = $state<"idle" | "loading" | "end" | "error">("idle");
-const pastEvents = $derived.by(() => {
-	// いま開いている会は下の「いま開いている」に出ているので、こちらには重ねない
-	const open = new Set(data.open.map((e) => e.id));
-	return inQuery(inArea(past.filter((e) => !open.has(e.id))), eventText);
-});
-async function loadPast() {
-	pastState = "loading";
-	const now = new Date();
-	const { from, to } = weekBack(weeks, now);
+type Paging = "idle" | "end" | "error";
+const WEEK_MS = 7 * 86_400_000;
+// 取り直しや復元で範囲がずれても、同じ会を 2 度並べない
+const uniq = (list: EventSummary[]) => [
+	...new Map(list.map((e) => [e.id, e])).values(),
+];
+const getEvents = async (from: Date, to: Date) => {
 	const res = await fetch(
 		`/api/events?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`,
 	).catch(() => null);
-	if (!res?.ok) {
+	return res?.ok ? ((await res.json()) as EventSummary[]) : null;
+};
+
+// これからの間。下の端に近づくたびに、次の 7 日ぶんを足す
+let more = $state<EventSummary[]>([]);
+let moreWeeks = $state(0);
+let moreState = $state<Paging>("idle");
+const comingEvents = $derived(
+	inQuery(inArea(uniq([...data.events, ...more])), eventText),
+);
+async function loadMore() {
+	const from = new Date(new Date(data.to).getTime() + moreWeeks * WEEK_MS);
+	const got = await getEvents(from, new Date(from.getTime() + WEEK_MS));
+	if (!got) {
+		moreState = "error";
+		return;
+	}
+	more = [...more, ...got];
+	moreWeeks += 1;
+	// 7 日ぶん何も無ければそこで止めて、その先はカレンダーに任せる
+	moreState = got.length ? "idle" : "end";
+}
+
+// これまでの間。最初だけ押してもらい、あとは上の端に近づくたびに 7 日ぶんずつさかのぼって足す
+// （最初から自動にすると、開いた途端に上へ足されてしまう）
+let past = $state<EventSummary[]>([]);
+let weeks = $state(0);
+let pastState = $state<Paging>("idle");
+// 「これから」の見出し。これまでの間は、この上に足していく
+let head: HTMLElement;
+const pastEvents = $derived.by(() => {
+	// いま開いている会は下の「いま開いている」に出ているので、こちらには重ねない
+	const open = new Set(data.open.map((e) => e.id));
+	return inQuery(inArea(uniq(past).filter((e) => !open.has(e.id))), eventText);
+});
+async function loadPast() {
+	const now = new Date();
+	const { from, to } = weekBack(weeks, now);
+	const all = await getEvents(from, to);
+	if (!all) {
 		pastState = "error";
 		return;
 	}
 	// 最初の回は次の正時まで取っているので、まだ始まっていない会（下に出ている）を落とす
-	const got = ((await res.json()) as EventSummary[]).filter(
-		(e) => new Date(e.startsAt) < now,
-	);
+	const got = all.filter((e) => new Date(e.startsAt) < now);
 	const top = head.getBoundingClientRect().top;
 	past = [...got, ...past];
 	weeks += 1;
@@ -56,6 +85,14 @@ async function loadPast() {
 	await tick();
 	scrollBy(0, head.getBoundingClientRect().top - top);
 }
+
+// 会を開いて戻ってきたとき、足したぶんを元に戻す（送っていた位置にそのまま帰れる）
+export const snapshot: Snapshot = {
+	capture: () => ({ more, moreWeeks, moreState, past, weeks, pastState }),
+	restore: (v) => {
+		({ more, moreWeeks, moreState, past, weeks, pastState } = v);
+	},
+};
 </script>
 
 <svelte:head>
@@ -64,7 +101,7 @@ async function loadPast() {
 </svelte:head>
 
 <EventViews />
-<!-- 記録の入口。古いほうが上に来るので、続きを足すボタンは並びの上に置く -->
+<!-- 記録の入口。古いほうが上に来るので、続きを足す所は並びの上に置く -->
 {#if weeks > 0}
 	<div class="section-head">
 		<h2 class="section-title">これまでの間</h2>
@@ -73,20 +110,22 @@ async function loadPast() {
 <p class="mb-8 text-sm text-muted">
 	{#if pastState === 'end'}
 		ここより前の記録はありません。
-	{:else}
-		<button type="button" class="more" disabled={pastState === 'loading'} onclick={loadPast}>
+	{:else if weeks === 0 || pastState === 'error'}
+		<button type="button" class="more" onclick={loadPast}>
 			{weeks > 0 ? '‹ さらに前の 7 日' : '‹ これまでの間を見る'}
 		</button>
 		{#if pastState === 'error'}<span class="ml-3">取得できませんでした。</span>{/if}
+	{:else}
+		<span use:nearView={loadPast}>さかのぼっています…</span>
 	{/if}
 </p>
 <DayList events={pastEvents} />
 <div class="section-head" bind:this={head}>
-	<h1 class="section-title">これから7日の間</h1>
+	<h1 class="section-title">これからの間</h1>
 </div>
 
-{#if weekEvents.length === 0 && openEvents.length === 0}
-	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、この7日はまだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint="エリアを変えるか、カレンダーで先を見てみてください。" />
+{#if comingEvents.length === 0 && openEvents.length === 0 && moreState === 'end'}
+	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint="エリアを変えるか、カレンダーで先を見てみてください。" />
 {/if}
 {#if openEvents.length}
 	<section class="mb-10">
@@ -98,8 +137,14 @@ async function loadPast() {
 		</div>
 	</section>
 {/if}
-<DayList events={weekEvents} />
-<!-- 7 日ぶんで行き止まりにしない。その先はカレンダーで -->
-{#if weekEvents.length}
-	<p class="mt-2 text-sm text-muted">ここまでが 7 日ぶん。<a href="/calendar" class="more">この先はカレンダーで ›</a></p>
-{/if}
+<DayList events={comingEvents} />
+<!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
+<p class="mt-2 text-sm text-muted">
+	{#if moreState === 'end'}
+		{#if comingEvents.length}ここまでです。<a href="/calendar" class="more">カレンダーで見る ›</a>{/if}
+	{:else if moreState === 'error'}
+		取得できませんでした。<button type="button" class="more ml-3" onclick={loadMore}>もう一度</button>
+	{:else}
+		<span use:nearView={loadMore}>この先を読み込んでいます…</span>
+	{/if}
+</p>

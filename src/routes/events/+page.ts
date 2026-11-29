@@ -6,10 +6,9 @@ import type { PageLoad } from "./$types";
 
 // universal load: クライアント遷移時は CDN キャッシュ済みの JSON を直接取る
 export const load: PageLoad = async ({ fetch, setHeaders }) => {
+	const to = weekAhead().toISOString();
 	const [upcoming, open] = await Promise.all([
-		fetch(
-			`/api/events?${new URLSearchParams({ to: weekAhead().toISOString() })}`,
-		),
+		fetch(`/api/events?${new URLSearchParams({ to })}`),
 		fetch("/api/events/open"),
 	]);
 	if (!upcoming.ok || !open.ok) error(500, "間の一覧を取得できませんでした");
@@ -17,5 +16,7 @@ export const load: PageLoad = async ({ fetch, setHeaders }) => {
 	return {
 		events: (await upcoming.json()) as EventSummary[],
 		open: (await open.json()) as EventSummary[],
+		// 最初の 7 日ぶんの終わり。続きはここから先を取る
+		to,
 	};
 };
