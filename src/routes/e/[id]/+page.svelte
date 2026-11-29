@@ -1,9 +1,11 @@
 <script lang="ts">
+import { tick } from "svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { formatDay, formatWhen } from "#lib/date.ts";
 import { flyerStyle } from "#lib/flyer.ts";
+import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
 	eventPlace,
 	eventShareText,
@@ -77,6 +79,17 @@ const cardDescription = $derived(
 				.filter(Boolean)
 				.join(" — "),
 );
+
+// フライヤーだけを紙 1 枚に刷る
+let sheet = $state<HTMLElement>();
+let printing = $state(false);
+async function printFlyer() {
+	printing = true;
+	await tick();
+	await printSheet(sheet, () => {
+		printing = false;
+	});
+}
 </script>
 
 <svelte:head>
@@ -116,13 +129,17 @@ const cardDescription = $derived(
 	<!-- 左にフライヤー（上げた画像が無ければ自動のビラ）、右に会の情報 -->
 	<div class="detail-cols mt-8">
 		<div class="detail-flyer">
-			<div class="flyer-pin mx-auto w-full max-w-[20rem] md:max-w-none" style="--tilt: {flyerStyle(event.id).tilt / 2}deg">
-				{#if event.flyerUrl}
+			<div class="flyer-pin print-sheet mx-auto w-full max-w-[20rem] md:max-w-none" style="--tilt: {flyerStyle(event.id).tilt / 2}deg" bind:this={sheet}>
+				{#if event.flyerUrl && printing}
+					<!-- 刷るときは、縮小版でなく元の画像 -->
+					<img src={event.flyerUrl} alt="" />
+				{:else if event.flyerUrl}
 					<Picture src={event.flyerUrl} alt="{event.title} のフライヤー" sizes="(min-width: 48rem) 25rem, 20rem" />
 				{:else}
 					<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} />
 				{/if}
 			</div>
+			<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>
 		</div>
 		<div class="min-w-0">
 			<p class="font-serif text-lg text-muted">{formatWhen(event)}</p>

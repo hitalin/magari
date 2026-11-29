@@ -1005,3 +1005,55 @@ h4 {
 ::view-transition-old(*) {
 	display: none;
 }
+
+/* フライヤーだけを刷る（/e/{id} の「フライヤーを印刷する」が html に print-flyer を付ける）。
+   紙（.print-sheet）と、そこへ至る親だけを残して、ほかは消す。紙は A4 縦。
+   余白を残すのは、家のプリンターは紙の端まで刷れず、ビラの縁が欠けるため */
+@page flyer {
+	size: A4 portrait;
+	margin: 8mm;
+}
+@media print {
+	html.print-flyer *:not(:has(.print-sheet), .print-sheet, .print-sheet *) {
+		display: none;
+	}
+	html.print-flyer :has(.print-sheet) {
+		/* 紙そのものは fixed で流れの外にあるので、紙の名前は親に付ける */
+		page: flyer;
+		position: static;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		background: #fff;
+		box-shadow: none;
+	}
+	html.print-flyer .print-sheet {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		max-width: none;
+		transform: none;
+		box-shadow: none;
+		/* ビラの紙の色と差し色は、地の色も刷る */
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+	/* 留めているテープ（紙のものも、ポスターを貼った段ボールのものも）は刷らない */
+	html.print-flyer .print-sheet::before,
+	html.print-flyer :has(.print-sheet)::before {
+		display: none;
+	}
+	/* 自動のビラ（A4 と同じ 1:1.414）も上げた画像も、紙に収まるいちばん大きい大きさで */
+	html.print-flyer .print-sheet > * {
+		flex: none;
+		width: min(100vw, 100vh / 1.414);
+	}
+	html.print-flyer .print-sheet > img {
+		width: auto;
+		height: auto;
+		max-width: 100vw;
+		max-height: 100vh;
+	}
+}

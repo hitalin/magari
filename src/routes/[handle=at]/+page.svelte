@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { fullAddress } from "#lib/area.ts";
 import Blocks from "#lib/components/Blocks.svelte";
 import DayList from "#lib/components/DayList.svelte";
@@ -8,6 +9,7 @@ import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey } from "#lib/date.ts";
 import { flyerStyle } from "#lib/flyer.ts";
+import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { KIND_LABEL } from "#lib/types.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
@@ -67,6 +69,17 @@ const sections = $derived(
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
 const description = $derived(actor.catch ?? actor.summary ?? undefined);
+
+// ポスターだけを紙 1 枚に刷る
+let sheet = $state<HTMLElement>();
+let printing = $state(false);
+async function printPoster() {
+	printing = true;
+	await tick();
+	await printSheet(sheet, () => {
+		printing = false;
+	});
+}
 </script>
 
 <svelte:head>
@@ -82,10 +95,9 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 	<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="mt-4 aspect-[21/9] w-full rounded-lg border border-line object-cover sm:aspect-[3/1]" />
 {/if}
 
-<!-- ポスターのあるハコは、看板の横にポスターを貼る（狭い画面では看板の下） -->
-<div class={actor.posterUrl ? 'mb-8 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-10' : 'contents'}>
-<!-- ハコ（箱）のページは段ボールの看板 -->
-<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} {actor.posterUrl ? '' : 'mb-8'} p-6 sm:p-8">
+<!-- ハコ（箱）のページは段ボールの看板。ポスターがあれば、看板の右に貼る（狭い画面では看板の下のほう） -->
+<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8 {actor.posterUrl ? 'md:flex md:items-start md:gap-8' : ''}">
+<div class="min-w-0 flex-1">
 	<!-- 名刺は X や Misskey のプロフィールと同じ並び: 左上に顔、右上に編集、その下に名前・@ID・ひとこと・リンク -->
 	<div class="flex items-start justify-between gap-4">
 		{#if icon}
@@ -143,14 +155,22 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 			{#each sections as s (s.id)}<a href="#{s.id}" class="hover:text-accent-ink">{s.label} ›</a>{/each}
 		</nav>
 	{/if}
-</header>
-{#if actor.posterUrl}
-	<!-- 押すと元の大きさで開く -->
-	<a href={actor.posterUrl} class="flyer-pin mx-auto w-full max-w-[20rem] md:mt-8 md:max-w-none" style="--tilt: {flyerStyle(actor.id).tilt / 2}deg">
-		<Picture src={actor.posterUrl} alt="{actor.name} のポスター" sizes="(min-width: 48rem) 18rem, 20rem" />
-	</a>
-{/if}
 </div>
+{#if actor.posterUrl}
+	<div class="mx-auto mt-8 w-full max-w-[16rem] md:mt-3 md:w-60 md:max-w-none md:shrink-0">
+		<!-- 押すと元の大きさで開く -->
+		<a href={actor.posterUrl} class="flyer-pin print-sheet" style="--tilt: {flyerStyle(actor.id).tilt / 2}deg" bind:this={sheet}>
+			{#if printing}
+				<!-- 刷るときは、縮小版でなく元の画像 -->
+				<img src={actor.posterUrl} alt="" />
+			{:else}
+				<Picture src={actor.posterUrl} alt="{actor.name} のポスター" sizes="16rem" />
+			{/if}
+		</a>
+		<p class="mt-6 text-center"><button type="button" class="btn gap-2" onclick={printPoster}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>ポスターを印刷する</button></p>
+	</div>
+{/if}
+</header>
 
 {#if actor.rooms.length}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
