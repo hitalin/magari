@@ -271,6 +271,7 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 		calendars: [{ id: "main", url: gcal("oktoberklub1@gmail.com") }],
+		storeHours: { hours: ["18:00", "23:30"] },
 		events: [
 			{
 				uid: "saikou-sonzai-2026",
