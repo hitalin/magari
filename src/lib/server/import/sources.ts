@@ -252,8 +252,8 @@ export const SOURCES: Source[] = [
 		// 公式の表記は「19:00頃〜終電頃」
 		storeHours: { hours: ["19:00", "24:00"] },
 	},
-	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。公開の予定表は無いので
-	// 会は手で書き（events）、店の X で引き取ってもらう（claim.ts）。
+	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。店の X で引き取ってもらう（claim.ts）。
+	// 会は、店主に教わった店の Google カレンダーから写す。events は、カレンダーを教わる前に手で書いた会。
 	{
 		id: "oktoberklub",
 		area: "大阪",
@@ -270,7 +270,7 @@ export const SOURCES: Source[] = [
 			icon: "/sources/oktoberklub-icon.jpg",
 		},
 		role: "space",
-		calendars: [],
+		calendars: [{ id: "main", url: gcal("oktoberklub1@gmail.com") }],
 		events: [
 			{
 				uid: "saikou-sonzai-2026",
