@@ -597,6 +597,29 @@ check("自分のデータを JSON で書き出せる", async () => {
 	assert.equal(doc.events.filter((e) => e.repeat === "FREQ=WEEKLY").length, 2);
 });
 
+check("ハコの予定表は、読めるものだけつなげる", async () => {
+	const connect = (calendar, opts) =>
+		post("/@smoke_house/edit?/calendar", { calendar }, opts);
+	// 管理者でない人と、人のページは断る
+	assert.equal((await connect("a@gmail.com", { cookie: GUEST })).status, 404);
+	assert.equal(
+		(await post("/@smoke_test/edit?/calendar", { calendar: "a@gmail.com" }))
+			.status,
+		404,
+	);
+	// 予定表の URL でないもの、読めない予定表
+	assert.equal((await connect("うちの予定表")).status, 400);
+	assert.equal((await connect("https://calendar.invalid/a.ics")).status, 400);
+	// 空で保存すると外れる
+	assert.equal((await connect("")).status, 200);
+	// 実在の公開 iCal（外へ取りに行く）
+	if (process.env.SMOKE_CALENDAR) {
+		const res = await connect(process.env.SMOKE_CALENDAR);
+		assert.equal(res.status, 200);
+		assert.match(await res.text(), /この先の [1-9]\d* 件の会を写しました/);
+	}
+});
+
 check(
 	"ログインしていない人の POST は、書き込みと数えず /login へ送る",
 	async () => {

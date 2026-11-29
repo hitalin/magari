@@ -6,6 +6,12 @@ import { parseHandleInput, shortId } from "#lib/id.ts";
 import { linkedSns } from "#lib/server/events.ts";
 import { checkFlyer, putPoster } from "#lib/server/flyer-upload.ts";
 import { overpaint, setWallOpen } from "#lib/server/graffiti.ts";
+import { parseCalendarInput } from "#lib/server/import/calendar-url.ts";
+import {
+	CalendarFetchError,
+	connectCalendar,
+	disconnectCalendar,
+} from "#lib/server/import/run.ts";
 import { requireActor } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
@@ -95,6 +101,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		kind: actor.kind,
 		headerUrl: mediaUrl(actor.headerKey),
 		posterUrl: mediaUrl(actor.posterKey),
+		calendarUrl: actor.calendarUrl ?? "",
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
 		wallOpen: actor.wallOpen,
@@ -206,6 +213,37 @@ export const actions: Actions = {
 			await deleteMedia(env.MEDIA, actor.posterKey);
 		}
 		return { section: "poster", ok: true };
+	},
+	// ハコの予定表をつなぐ・外す。つなぐと、その場で写し、あとは毎時の取り込みが写し続ける
+	calendar: async ({ request, locals, params }) => {
+		const actor = await managed(locals, params.handle);
+		if (actor.kind !== "space") error(404, "見つかりません");
+		const form = await request.formData();
+		const input = str(form, "calendar").trim();
+		if (!input) {
+			await disconnectCalendar(locals.db, actor);
+			return { section: "calendar", ok: true, count: null };
+		}
+		const url = parseCalendarInput(input);
+		if (!url)
+			return fail(400, {
+				section: "calendar",
+				error:
+					"予定表の URL を読み取れませんでした。Google カレンダーの URL かカレンダー ID、iCal の URL（https://）を入れてください",
+				calendar: input,
+			});
+		try {
+			const result = await connectCalendar(locals.db, actor, url);
+			return { section: "calendar", ok: true, count: result.upserted };
+		} catch (e) {
+			if (!(e instanceof CalendarFetchError)) throw e;
+			return fail(400, {
+				section: "calendar",
+				error:
+					"予定表を読めませんでした。だれでも見られる設定（一般公開）になっているか、確かめてください",
+				calendar: input,
+			});
+		}
 	},
 	// このページだけの落書きの壁を開ける・閉じる
 	wall: async ({ request, locals, params }) => {

@@ -1,7 +1,8 @@
+import { googleIcal as gcal } from "./calendar-url";
 import type { StoreHours } from "./normalize";
 
-// 取り込み元。各団体は今のカレンダー（Google カレンダー、フリカレ）で運用を続け、まがりが鏡写しにする。
-// URL が freecalend.com/open/mem… ならフリカレとして読み、それ以外は公開 iCal として読む（run.ts）。
+// 運営が先に立てたページの控え。各団体は今のカレンダー（Google カレンダー、フリカレ）で運用を続け、まがりが鏡写しにする。
+// 写すときに読むのは、ページごとの予定表（actors.calendar_url）。ここの calendar は、管理者のいないページにそれを入れるための控え（run.ts）。
 
 export type SourceActor = {
 	handle: string;
@@ -40,14 +41,12 @@ export type Source = {
 	role: "space" | "host";
 	// 場の所在エリア（都道府県名）。会のエリアに使う
 	area?: string;
-	calendars: { id: string; url: string; region?: string }[];
+	// 写してくる予定表。管理者のいないあいだ、ページの予定表（actors.calendar_url）に入れておく。引き取った管理者は編集画面で差し替えられる
+	calendar?: string;
 	// 店の営業時間（公式の店舗ページから）。時刻の無い 1 日の会をこの時間に置く
 	storeHours?: StoreHours;
 	events?: SourceEvent[];
 };
-
-const gcal = (cid: string) =>
-	`https://calendar.google.com/calendar/ical/${encodeURIComponent(cid)}/public/basic.ics`;
 
 export const SOURCES: Source[] = [
 	// イベントバーエデン各店。店舗ページに埋め込まれた Google カレンダーの公開 iCal（神戸だけフリカレ）。
@@ -67,12 +66,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1536944061898141696/Qm7wKaHz_400x400.jpg",
 		},
 		role: "space",
-		calendars: [
-			{
-				id: "main",
-				url: gcal("jjl7dmes381n9kt27u225g6lr0@group.calendar.google.com"),
-			},
-		],
+		calendar: gcal("jjl7dmes381n9kt27u225g6lr0@group.calendar.google.com"),
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -90,7 +84,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1138112108048990208/z9UgHlig_400x400.png",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("baredenkanda@gmail.com") }],
+		calendar: gcal("baredenkanda@gmail.com"),
 		storeHours: { hours: ["17:00", "23:00"] },
 	},
 	{
@@ -108,7 +102,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1575890597432684544/b6RqcoEs_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("ebe.nippori@gmail.com") }],
+		calendar: gcal("ebe.nippori@gmail.com"),
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -126,7 +120,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1598532315290144768/fbCb0rE1_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("eden.yokohama@gmail.com") }],
+		calendar: gcal("eden.yokohama@gmail.com"),
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -144,7 +138,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1402351276495572992/9TocAeGK_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("edenstoneee@gmail.com") }],
+		calendar: gcal("edenstoneee@gmail.com"),
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -162,14 +156,9 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/2070429086888214528/YzDMnuOd_400x400.jpg",
 		},
 		role: "space",
-		calendars: [
-			{
-				id: "main",
-				url: gcal(
-					"749335330c9086df78a7b71da0baa4ae4dd4e7968ee0b6b307e91743946be5d1@group.calendar.google.com",
-				),
-			},
-		],
+		calendar: gcal(
+			"749335330c9086df78a7b71da0baa4ae4dd4e7968ee0b6b307e91743946be5d1@group.calendar.google.com",
+		),
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -187,7 +176,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1363495601652965380/Y_6kamec_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("baredennamba@gmail.com") }],
+		calendar: gcal("baredennamba@gmail.com"),
 		storeHours: { hours: ["17:30", "23:00"], dayHours: ["13:00", "17:00"] },
 	},
 	{
@@ -205,7 +194,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/2068261297737936896/uVv8jPHb_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: "https://freecalend.com/open/mem317765" }],
+		calendar: "https://freecalend.com/open/mem317765",
 		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	{
@@ -223,7 +212,7 @@ export const SOURCES: Source[] = [
 			icon: "https://pbs.twimg.com/profile_images/1054756806562467841/jAMgB2Ru_400x400.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("ebe.fukuoka@gmail.com") }],
+		calendar: gcal("ebe.fukuoka@gmail.com"),
 		storeHours: { hours: ["17:00", "23:00"] },
 	},
 	// 早稲田あかね。店が公開している Google カレンダー（早稲田あかねイベントカレンダー）。
@@ -241,14 +230,9 @@ export const SOURCES: Source[] = [
 			icon: "/sources/waseda-akane-icon.webp",
 		},
 		role: "space",
-		calendars: [
-			{
-				id: "main",
-				url: gcal(
-					"b0dafb1ab08dc20f4344a8ea5d3fd233cadddbce0f684797d6e3460373828a1b@group.calendar.google.com",
-				),
-			},
-		],
+		calendar: gcal(
+			"b0dafb1ab08dc20f4344a8ea5d3fd233cadddbce0f684797d6e3460373828a1b@group.calendar.google.com",
+		),
 		// 公式の表記は「19:00頃〜終電頃」
 		storeHours: { hours: ["19:00", "24:00"] },
 	},
@@ -270,7 +254,7 @@ export const SOURCES: Source[] = [
 			icon: "/sources/oktoberklub-icon.jpg",
 		},
 		role: "space",
-		calendars: [{ id: "main", url: gcal("oktoberklub1@gmail.com") }],
+		calendar: gcal("oktoberklub1@gmail.com"),
 		storeHours: { hours: ["18:00", "23:30"] },
 		events: [
 			{

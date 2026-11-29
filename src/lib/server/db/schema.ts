@@ -33,6 +33,8 @@ export const actors = sqliteTable(
 		headerKey: text("header_key"),
 		// ハコのポスター（R2）。会のフライヤーと同じく、縦横比は自由で切り抜かない
 		posterKey: text("poster_key"),
+		// 会を写してくる予定表（公開 iCal かフリカレの URL）。引き取った管理者が編集画面で入れる。管理者のいないページには sources.ts の控えが入る
+		calendarUrl: text("calendar_url"),
 		url: text("url"),
 		xHandle: text("x_handle"),
 		// ハコ・団体の Misskey（"name@host"）。人はログインでつないだアカウントを出すので使わない

@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
-import { and, eq, gte, inArray, lt } from "drizzle-orm";
-import { detectArea, ONLINE } from "#lib/area.ts";
+import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import { detectArea } from "#lib/area.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Db } from "../db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
-import { isBlockedHandle, listBlockedTitles } from "../moderation.ts";
+import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
 import { setHeaderKey } from "../spaces.ts";
 import { fetchFreecalend, freecalendMemNo } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
@@ -35,18 +35,50 @@ async function stableId(key: string): Promise<string> {
 
 type Row = typeof events.$inferInsert;
 
+// 予定表を読めなかった（公開されていない、iCal でない、応答が遅い・大きすぎる）
+export class CalendarFetchError extends Error {}
+
+// 予定表の URL は管理者が入れるので、時間と大きさを切って読む
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_ICS_BYTES = 10 * 1024 * 1024;
+
+async function fetchIcs(url: string): Promise<IcsCalendar> {
+	const res = await fetch(url, {
+		headers: { "user-agent": "magari.cc importer" },
+		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+	});
+	if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+	const reader = res.body.getReader();
+	const decoder = new TextDecoder();
+	let text = "";
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.length;
+		if (size > MAX_ICS_BYTES) {
+			await reader.cancel();
+			throw new Error("大きすぎる");
+		}
+		text += decoder.decode(value, { stream: true });
+	}
+	text += decoder.decode();
+	if (!text.includes("BEGIN:VCALENDAR")) throw new Error("iCal ではない");
+	return parseIcs(text);
+}
+
 // 公開 iCal か、フリカレ（freecalend.com）か
 async function fetchCalendar(
 	url: string,
 	from: Date,
 	to: Date,
 ): Promise<IcsCalendar> {
-	if (freecalendMemNo(url)) return fetchFreecalend(url, from, to);
-	const res = await fetch(url, {
-		headers: { "user-agent": "magari.cc importer" },
-	});
-	if (!res.ok) throw new Error(`HTTP ${res.status}`);
-	return parseIcs(await res.text());
+	try {
+		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to);
+		return await fetchIcs(url);
+	} catch (e) {
+		throw new CalendarFetchError(String(e));
+	}
 }
 
 // 取り込み元のページは名前・公式へのリンク・エリアと、X のアイコン、公式ページの店の写真。紹介文は
@@ -80,6 +112,7 @@ async function upsertActor(
 			url: a.url ?? null,
 			xHandle: a.xHandle ?? null,
 			region: src.area ?? null,
+			calendarUrl: src.calendar ?? null,
 		})
 		.onConflictDoUpdate({
 			target: actors.handle,
@@ -89,6 +122,7 @@ async function upsertActor(
 				url: a.url ?? null,
 				xHandle: a.xHandle ?? null,
 				region: src.area ?? null,
+				calendarUrl: src.calendar ?? null,
 				updatedAt: new Date(),
 			},
 		})
@@ -152,17 +186,44 @@ export type ImportResult = {
 	error?: string;
 };
 
+// 予定表を写すページ
+export type CalendarActor = Pick<
+	typeof actors.$inferSelect,
+	"id" | "handle" | "kind" | "name" | "url" | "region"
+>;
+
+// ページの予定表を写すときの取り込み元。sources.ts に控えのあるページは、その控え（営業時間などと、前からの source。会の ID が変わらない）。
+// ほかは、管理者が自分で予定表を入れたページ
+function sourceOf(actor: CalendarActor): Source {
+	return (
+		SOURCES.find((s) => s.actor.handle === actor.handle) ?? {
+			id: `actor-${actor.id}`,
+			actor: {
+				handle: actor.handle,
+				kind: "space",
+				name: actor.name,
+				summary: "",
+				url: actor.url ?? undefined,
+			},
+			role: "space",
+			area: detectArea(actor.region) ?? undefined,
+		}
+	);
+}
+
+const calendarSourceKey = (src: Source) => `${src.id}/main`;
+
 async function importCalendar(
 	db: Db,
 	src: Source,
-	cal: Source["calendars"][number],
+	url: string,
 	actorId: string,
 	from: Date,
 	to: Date,
 	blockedTitles: string[],
 ): Promise<ImportResult> {
-	const sourceKey = `${src.id}/${cal.id}`;
-	const parsed = await fetchCalendar(cal.url, from, to);
+	const sourceKey = calendarSourceKey(src);
+	const parsed = await fetchCalendar(url, from, to);
 
 	// RECURRENCE-ID 付きは個別回の上書き。生成した回と衝突したら上書き側を採用する。
 	const overridden = new Set(
@@ -211,12 +272,8 @@ async function importCalendar(
 					allDay = false;
 				}
 			}
-			// 場のエリア > 会場文字列の都道府県 > カレンダーの地域（近畿など、粗い単位）
-			const area =
-				src.area ??
-				(cal.region === ONLINE
-					? ONLINE
-					: (detectArea(ev.location) ?? cal.region ?? null));
+			// 場のエリア > 会場文字列の都道府県
+			const area = src.area ?? detectArea(ev.location) ?? null;
 			const id = await stableId(`${sourceKey}:${ev.uid}:${occ.occurrenceKey}`);
 			rows.push({
 				id,
@@ -298,7 +355,7 @@ async function importCalendar(
 
 	return {
 		source: src.id,
-		calendar: cal.id,
+		calendar: "main",
 		fetched: parsed.events.length,
 		upserted: rows.length,
 		deleted: stale.length,
@@ -375,18 +432,70 @@ async function importManual(
 	};
 }
 
+const importRange = (opts: { pastDays?: number; futureDays?: number } = {}) => {
+	const now = Date.now();
+	return {
+		from: new Date(now - (opts.pastDays ?? 1) * DAY_MS),
+		to: new Date(now + (opts.futureDays ?? 120) * DAY_MS),
+	};
+};
+
+// 管理者が編集画面で入れた予定表を、その場で写して、ページの予定表にする。
+// 読めなければ CalendarFetchError を投げ、何も変えない
+export async function connectCalendar(
+	db: Db,
+	actor: CalendarActor,
+	url: string,
+): Promise<ImportResult> {
+	const { from, to } = importRange();
+	const blockedTitles = (await listBlockedTitles(db)).map((b) => b.phrase);
+	const result = await importCalendar(
+		db,
+		sourceOf(actor),
+		url,
+		actor.id,
+		from,
+		to,
+		blockedTitles,
+	);
+	await db
+		.update(actors)
+		.set({ calendarUrl: url, updatedAt: new Date() })
+		.where(eq(actors.id, actor.id));
+	return result;
+}
+
+// 予定表を写すのをやめる。この先の写した会は消し、済んだ会は残す
+export async function disconnectCalendar(
+	db: Db,
+	actor: CalendarActor,
+): Promise<void> {
+	await db
+		.update(actors)
+		.set({ calendarUrl: null, updatedAt: new Date() })
+		.where(eq(actors.id, actor.id));
+	await db
+		.delete(events)
+		.where(
+			and(
+				eq(events.source, calendarSourceKey(sourceOf(actor))),
+				gte(events.startsAt, new Date()),
+			),
+		);
+}
+
 export async function runImports(
 	db: Db,
 	opts: { pastDays?: number; futureDays?: number } = {},
 ): Promise<ImportResult[]> {
-	const now = Date.now();
-	const from = new Date(now - (opts.pastDays ?? 1) * DAY_MS);
-	const to = new Date(now + (opts.futureDays ?? 120) * DAY_MS);
+	const { from, to } = importRange(opts);
 	const results: ImportResult[] = [];
 	const blockedTitles = (await listBlockedTitles(db)).map((b) => b.phrase);
+	const blocked = new Set((await listBlockedHandles(db)).map((b) => b.handle));
+	// 運営が先に立てたページ（sources.ts）。管理者のいないあいだは、控えのとおりに保つ（予定表も）
 	for (const src of SOURCES) {
 		// 掲載を断られた取り込み元は飛ばす
-		if (await isBlockedHandle(db, src.actor.handle)) continue;
+		if (blocked.has(src.actor.handle)) continue;
 		let actorId = await managedActorId(db, src.actor.handle);
 		if (!actorId) {
 			const actor = await upsertActor(db, src);
@@ -395,22 +504,6 @@ export async function runImports(
 			await syncImages(db, src, actor).catch((e) =>
 				console.error(`images ${src.id}: ${e}`),
 			);
-		}
-		for (const cal of src.calendars) {
-			try {
-				results.push(
-					await importCalendar(db, src, cal, actorId, from, to, blockedTitles),
-				);
-			} catch (e) {
-				results.push({
-					source: src.id,
-					calendar: cal.id,
-					fetched: 0,
-					upserted: 0,
-					deleted: 0,
-					error: String(e),
-				});
-			}
 		}
 		if (src.events) {
 			try {
@@ -425,6 +518,45 @@ export async function runImports(
 					error: String(e),
 				});
 			}
+		}
+	}
+	// 予定表の入っているページを、どれも同じに写す（上の控えから入ったものも、管理者が入れたものも）
+	const connected = await db
+		.select({
+			id: actors.id,
+			handle: actors.handle,
+			kind: actors.kind,
+			name: actors.name,
+			url: actors.url,
+			region: actors.region,
+			calendarUrl: actors.calendarUrl,
+		})
+		.from(actors)
+		.where(isNotNull(actors.calendarUrl));
+	for (const actor of connected) {
+		if (blocked.has(actor.handle) || !actor.calendarUrl) continue;
+		const src = sourceOf(actor);
+		try {
+			results.push(
+				await importCalendar(
+					db,
+					src,
+					actor.calendarUrl,
+					actor.id,
+					from,
+					to,
+					blockedTitles,
+				),
+			);
+		} catch (e) {
+			results.push({
+				source: src.id,
+				calendar: "main",
+				fetched: 0,
+				upserted: 0,
+				deleted: 0,
+				error: String(e),
+			});
 		}
 	}
 	return results;

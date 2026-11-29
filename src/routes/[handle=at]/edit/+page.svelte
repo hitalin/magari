@@ -144,6 +144,22 @@ const KIND_WORD: Record<string, string> = {
 	</form>
 </section>
 
+{#if data.kind === 'space'}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">予定表</h2></div>
+		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、まがりが 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
+		{@render error('calendar')}
+		{#if form?.section === 'calendar' && 'ok' in form}
+			<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{form.count === null ? '写すのをやめました。この先の写した会は消しました。' : `この先の ${form.count} 件の会を写しました。`}</p>
+		{/if}
+		<form method="POST" action="?/calendar" class="flex max-w-xl items-end gap-2">
+			<div class="min-w-0 flex-1"><Field label="予定表の URL" hint="Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal（webcal:// も）、フリカレ。だれでも見られる設定（一般公開）にしてください"><input name="calendar" value={form?.section === 'calendar' && 'calendar' in form ? form.calendar : data.calendarUrl} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" /></Field></div>
+			<button type="submit" class="btn mb-6 shrink-0">{data.calendarUrl ? '保存する' : 'つなぐ'}</button>
+		</form>
+		<p class="text-xs text-dim">写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ。写した会は、元の予定表で直します。空にして保存すると写すのをやめ、この先の写した会を消します。</p>
+	</section>
+{/if}
+
 <section class="mb-12">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">壁</h2></div>
 	<WallControl open={data.wallOpen} painted={form?.section === 'wall' && 'painted' in form} what="このページ" />
