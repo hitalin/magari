@@ -234,23 +234,22 @@ export const SOURCES: Source[] = [
 			xHandle: "EBE_Ikebukuro",
 			instagram: "ebe_ikebukuro",
 			icon: "/sources/eden-ikebukuro-icon.jpg",
-			// 開店の告知に付いた店内の絵から起こした。L 字のソファとカウンターは四角に分け、右端の通路は推測。
-			// 椅子と机は絵の数（カウンター 10、壁ぎわの机 7、奥の机 3）。ソファは机 1 つに 1 席と見立てた
-			floorPlan: `W  B  B  K  K  K  K  K  K  K  K  K  K  P
-W○ T□ T○ C  C  C  C  C  C  C  C  C  C  P
-W○ T□ T○ H○ H○ H○ H○ H○ H○ H○ H○ H○ H○ P
-W○ T□ T○ H  H  H  H  H  H  H  H  H  H  P
-F  F○ F  F○ F  F○ F  F○ F  F○ F  F○ F  F○
-F  F□ F  F□ F  F□ F  F□ F  F□ F  F□ F  F□
-S  S○ S  S○ S  S○ S  S○ S  S○ S  S○ S  S○
-W = 奥ソファ
-S = ソファ
-T = 奥の席
-F = テーブル席
-B = 本棚
+			// 開店の告知に付いた店内の絵と、店長に聞いた席数から起こした。
+			// 外側の L 字がソファ（机と椅子が左 3・右 7）、内側の L 字がカウンター（椅子が左 2・右 10）。右端の通路は推測
+			floorPlan: `S● B B B C■ K K K K K K K K K K P
+S● S□ S○ C○ C■ K K K K K K K K K K P
+S● S S C○ C■ K K K K K K K K K K P
+S● S□ S○ C C■ C■ C■ C■ C■ C■ C■ C■ C■ C■ C■ P
+S● S S C C C○ C○ C○ C○ C○ C○ C○ C○ C○ C○ P
+S● S□ S○ C C C C C C C C C C C C P
+S● S S S S S S S S S S S S S S P
+S● S S○ S S○ S S○ S S○ S S○ S S○ S S○ S
+S● S S□ S S□ S S□ S S□ S S□ S S□ S S□ S
+S● S● S● S● S● S● S● S● S● S● S● S● S● S● S● S●
+S = ソファ席
+C = カウンター席
 K = 厨房
-C = カウンター
-H = カウンター席
+B = 本棚
 P = 通路`,
 		},
 		role: "space",

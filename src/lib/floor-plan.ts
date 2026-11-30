@@ -5,23 +5,32 @@
 //   入口       入口       個室
 //
 // 長い名前は記号で書いて、下に「A = カウンター」の行で名前を付けてもよい。「.」は何も無い升。
-// 升の名前の後ろに ○ を付けるとその升に椅子（席）、□ を付けると机を描く（「A○ A□ A○」）。区画の形は変わらない。
+// 区画は四角でなくてもよい（L 字など）。同じ名前の升が、縦か横でつながっていること。
+// 升の名前の後ろに 1 字付けると、その升に家具を描く（「A○ A□ A○」）。区画の形は変わらない:
+//   ○ 椅子（席。席数に数える） / □ 机 / ● 長椅子（ソファ） / ■ カウンター（台）。● と ■ は、隣り合う升がつながって 1 つの形になる。
 // 保存するのはこの記法のまま（actors.floor_plan）。画面の描画（FloorPlan.svelte）、編集のプレビュー、保存時の検証で共有する（純粋関数）。
 
-// 升に置いた椅子（席）と机。位置は升
-export type PlanItem = { kind: "seat" | "table"; x: number; y: number };
-
-// 区画。位置と大きさは升の数。items は中の椅子と机（無ければ持たない）
-export type Room = {
-	name: string;
+// 升に置いた家具。位置は升
+export type PlanItem = {
+	kind: "seat" | "table" | "sofa" | "counter";
 	x: number;
 	y: number;
-	w: number;
-	h: number;
-	items?: PlanItem[];
 };
 
-const MARKS: Record<string, PlanItem["kind"]> = { "○": "seat", "□": "table" };
+export type Cell = [x: number, y: number];
+export type Box = { x: number; y: number; w: number; h: number };
+
+// 区画。x・y・w・h は囲む範囲（升の数）。四角でない区画だけ、升の並び（cells）を持つ。items は中の家具（無ければ持たない）
+export type Room = Box & { name: string; cells?: Cell[]; items?: PlanItem[] };
+
+const MARKS: Record<string, PlanItem["kind"]> = {
+	"○": "seat",
+	"□": "table",
+	"●": "sofa",
+	"■": "counter",
+};
+
+const keyOf = (x: number, y: number) => `${x},${y}`;
 
 // 升目の大きさ、区画の数、名前の長さ、記法ぜんたいの長さの上限
 export const PLAN = { cols: 24, rows: 16, max: 20, nameMax: 30, textMax: 2000 };
@@ -52,7 +61,7 @@ export function parsePlan(
 		);
 
 	// 区画ごとに、升を囲む範囲と升の数を集める
-	const found = new Map<string, Room & { count: number }>();
+	const found = new Map<string, Room & { all: Cell[] }>();
 	grid.forEach((row, y) => {
 		row.cells.forEach((cell, x) => {
 			if (cell === ".") return;
@@ -62,14 +71,14 @@ export function parsePlan(
 			const name = names.get(key) ?? key;
 			let r = found.get(name);
 			if (!r) {
-				r = { name, x, y, w: 1, h: 1, count: 0 };
+				r = { name, x, y, w: 1, h: 1, all: [] };
 				found.set(name, r);
 			}
 			if (mark) {
 				r.items ??= [];
 				r.items.push({ kind: mark, x, y });
 			}
-			if (r.count++ === 0) return;
+			r.all.push([x, y]);
 			const right = Math.max(r.x + r.w, x + 1);
 			const bottom = Math.max(r.y + r.h, y + 1);
 			r.x = Math.min(r.x, x);
@@ -81,15 +90,27 @@ export function parsePlan(
 	if (found.size > PLAN.max)
 		return fail(`間取りの区画は ${PLAN.max} 個までです`);
 	const rooms: Room[] = [];
-	for (const { count, ...r } of found.values()) {
+	for (const { all, ...r } of found.values()) {
 		if (r.name.length > PLAN.nameMax)
 			return fail(`区画の名前が長すぎます（${PLAN.nameMax} 文字まで）`);
-		// 囲む範囲が升で埋まっていなければ、四角でないか、離れた所に同じ名前がある
-		if (count !== r.w * r.h)
+		// 最初の升から縦横にたどって、ぜんぶの升に届かなければ、離れた所に同じ名前がある
+		const left = new Set(all.map(([x, y]) => keyOf(x, y)));
+		const queue: Cell[] = [all[0]];
+		left.delete(keyOf(...all[0]));
+		for (const [x, y] of queue)
+			for (const [nx, ny] of [
+				[x + 1, y],
+				[x - 1, y],
+				[x, y + 1],
+				[x, y - 1],
+			] as Cell[])
+				if (left.delete(keyOf(nx, ny))) queue.push([nx, ny]);
+		if (left.size)
 			return fail(
-				`「${r.name}」が四角になっていません。同じ名前の升は、ひとつの四角にまとめてください`,
+				`「${r.name}」が離れた所にもあります。同じ名前の升は、縦か横につなげてください`,
 			);
-		rooms.push(r);
+		// 囲む範囲が升で埋まっていれば四角。そうでなければ升の並びを持つ
+		rooms.push(all.length === r.w * r.h ? r : { ...r, cells: all });
 	}
 	return { ok: true, rooms };
 }
@@ -124,28 +145,70 @@ export function planBox(rooms: Room[]): {
 	};
 }
 
-// ハコの外まわりの壁（SVG の path）。区画のある升と無い升の境目を、升の辺ごとに引く。
-// ロゴの ◱ と同じく、外枠は仕切りより太く描くために分けて持つ
-export function planOutline(rooms: Room[]): string {
-	const filled = new Set<string>();
-	for (const r of rooms)
-		for (let y = r.y; y < r.y + r.h; y++)
-			for (let x = r.x; x < r.x + r.w; x++) filled.add(`${x},${y}`);
+// 区画の升。四角の区画は、囲む範囲をそのまま升にする
+export function roomCells(r: Room): Cell[] {
+	if (r.cells) return r.cells;
+	const out: Cell[] = [];
+	for (let y = r.y; y < r.y + r.h; y++)
+		for (let x = r.x; x < r.x + r.w; x++) out.push([x, y]);
+	return out;
+}
+
+// 升のかたまりの外まわり（SVG の path）。升のある所と無い所の境目を、升の辺ごとに引く
+export function cellsOutline(cells: Cell[]): string {
+	const filled = new Set(cells.map(([x, y]) => keyOf(x, y)));
 	const out: string[] = [];
-	for (const key of filled) {
-		const [x, y] = key.split(",").map(Number);
-		if (!filled.has(`${x},${y - 1}`)) out.push(`M${x} ${y}H${x + 1}`);
-		if (!filled.has(`${x},${y + 1}`)) out.push(`M${x} ${y + 1}H${x + 1}`);
-		if (!filled.has(`${x - 1},${y}`)) out.push(`M${x} ${y}V${y + 1}`);
-		if (!filled.has(`${x + 1},${y}`)) out.push(`M${x + 1} ${y}V${y + 1}`);
+	for (const [x, y] of cells) {
+		if (!filled.has(keyOf(x, y - 1))) out.push(`M${x} ${y}H${x + 1}`);
+		if (!filled.has(keyOf(x, y + 1))) out.push(`M${x} ${y + 1}H${x + 1}`);
+		if (!filled.has(keyOf(x - 1, y))) out.push(`M${x} ${y}V${y + 1}`);
+		if (!filled.has(keyOf(x + 1, y))) out.push(`M${x + 1} ${y}V${y + 1}`);
 	}
 	return out.join("");
 }
 
-// 区画の名前が四角に収まる字の大きさ（升の数）
-export function labelSize(r: Room): number {
+// ハコの外まわりの壁。ロゴの ◱ と同じく、外枠は仕切りより太く描くために分けて持つ
+export const planOutline = (rooms: Room[]): string =>
+	cellsOutline(rooms.flatMap(roomCells));
+
+// 名前が四角に収まる字の大きさ（升の数）
+export function labelSize(name: string, box: { w: number; h: number }): number {
 	return Math.max(
 		0.2,
-		Math.min(0.5, r.h * 0.45, (r.w * 0.8) / Math.max(1, [...r.name].length)),
+		Math.min(0.5, box.h * 0.45, (box.w * 0.8) / Math.max(1, [...name].length)),
 	);
 }
+
+// 升のかたまりの中に収まる四角のうち、score がいちばん高いもの（同点なら広いもの）
+function bestBox(cells: Cell[], score: (b: Box) => number): Box {
+	const has = new Set(cells.map(([x, y]) => keyOf(x, y)));
+	let best: Box = { x: cells[0][0], y: cells[0][1], w: 1, h: 1 };
+	let bestScore = Number.NEGATIVE_INFINITY;
+	for (const [x, y] of cells) {
+		let w = Number.POSITIVE_INFINITY;
+		for (let h = 1; has.has(keyOf(x, y + h - 1)); h++) {
+			let n = 0;
+			while (n < w && has.has(keyOf(x + n, y + h - 1))) n++;
+			w = n;
+			const box = { x, y, w, h };
+			const s = score(box);
+			if (s > bestScore || (s === bestScore && w * h > best.w * best.h)) {
+				best = box;
+				bestScore = s;
+			}
+		}
+	}
+	return best;
+}
+
+// 区画の名前を置く四角。家具の無い升のうち、いちばん大きく書ける所。空いた升が無ければ区画の中のどこか
+export function labelBox(r: Room): Box {
+	const cells = roomCells(r);
+	const taken = new Set(r.items?.map((i) => keyOf(i.x, i.y)));
+	const free = cells.filter(([x, y]) => !taken.has(keyOf(x, y)));
+	return bestBox(free.length ? free : cells, (b) => labelSize(r.name, b));
+}
+
+// 区画の中に収まる、いちばん広い四角（ガムテープを貼る所）
+export const innerBox = (r: Room): Box =>
+	r.cells ? bestBox(r.cells, (b) => b.w * b.h) : r;

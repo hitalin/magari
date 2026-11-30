@@ -1,10 +1,16 @@
 <script lang="ts">
 import {
+	type Box,
+	type Cell,
+	cellsOutline,
+	innerBox,
+	labelBox,
 	labelSize,
 	planBox,
 	planOutline,
 	planSeats,
 	type Room,
+	roomCells,
 } from "#lib/floor-plan.ts";
 
 let {
@@ -26,8 +32,35 @@ const seats = $derived(planSeats(rooms));
 const PAD = 0.04;
 const pick = (name: string) => onpick?.(name === highlight ? null : name);
 
+// 升のかたまりを塗る path
+const fill = (cells: Cell[]) =>
+	cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join("");
+
+// 区画ごとの描くもの: 床と壁、つながった家具（長椅子・カウンター）、名前を置く四角
+const shapes = $derived(
+	rooms.map((r) => {
+		const cells = roomCells(r);
+		const label = labelBox(r);
+		return {
+			room: r,
+			floor: fill(cells),
+			wall: cellsOutline(cells),
+			fixtures: (["sofa", "counter"] as const).flatMap((kind) => {
+				const at = (r.items ?? [])
+					.filter((i) => i.kind === kind)
+					.map((i): Cell => [i.x, i.y]);
+				return at.length
+					? [{ kind, fill: fill(at), line: cellsOutline(at) }]
+					: [];
+			}),
+			label,
+			size: labelSize(r.name, label),
+		};
+	}),
+);
+
 // 区画に貼るガムテープ。ロゴと同じく、両端を手でちぎったぎざぎざにして、少し傾ける
-function tape(r: Room) {
+function tape(r: Box) {
 	const w = r.w * 0.84;
 	const h = Math.min(r.h * 0.7, Math.max(0.7, r.w * 0.5));
 	const x0 = r.x + (r.w - w) / 2;
@@ -52,24 +85,31 @@ function tape(r: Room) {
 }
 </script>
 
-{#snippet shape(r: Room, on: boolean)}
-	<rect x={r.x} y={r.y} width={r.w} height={r.h} class="wall" />
+{#snippet shape(sh: (typeof shapes)[number], on: boolean)}
+	{@const r = sh.room}
+	<path d={sh.floor} class="floor" />
+	<path d={sh.wall} class="wall" />
+	{#each sh.fixtures as f (f.kind)}
+		<path d={f.fill} class="fixture {f.kind}" />
+		<path d={f.line} class="fixture-line" />
+	{/each}
 	{#each r.items ?? [] as i (`${i.x},${i.y}`)}
 		{#if i.kind === 'seat'}
 			<circle cx={i.x + 0.5} cy={i.y + 0.5} r="0.2" class="item" />
-		{:else}
+		{:else if i.kind === 'table'}
 			<rect x={i.x + 0.14} y={i.y + 0.14} width="0.72" height="0.72" rx="0.06" class="item table" />
 		{/if}
 	{/each}
 	{#if on}
-		{@const t = tape(r)}
+		{@const t = tape(innerBox(r))}
 		<g transform={t.rotate} filter="url(#plan-shadow)">
 			<polygon points={t.points} fill="url(#plan-tape)" />
 			<polygon points={t.points} fill="url(#plan-weave)" />
 			<polygon points={t.shine} fill="#fff" fill-opacity="0.12" />
 		</g>
 	{/if}
-	<text x={r.x + r.w / 2} y={r.y + r.h / 2} font-size={labelSize(r)} class:on>{r.name}</text>
+	{@const at = on ? innerBox(r) : sh.label}
+	<text x={at.x + at.w / 2} y={at.y + at.h / 2} font-size={on ? labelSize(r.name, at) : sh.size} class:on>{r.name}</text>
 {/snippet}
 
 <!-- ロゴ（◱）と同じ描き方の見取り図: クリーム色の外枠と、それより細い仕切り。借りる一角にガムテープを貼る -->
@@ -94,7 +134,8 @@ function tape(r: Room) {
 			<feDropShadow dx="0" dy="0.06" stdDeviation="0.06" flood-color="#000" flood-opacity="0.5" />
 		</filter>
 	</defs>
-	{#each rooms as r (r.name)}
+	{#each shapes as sh (sh.room.name)}
+		{@const r = sh.room}
 		{@const on = r.name === highlight}
 		{#if onpick}
 			<g
@@ -111,10 +152,10 @@ function tape(r: Room) {
 					}
 				}}
 			>
-				{@render shape(r, on)}
+				{@render shape(sh, on)}
 			</g>
 		{:else}
-			{@render shape(r, on)}
+			{@render shape(sh, on)}
 		{/if}
 	{/each}
 	<path d={outline} class="frame" />
@@ -128,11 +169,36 @@ function tape(r: Room) {
 		overflow: visible;
 	}
 	/* 仕切り。ロゴの外枠と仕切りの太さの比（40:28）に合わせる */
-	.wall {
+	.floor {
 		fill: transparent;
+	}
+	.wall {
+		fill: none;
 		stroke: #f1efe9;
 		stroke-width: 0.05;
-		stroke-linejoin: round;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+	/* 長椅子とカウンター。隣り合う升をつなげて 1 つの形に塗り、まわりだけ線を引く */
+	.fixture {
+		pointer-events: none;
+	}
+	.fixture.sofa {
+		fill: rgb(241 239 233 / 0.2);
+		/* 升ごとの座面の継ぎ目 */
+		stroke: rgb(241 239 233 / 0.25);
+		stroke-width: 0.025;
+	}
+	.fixture.counter {
+		fill: rgb(241 239 233 / 0.5);
+	}
+	.fixture-line {
+		fill: none;
+		stroke: #f1efe9;
+		stroke-opacity: 0.7;
+		stroke-width: 0.045;
+		stroke-linecap: round;
+		pointer-events: none;
 	}
 	.frame {
 		fill: none;
@@ -173,8 +239,8 @@ function tape(r: Room) {
 		cursor: pointer;
 		outline: none;
 	}
-	.pick:hover .wall,
-	.pick:focus-visible .wall {
+	.pick:hover .floor,
+	.pick:focus-visible .floor {
 		fill: rgb(241 239 233 / 0.12);
 	}
 </style>

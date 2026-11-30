@@ -51,12 +51,12 @@ describe("parseSpaceForm", () => {
 		});
 		expect(parseSpaceForm({ ...base, instagram: "カレー" }).ok).toBe(false);
 	});
-	it("間取りは書いた記法のまま持ち、四角になっていない見取り図は断る", () => {
+	it("間取りは書いた記法のまま持ち、区画が離れている見取り図は断る", () => {
 		const r = parseSpaceForm({ ...base, floorPlan: "A A B\nC C B" });
 		expect(r.ok && r.values.floorPlan).toBe("A A B\nC C B");
 		const none = parseSpaceForm(base);
 		expect(none.ok && none.values.floorPlan).toBeNull();
-		const bad = parseSpaceForm({ ...base, floorPlan: "A A\nA B" });
+		const bad = parseSpaceForm({ ...base, floorPlan: "A B A" });
 		expect(bad.ok).toBe(false);
 	});
 	it("Misskey は @name@host でも URL でもよく、サーバーが無ければエラー", () => {
