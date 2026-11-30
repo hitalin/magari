@@ -1,5 +1,11 @@
 <script lang="ts">
-import { labelSize, planBox, planOutline, type Room } from "#lib/floor-plan.ts";
+import {
+	labelSize,
+	planBox,
+	planOutline,
+	planSeats,
+	type Room,
+} from "#lib/floor-plan.ts";
 
 let {
 	rooms,
@@ -15,6 +21,7 @@ let {
 
 const box = $derived(planBox(rooms));
 const outline = $derived(planOutline(rooms));
+const seats = $derived(planSeats(rooms));
 // 外枠の線の半分だけ外へ出す（図の左端を、上下の文字の左端に揃える）
 const PAD = 0.04;
 const pick = (name: string) => onpick?.(name === highlight ? null : name);
@@ -47,6 +54,13 @@ function tape(r: Room) {
 
 {#snippet shape(r: Room, on: boolean)}
 	<rect x={r.x} y={r.y} width={r.w} height={r.h} class="wall" />
+	{#each r.items ?? [] as i (`${i.x},${i.y}`)}
+		{#if i.kind === 'seat'}
+			<circle cx={i.x + 0.5} cy={i.y + 0.5} r="0.2" class="item" />
+		{:else}
+			<rect x={i.x + 0.14} y={i.y + 0.14} width="0.72" height="0.72" rx="0.06" class="item table" />
+		{/if}
+	{/each}
 	{#if on}
 		{@const t = tape(r)}
 		<g transform={t.rotate} filter="url(#plan-shadow)">
@@ -64,7 +78,7 @@ function tape(r: Room) {
 	class="plan"
 	style="max-width: {(box.w + PAD * 2) * 3.2}rem"
 	role={onpick ? 'group' : 'img'}
-	aria-label="間取り: {rooms.map((r) => r.name).join('、')}"
+	aria-label="間取り: {rooms.map((r) => r.name).join('、')}{seats ? `。${seats} 席` : ''}"
 >
 	<defs>
 		<linearGradient id="plan-tape" x1="0" y1="0" x2="1" y2="0">
@@ -127,8 +141,24 @@ function tape(r: Room) {
 		stroke-linecap: round;
 		pointer-events: none;
 	}
+	/* 椅子は丸、机は四角。区画の名前より控えめに */
+	.item {
+		fill: none;
+		stroke: #f1efe9;
+		stroke-opacity: 0.6;
+		stroke-width: 0.045;
+		pointer-events: none;
+	}
+	.item.table {
+		fill: rgb(241 239 233 / 0.14);
+	}
 	text {
 		fill: #f1efe9;
+		/* 椅子や机に重なっても読めるよう、地の色で縁を取る */
+		stroke: #0a0b0c;
+		stroke-width: 0.09;
+		stroke-linejoin: round;
+		paint-order: stroke;
 		font-weight: 700;
 		text-anchor: middle;
 		dominant-baseline: central;
@@ -137,6 +167,7 @@ function tape(r: Room) {
 	/* テープの上の字は、サイトのテープ（.tape）と同じ濃い茶 */
 	text.on {
 		fill: #1b1510;
+		stroke: none;
 	}
 	.pick {
 		cursor: pointer;

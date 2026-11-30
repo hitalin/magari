@@ -8,6 +8,7 @@ import FloorPlan from "#lib/components/FloorPlan.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey } from "#lib/date.ts";
+import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
@@ -68,6 +69,7 @@ const sections = $derived(
 );
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
+const seats = $derived(planSeats(actor.rooms));
 const description = $derived(actor.catch ?? actor.summary ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
@@ -175,7 +177,10 @@ async function printPoster() {
 {#if actor.rooms.length}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
 	<section id="plan" class="mb-12 scroll-mt-20">
-		<div class="section-head"><h2 class="section-title">間取り</h2></div>
+		<div class="section-head">
+			<h2 class="section-title">間取り</h2>
+			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
+		</div>
 		<FloorPlan rooms={actor.rooms} />
 	</section>
 {:else if canEdit && actor.kind === 'space'}

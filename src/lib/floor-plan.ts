@@ -5,10 +5,23 @@
 //   入口       入口       個室
 //
 // 長い名前は記号で書いて、下に「A = カウンター」の行で名前を付けてもよい。「.」は何も無い升。
+// 升の名前の後ろに ○ を付けるとその升に椅子（席）、□ を付けると机を描く（「A○ A□ A○」）。区画の形は変わらない。
 // 保存するのはこの記法のまま（actors.floor_plan）。画面の描画（FloorPlan.svelte）、編集のプレビュー、保存時の検証で共有する（純粋関数）。
 
-// 区画。位置と大きさは升の数
-export type Room = { name: string; x: number; y: number; w: number; h: number };
+// 升に置いた椅子（席）と机。位置は升
+export type PlanItem = { kind: "seat" | "table"; x: number; y: number };
+
+// 区画。位置と大きさは升の数。items は中の椅子と机（無ければ持たない）
+export type Room = {
+	name: string;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	items?: PlanItem[];
+};
+
+const MARKS: Record<string, PlanItem["kind"]> = { "○": "seat", "□": "table" };
 
 // 升目の大きさ、区画の数、名前の長さ、記法ぜんたいの長さの上限
 export const PLAN = { cols: 24, rows: 16, max: 20, nameMax: 30, textMax: 2000 };
@@ -43,19 +56,26 @@ export function parsePlan(
 	grid.forEach((row, y) => {
 		row.cells.forEach((cell, x) => {
 			if (cell === ".") return;
-			const name = names.get(cell) ?? cell;
-			const r = found.get(name);
+			// 後ろの ○・□ は椅子・机。その 1 字だけの升は、区画の名前として読む
+			const mark = cell.length > 1 ? MARKS[cell.slice(-1)] : undefined;
+			const key = mark ? cell.slice(0, -1) : cell;
+			const name = names.get(key) ?? key;
+			let r = found.get(name);
 			if (!r) {
-				found.set(name, { name, x, y, w: 1, h: 1, count: 1 });
-				return;
+				r = { name, x, y, w: 1, h: 1, count: 0 };
+				found.set(name, r);
 			}
+			if (mark) {
+				r.items ??= [];
+				r.items.push({ kind: mark, x, y });
+			}
+			if (r.count++ === 0) return;
 			const right = Math.max(r.x + r.w, x + 1);
 			const bottom = Math.max(r.y + r.h, y + 1);
 			r.x = Math.min(r.x, x);
 			r.y = Math.min(r.y, y);
 			r.w = right - r.x;
 			r.h = bottom - r.y;
-			r.count++;
 		});
 	});
 	if (found.size > PLAN.max)
@@ -79,6 +99,13 @@ export function planRooms(text: string | null): Room[] {
 	const r = parsePlan(text ?? "");
 	return r.ok ? r.rooms : [];
 }
+
+// 席の数（図に置いた椅子の数）
+export const planSeats = (rooms: Room[]): number =>
+	rooms.reduce(
+		(n, r) => n + (r.items?.filter((i) => i.kind === "seat").length ?? 0),
+		0,
+	);
 
 // 区画ぜんぶを囲む範囲。図はここだけを描く
 export function planBox(rooms: Room[]): {

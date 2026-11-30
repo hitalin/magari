@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { PLAN, parsePlan, planBox, planOutline, planRooms } from "./floor-plan";
+import {
+	PLAN,
+	parsePlan,
+	planBox,
+	planOutline,
+	planRooms,
+	planSeats,
+} from "./floor-plan";
 
 const rooms = (text: string) => {
 	const r = parsePlan(text);
@@ -45,6 +52,40 @@ describe("parsePlan", () => {
 			{ name: "カウンター 席", x: 0, y: 0, w: 2, h: 2 },
 			{ name: "厨房", x: 2, y: 0, w: 1, h: 2 },
 		]);
+	});
+	it("升の名前の後ろの ○ は椅子、□ は机。区画はそのまま、升の位置で持つ", () => {
+		const r = rooms(`
+			A○ A○ B
+			A□ A□ B
+			A = テーブル席
+			B = 厨房
+		`);
+		expect(r).toEqual([
+			{
+				name: "テーブル席",
+				x: 0,
+				y: 0,
+				w: 2,
+				h: 2,
+				items: [
+					{ kind: "seat", x: 0, y: 0 },
+					{ kind: "seat", x: 1, y: 0 },
+					{ kind: "table", x: 0, y: 1 },
+					{ kind: "table", x: 1, y: 1 },
+				],
+			},
+			{ name: "厨房", x: 2, y: 0, w: 1, h: 2 },
+		]);
+		expect(planSeats(r)).toBe(2);
+	});
+	it("記号を使わない名前にも付けられる。○ と □ だけの升は名前のまま", () => {
+		expect(rooms("土間○ 土間")[0]).toMatchObject({
+			name: "土間",
+			w: 2,
+			items: [{ kind: "seat", x: 0, y: 0 }],
+		});
+		expect(rooms("○ □").map((r) => r.name)).toEqual(["○", "□"]);
+		expect(planSeats(rooms("土間 土間"))).toBe(0);
 	});
 	it("空なら見取り図なし", () => {
 		expect(parsePlan("")).toEqual({ ok: true, rooms: [] });
