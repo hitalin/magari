@@ -22,6 +22,7 @@ import {
 	toEventValues,
 } from "#lib/server/me.ts";
 import { imageSize } from "#lib/server/media.ts";
+import { notifySpace } from "#lib/server/notify.ts";
 import { startSeries } from "#lib/server/series.ts";
 import { listManagedActors, resolveSpace } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
@@ -149,6 +150,8 @@ export const actions: Actions = {
 				);
 			// 開けた直後に「貼る」を押されても間に合うよう、カード画像を作り始めておく
 			if (parsed.event.status !== "draft") warmCard(locals.db, id, url.origin);
+			// ハコを指して開けたなら、そのハコの管理者に知らせる（繰り返しは最初の回だけ）
+			notifySpace(locals.db, id, null, session.user.id);
 			done(id);
 		}
 		// その ID がもう使われている。二度押しで自分が今作った間なら、そのまま続きへ

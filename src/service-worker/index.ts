@@ -107,3 +107,32 @@ self.addEventListener("message", (event) => {
 	if (event.data?.type === "warm" && Array.isArray(event.data.urls))
 		event.waitUntil(warm(event.data.urls));
 });
+
+// 通知（Web Push）。本文はサーバーが作った { title, body, url }（src/lib/server/notify.ts）。
+// 届いたら必ず出す（出さないと、ブラウザが代わりの通知を出したり、届け先を取り消したりする）
+self.addEventListener("push", (event) => {
+	let message: { title?: string; body?: string; url?: string } = {};
+	try {
+		message = event.data?.json() ?? {};
+	} catch {
+		// 読めない本文でも、何か届いたことは出す
+	}
+	event.waitUntil(
+		self.registration.showNotification(message.title ?? "◱", {
+			body: message.body,
+			icon: "/icon-192.png",
+			data: { url: message.url ?? "/me" },
+		}),
+	);
+});
+
+// 通知を押したら、その間のページを開く。開く先はこのサイトの中だけ
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	const url = new URL(
+		event.notification.data?.url ?? "/me",
+		self.location.origin,
+	);
+	if (url.origin === self.location.origin)
+		event.waitUntil(self.clients.openWindow(url.href));
+});

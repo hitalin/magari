@@ -268,3 +268,19 @@ export const graffiti = sqliteTable(
 		index("graffiti_paint_idx").on(t.wall).where(sql`d = 'x'`),
 	],
 );
+
+// 通知（Web Push）の届け先。1 行 = ログイン中の人が通知を入れた 1 台のブラウザ。
+// 中身はブラウザが決めた宛先と鍵だけ（src/lib/server/push.ts）。配り先に断られたら消す
+export const pushSubscriptions = sqliteTable(
+	"push_subscriptions",
+	{
+		endpoint: text("endpoint").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		p256dh: text("p256dh").notNull(),
+		auth: text("auth").notNull(),
+		createdAt: timestamp("created_at").notNull().$defaultFn(now),
+	},
+	(t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);

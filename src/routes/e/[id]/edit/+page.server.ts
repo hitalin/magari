@@ -35,6 +35,7 @@ import {
 	updateEvent,
 } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
+import { notifySpace } from "#lib/server/notify.ts";
 import {
 	deleteFollowing,
 	flyerInUse,
@@ -267,6 +268,9 @@ export const actions: Actions = {
 				);
 		}
 		warmCard(locals.db, params.id, url.origin);
+		// 下書きを公開にした、別のハコへ移した、のどちらかなら、そのハコの管理者に知らせる
+		if (locals.session)
+			notifySpace(locals.db, params.id, current, locals.session.user.id);
 		redirect(303, status === "draft" ? "/me" : `/e/${params.id}`);
 	},
 	// この会だけの落書きの壁を開ける・閉じる（繰り返しの中の回でも、この回だけ）

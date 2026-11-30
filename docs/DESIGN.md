@@ -149,6 +149,18 @@ UI/UX の型は「意識が低すぎる、しょぼい Luma」。Luma から借�
 3. **参加と通知**: 参加表明（非公開既定）、定員、キャンセル待ち、PWA + Web Push。
 4. **後回し**: レンタル○○への個別依頼、決済、.ics 一回限りインポート、ActivityPub 配信、X 自動投稿。
 
+## 通知（Web Push）
+
+- **知らせるのは、まがりの中の出来事だけ。** いまは 1 つ: 管理しているハコ（`actor_members`）を指して、ほかの人が間を開けた。ハコを引き取る理由になる。外のサービス（Google マップのレビューなど）は写さない。
+  - 知らせるのは、ハコのページに新しく間が出たとき（`openedSpace`。`src/lib/server/notify.ts`）: 公開で作った、下書きを公開にした、別のハコから移した。直しただけ・中止から戻しただけ・URL 限定の間は知らせない。繰り返しは最初の回だけ。取り込んだ会は知らせない。開けた本人にも送らない。
+  - 呼ぶのは、間の作成（`/new`）と編集の保存（`/e/{id}/edit`）。応答は待たせない（`waitUntil`）。
+- **届け先は、ログイン中の人が通知を入れたブラウザ 1 台ずつ**（`push_subscriptions`）。入れる・止めるは「自分」のページ（`PushToggle.svelte` → `/api/push`）。配り先に断られた届け先（404・410）は消す。ログアウトしても届け先は残る（同じブラウザに別の人が入って「自分」を開くと、その人に移る）。
+- **送るのは Worker から直接**（`src/lib/server/push.ts`）。本文の暗号化（RFC 8291）と VAPID の署名（RFC 8292）は Web Crypto で書き、ライブラリは入れない。試験は RFC の例と突き合わせる。
+  - 宛先はブラウザの会社の配り先（FCM・Mozilla・WNS・Apple）に限る（`isPushEndpoint`）。ほかのブラウザの配り先を足すときは、ここに足す。
+  - 鍵は `VAPID_PUBLIC_KEY`（`wrangler.jsonc` の vars）と `VAPID_PRIVATE_KEY`（secret）。どちらかが無い環境では、通知の欄を出さず、送りもしない。
+- 受け取る側は Service Worker の `push` / `notificationclick`。押すと、その間のページを開く。iPhone・iPad はホーム画面に足したときだけ届く。
+- 次に足すなら: 自分（や自分のページ）が主催に加えられたとき（`addEventHost` は相手の同意を取らない）。
+
 ## X 連携
 
 - ログイン: better-auth の `twitter` プロバイダ（OAuth 2.0 + PKCE）。

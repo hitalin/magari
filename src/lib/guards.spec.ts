@@ -31,6 +31,8 @@ describe("サーバーからの通信", () => {
 			"/src/lib/server/import/freecalend.ts",
 			// 運営への知らせ（REPORT_WEBHOOK_URL）
 			"/src/lib/server/moderation.ts",
+			// 通知の配り先（isPushEndpoint で、ブラウザの会社のホストに限っている）
+			"/src/lib/server/push.ts",
 		];
 		const server = (path: string) =>
 			path.startsWith("/src/lib/server/") ||

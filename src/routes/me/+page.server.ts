@@ -7,6 +7,7 @@ import {
 	requireActor,
 	requireLogin,
 } from "#lib/server/me.ts";
+import { vapid } from "#lib/server/notify.ts";
 import { listManagedActors } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -40,6 +41,8 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 		// 運営者（ADMIN_HANDLE の本人）にだけ、運営の画面への入口を出す
 		isAdmin: !!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE,
 		xEnabled: !!env.X_CLIENT_ID,
+		// 通知の公開鍵。鍵を置いていない環境では通知の欄を出さない
+		vapidKey: vapid()?.publicKey ?? null,
 		linkError: url.searchParams.get("error"),
 		linked: url.searchParams.has("linked"),
 		accounts: accounts.map((a) => ({

@@ -51,6 +51,9 @@
 		// 外部カレンダーの取り込みを動かす。見本用の IMPORT_SAMPLES は本番に置かない（店の写真と X のアイコンは写すが、紹介文は写さない）
 		"IMPORT_ENABLED": "1",
 		// 運営者の handle。/admin/reports（連絡の受信箱と掲載拒否リスト）を見られる
-		"ADMIN_HANDLE": "hitalin"
+		"ADMIN_HANDLE": "hitalin",
+		// 通知（Web Push）の公開鍵。ブラウザに渡す。対の秘密鍵は secret の VAPID_PRIVATE_KEY（README）。
+		// 鍵を替えると、いまの届け先はすべて届かなくなる（各自が通知を入れ直す）
+		"VAPID_PUBLIC_KEY": "BI8ljx9BcmbE09r1wR5Fvx50M6CHVErXYGZa6DEcJEZwWvuzcutBnxGIDF7uQ3n14bjpJZnxXbBzAIiqX0BrJs8"
 	}
 }

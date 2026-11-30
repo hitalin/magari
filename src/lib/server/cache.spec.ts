@@ -70,5 +70,6 @@ describe("shouldPurge", () => {
 		);
 		expect(shouldPurge("POST", 303, "/logout", true)).toBe(false);
 		expect(shouldPurge("POST", 200, "/contact", true)).toBe(false);
+		expect(shouldPurge("POST", 200, "/api/push", true)).toBe(false);
 	});
 });

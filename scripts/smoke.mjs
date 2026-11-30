@@ -638,6 +638,55 @@ check("無い画像は 404", async () => {
 	assert.equal((await get("/i/nope/x.jpg?w=480")).status, 404);
 });
 
+check("通知の届け先は、ログイン中の人だけが控えられ、消せる", async () => {
+	const subscription = {
+		endpoint: "https://fcm.googleapis.com/fcm/send/smoke",
+		keys: {
+			p256dh:
+				"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+			auth: "BTBZMqHH6r4Tts7J_aSIgg",
+		},
+	};
+	const send = (method, body, cookie = SESSION) =>
+		get("/api/push", {
+			method,
+			cookie,
+			headers: { origin: BASE, "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	const dir = `${STATE}/v3/d1/miniflare-D1DatabaseObject`;
+	const count = () =>
+		readdirSync(dir)
+			.filter((f) => f.endsWith(".sqlite"))
+			.flatMap((f) => {
+				const db = new DatabaseSync(`${dir}/${f}`, { readOnly: true });
+				try {
+					return db.prepare("SELECT endpoint FROM push_subscriptions").all();
+				} catch {
+					return [];
+				} finally {
+					db.close();
+				}
+			}).length;
+	assert.equal((await send("POST", subscription, "")).status, 401);
+	// 配り先でない宛先は控えない
+	assert.equal(
+		(await send("POST", { ...subscription, endpoint: `${BASE}/x` })).status,
+		400,
+	);
+	assert.equal((await send("POST", subscription)).status, 200);
+	assert.equal((await send("POST", subscription)).status, 200);
+	assert.equal(count(), 1);
+	// ほかの人には消せない
+	await send("DELETE", { endpoint: subscription.endpoint }, GUEST);
+	assert.equal(count(), 1);
+	assert.equal(
+		(await send("DELETE", { endpoint: subscription.endpoint })).status,
+		200,
+	);
+	assert.equal(count(), 0);
+});
+
 check("ログアウトで、表示専用の Cookie が消える", async () => {
 	const res = await post("/logout", {}, { cookie: `${SESSION}; me=x` });
 	assert.equal(res.status, 303);

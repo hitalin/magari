@@ -31,6 +31,7 @@ export function cacheHeaders(
 // 公開の中身を変えない書き込み
 const QUIET = [
 	/^\/api\/graffiti/,
+	/^\/api\/push$/,
 	/^\/api\/auth\//,
 	/^\/logout$/,
 	/^\/contact$/,
