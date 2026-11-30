@@ -7,12 +7,13 @@
 // 長い名前は記号で書いて、下に「A = カウンター」の行で名前を付けてもよい。「.」は何も無い升。
 // 区画は四角でなくてもよい（L 字など）。同じ名前の升が、縦か横でつながっていること。
 // 升の名前の後ろに 1 字付けると、その升に家具を描く（「A○ A□ A○」）。区画の形は変わらない:
-//   ○ 椅子（席。席数に数える） / □ 机 / ● 長椅子（ソファ） / ■ カウンター（台）。● と ■ は、隣り合う升がつながって 1 つの形になる。
+//   ○ 椅子（席） / □ 机 / ● 長椅子（ソファ） / ◎ 長椅子のうち 1 人ぶんの席 / ■ カウンター（台）。
+//   長椅子（● と ◎）とカウンターは、隣り合う升がつながって 1 つの形になる。席数に数えるのは ○ と ◎。
 // 保存するのはこの記法のまま（actors.floor_plan）。画面の描画（FloorPlan.svelte）、編集のプレビュー、保存時の検証で共有する（純粋関数）。
 
 // 升に置いた家具。位置は升
 export type PlanItem = {
-	kind: "seat" | "table" | "sofa" | "counter";
+	kind: "seat" | "table" | "sofa" | "bench" | "counter";
 	x: number;
 	y: number;
 };
@@ -27,6 +28,7 @@ const MARKS: Record<string, PlanItem["kind"]> = {
 	"○": "seat",
 	"□": "table",
 	"●": "sofa",
+	"◎": "bench",
 	"■": "counter",
 };
 
@@ -121,10 +123,13 @@ export function planRooms(text: string | null): Room[] {
 	return r.ok ? r.rooms : [];
 }
 
-// 席の数（図に置いた椅子の数）
+// 席の数（図に置いた椅子と、長椅子の席の数）
 export const planSeats = (rooms: Room[]): number =>
 	rooms.reduce(
-		(n, r) => n + (r.items?.filter((i) => i.kind === "seat").length ?? 0),
+		(n, r) =>
+			n +
+			(r.items?.filter((i) => i.kind === "seat" || i.kind === "bench").length ??
+				0),
 		0,
 	);
 

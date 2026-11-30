@@ -47,7 +47,8 @@ const shapes = $derived(
 			wall: cellsOutline(cells),
 			fixtures: (["sofa", "counter"] as const).flatMap((kind) => {
 				const at = (r.items ?? [])
-					.filter((i) => i.kind === kind)
+					// 席のある長椅子（bench）も、長椅子とひと続きに描く
+					.filter((i) => (i.kind === "bench" ? "sofa" : i.kind) === kind)
 					.map((i): Cell => [i.x, i.y]);
 				return at.length
 					? [{ kind, fill: fill(at), line: cellsOutline(at) }]
@@ -94,7 +95,7 @@ function tape(r: Box) {
 		<path d={f.line} class="fixture-line" />
 	{/each}
 	{#each r.items ?? [] as i (`${i.x},${i.y}`)}
-		{#if i.kind === 'seat'}
+		{#if i.kind === 'seat' || i.kind === 'bench'}
 			<circle cx={i.x + 0.5} cy={i.y + 0.5} r="0.2" class="item" />
 		{:else if i.kind === 'table'}
 			<rect x={i.x + 0.14} y={i.y + 0.14} width="0.72" height="0.72" rx="0.06" class="item table" />

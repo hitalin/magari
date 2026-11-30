@@ -90,6 +90,11 @@ describe("parsePlan", () => {
 		expect(rooms("○ □").map((r) => r.name)).toEqual(["○", "□"]);
 		expect(planSeats(rooms("土間 土間"))).toBe(0);
 	});
+	it("◎ は長椅子のうち 1 人ぶんの席。席に数える", () => {
+		const r = rooms("A● A◎ A◎ A");
+		expect(r[0].items?.map((i) => i.kind)).toEqual(["sofa", "bench", "bench"]);
+		expect(planSeats(r)).toBe(2);
+	});
 	it("空なら見取り図なし", () => {
 		expect(parsePlan("")).toEqual({ ok: true, rooms: [] });
 		expect(parsePlan(" \n ")).toEqual({ ok: true, rooms: [] });
