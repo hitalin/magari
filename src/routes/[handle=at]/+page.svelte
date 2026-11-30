@@ -108,9 +108,10 @@ async function printPoster() {
 			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...actor.name][0]}</span>
 		{/if}
 		{#if canEdit}
-			<div class="flex flex-wrap justify-end gap-2">
-				<a href="/@{actor.handle}/edit" class="btn px-4 py-2 text-sm">ページを編集</a>
-				<a href="/@{actor.handle}/moderation" class="btn px-4 py-2 text-sm">モデレーション</a>
+			<!-- いつも縦に 2 つ、同じ幅で。横に並べると、ポスターを貼って幅が狭くなったときだけ折り返して形が変わる -->
+			<div class="flex shrink-0 flex-col gap-2">
+				<a href="/@{actor.handle}/edit" class="btn justify-center px-4 py-2 text-sm">ページを編集</a>
+				<a href="/@{actor.handle}/moderation" class="btn justify-center px-4 py-2 text-sm">モデレーション</a>
 			</div>
 		{/if}
 	</div>
