@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { fullAddress } from "#lib/area.ts";
+import { gridRange, monthGrid, monthKey } from "#lib/calendar.ts";
 import Blocks from "#lib/components/Blocks.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
@@ -12,7 +13,7 @@ import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
-import { KIND_LABEL } from "#lib/types.ts";
+import { type EventSummary, KIND_LABEL } from "#lib/types.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
@@ -30,6 +31,45 @@ const anchorDays = $derived(
 	new Set([...upcoming, ...data.past].map((e) => dayKey(e.startsAt))),
 );
 const canEdit = $derived(viewer.managed.includes(actor.handle));
+
+// カレンダーで見ている月。月を移っても、ページは替えずにこの升目だけを替える。
+// 今月から先の会は data.events にぜんぶ入っている。前の月だけ、その月のぶんを取ってくる
+let moved = $state<{
+	handle: string;
+	year: number;
+	month: number;
+	past: EventSummary[];
+} | null>(null);
+// ほかのページへ移ったら今月に戻す（同じ部品のまま中身だけ替わる）
+const shown = $derived(moved?.handle === actor.handle ? moved : null);
+const calendar = $derived(
+	shown
+		? { ...shown, grid: monthGrid(shown.year, shown.month) }
+		: data.calendar,
+);
+const isPastMonth = (year: number, month: number) =>
+	monthKey(year, month) < monthKey(data.calendar.year, data.calendar.month);
+async function moveMonth(to: { year: number; month: number } | null) {
+	const { handle } = actor;
+	if (!to) {
+		moved = null;
+		return;
+	}
+	moved = { handle, ...to, past: [] };
+	if (!isPastMonth(to.year, to.month)) return;
+	const { from, to: until } = gridRange(to.year, to.month);
+	const res = await fetch(
+		`/api/events?${new URLSearchParams({ actor: handle, from: from.toISOString(), to: until.toISOString() })}`,
+	);
+	// 取ってくる間にさらに月を移っていたら、捨てる
+	if (
+		res.ok &&
+		moved?.handle === handle &&
+		moved.year === to.year &&
+		moved.month === to.month
+	)
+		moved = { ...moved, past: await res.json() };
+}
 const hasAccess = $derived(
 	!!(
 		actor.address ||
@@ -213,7 +253,7 @@ async function printPoster() {
 {/if}
 <DayList events={upcoming} collapse={false} page={actor.handle} />
 <div class="mb-12 sm:order-first">
-	<MonthGrid year={data.calendar.year} month={data.calendar.month} grid={data.calendar.grid} events={data.events} {anchorDays} compact />
+	<MonthGrid year={calendar.year} month={calendar.month} grid={calendar.grid} events={shown && isPastMonth(shown.year, shown.month) ? shown.past : data.events} {anchorDays} compact onmove={moveMonth} />
 </div>
 </section>
 

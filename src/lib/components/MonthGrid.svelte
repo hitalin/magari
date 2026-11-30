@@ -14,6 +14,7 @@ let {
 	events,
 	compact = false,
 	anchorDays,
+	onmove,
 }: {
 	year: number;
 	month: number;
@@ -22,6 +23,9 @@ let {
 	compact?: boolean;
 	// 同じページの一覧（DayList）に出ている日。狭い画面では、その日の升を押すと一覧のその日へ飛ぶ
 	anchorDays?: Set<string>;
+	// 渡すと、月の移動でページを替えずに、その場で月だけを替える（ハコのページ）。null は今月。
+	// 渡さなければ、みんなのカレンダー（/calendar）の月へ飛ぶ
+	onmove?: (to: { year: number; month: number } | null) => void;
 } = $props();
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -73,9 +77,15 @@ $effect(() => {
 <div class="section-head">
 	<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{year}年{month}月</h2>
 	<nav class="flex items-center gap-2 text-sm">
-		<a href="/calendar/{monthKey(prev.year, prev.month)}" class="btn px-3 py-1.5" aria-label="前の月">‹</a>
-		<a href="/calendar" class="btn px-3 py-1.5">今日</a>
-		<a href="/calendar/{monthKey(next.year, next.month)}" class="btn px-3 py-1.5" aria-label="次の月">›</a>
+		{#if onmove}
+			<button type="button" class="btn px-3 py-1.5" aria-label="前の月" onclick={() => onmove(prev)}>‹</button>
+			<button type="button" class="btn px-3 py-1.5" onclick={() => onmove(null)}>今日</button>
+			<button type="button" class="btn px-3 py-1.5" aria-label="次の月" onclick={() => onmove(next)}>›</button>
+		{:else}
+			<a href="/calendar/{monthKey(prev.year, prev.month)}" class="btn px-3 py-1.5" aria-label="前の月">‹</a>
+			<a href="/calendar" class="btn px-3 py-1.5">今日</a>
+			<a href="/calendar/{monthKey(next.year, next.month)}" class="btn px-3 py-1.5" aria-label="次の月">›</a>
+		{/if}
 	</nav>
 </div>
 
