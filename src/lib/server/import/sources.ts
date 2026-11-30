@@ -218,7 +218,7 @@ export const SOURCES: Source[] = [
 		storeHours: { hours: ["17:00", "23:00"] },
 	},
 	// エデン池袋総本店。2026-12-18 プレオープン予定の新店で、eventbareden.com にまだ店舗ページが無い。
-	// 店長の告知（https://x.com/FWTK_banba/status/2127018091389579581）にある Google カレンダーから写す。営業時間は未発表。
+	// 店長の告知（https://x.com/FWTK_banba/status/2127018091389579581）にある Google カレンダーから写す。
 	{
 		id: "eden-ikebukuro",
 		area: "東京",
@@ -235,6 +235,8 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 		calendar: gcal("ebe2026ikebukuro@gmail.com"),
+		// 店の X のプロフィールにある「基本営業時間18:00-23:00」
+		storeHours: { hours: ["18:00", "23:00"] },
 	},
 	// 早稲田あかね。店が公開している Google カレンダー（早稲田あかねイベントカレンダー）。
 	{
