@@ -64,8 +64,8 @@ export const SOURCES: Source[] = [
 			name: "イベントバーエデン本店",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/toshima/",
-			photo:
-				"https://eventbareden.com/wp-content/uploads/2022/12/toshima-min.png",
+			// 店の X のアイコンを、縁と同じ白地のままバナーの形に広げたもの
+			photo: "/sources/eden.jpg",
 			xHandle: "Eventbar_Eden",
 			icon: "https://pbs.twimg.com/profile_images/1536944061898141696/Qm7wKaHz_400x400.jpg",
 		},
