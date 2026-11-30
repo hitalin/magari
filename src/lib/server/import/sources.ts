@@ -64,8 +64,8 @@ export const SOURCES: Source[] = [
 			name: "イベントバーエデン本店",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/toshima/",
-			// 店の X のアイコンを、縁と同じ白地のままバナーの形に広げたもの
-			photo: "/sources/eden.jpg",
+			photo:
+				"https://eventbareden.com/wp-content/uploads/2022/12/toshima-min.png",
 			xHandle: "Eventbar_Eden",
 			icon: "https://pbs.twimg.com/profile_images/1536944061898141696/Qm7wKaHz_400x400.jpg",
 		},
@@ -229,8 +229,8 @@ export const SOURCES: Source[] = [
 			kind: "space",
 			name: "エデン池袋総本店",
 			summary: "池袋駅 C6 出口から徒歩 2 分のイベントバー。",
-			// 開店の告知に付いた店内の絵と、店の X のアイコン
-			photo: "/sources/eden-ikebukuro.jpg",
+			// 店の X のアイコンと、その丸い縁の緑を地にしてバナーの形に広げたもの
+			photo: "/sources/eden-ikebukuro-banner.jpg",
 			xHandle: "EBE_Ikebukuro",
 			instagram: "ebe_ikebukuro",
 			icon: "/sources/eden-ikebukuro-icon.jpg",
