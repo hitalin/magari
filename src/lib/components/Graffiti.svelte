@@ -647,7 +647,11 @@ function toggle() {
 		</div>
 	{/if}
 	<button type="button" class="chalk" class:holding aria-pressed={holding} aria-label={holding ? 'チョークを置く' : '落書きする'} title={holding ? 'チョークを置く' : '落書きする'} onclick={toggle}>
-		<span style={holding ? `background: ${COLORS[color]}` : undefined}></span>
+		<!-- 白墨と、引いた線。持つと白墨が立って、いまの色になる -->
+		<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+			<path d="M3.5 19.5c2.2-2.6 3.6 1.6 5.8-.6 1.6-1.6 2.6.4 4.2-.4" stroke="#f4f1ea" stroke-width="1.6" stroke-linecap="round" />
+			<rect class="stick" x="8.5" y="7.2" width="13" height="4.6" rx="1" fill="#f4f1ea" stroke="#2a1e13" stroke-width="1" style={holding ? `fill: ${COLORS[color]}` : undefined} />
+		</svg>
 	</button>
 </div>
 {/if}
@@ -816,32 +820,45 @@ function toggle() {
 			display: inline;
 		}
 	}
+	/* 布ガムテープ（.tape と同じ織り目と照り）の地に、白墨と引いた線 */
 	.chalk {
 		display: grid;
 		place-items: center;
 		width: 2.75rem;
 		height: 2.75rem;
-		border: 1px solid var(--color-line);
 		border-radius: 9999px;
-		background: var(--color-surface);
-		transition:
-			border-color 0.15s,
-			transform 0.15s;
+		background-color: var(--color-accent);
+		background-image:
+			repeating-linear-gradient(
+				0deg,
+				rgb(0 0 0 / 0.07) 0 1px,
+				transparent 1px 3px
+			),
+			linear-gradient(
+				100deg,
+				rgb(255 255 255 / 0.14),
+				transparent 50%,
+				rgb(0 0 0 / 0.08)
+			);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+		transition: background-color 0.15s;
 	}
 	.chalk:hover,
 	.chalk.holding {
-		border-color: var(--color-accent-border);
+		background-color: var(--color-accent-2);
+	}
+	.chalk svg {
+		width: 1.75rem;
+		height: 1.75rem;
 	}
 	/* 短い白墨。持つと立つ */
-	.chalk span {
-		width: 1.35rem;
-		height: 0.42rem;
-		border-radius: 2px;
-		background: linear-gradient(#f4f1ea, #d3cfc6);
-		transform: rotate(-35deg);
+	.chalk .stick {
+		transform-box: fill-box;
+		transform-origin: 0% 100%;
+		transform: rotate(-38deg) translate(-1px, 9px);
 		transition: transform 0.15s;
 	}
-	.chalk.holding span {
-		transform: rotate(-70deg);
+	.chalk.holding .stick {
+		transform: rotate(-62deg) translate(-1px, 9px);
 	}
 </style>
