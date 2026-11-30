@@ -102,7 +102,8 @@ async function printPoster() {
 <div class="min-w-0 flex-1">
 	<!-- 左上に顔、同じ行の真ん中に編集とモデレーション、その下に名前・@ID・ひとこと・リンク。
 	     両脇を同じ幅の列にして真ん中に置く。幅が足りなければ右の列から縮み、ボタンは顔の隣へ寄る -->
-	<div class="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+	<!-- 顔の列は、顔の幅より狭くしない（ボタンは読み込みのあとから出るので、出た拍子に顔がつぶれて動く） -->
+	<div class="grid grid-cols-[minmax(5rem,1fr)_auto_minmax(0,1fr)] items-start gap-1.5 sm:grid-cols-[minmax(6rem,1fr)_auto_minmax(0,1fr)] sm:gap-2">
 		{#if icon}
 			<Picture src={icon} alt="" sizes="6rem" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
 		{:else}
@@ -111,8 +112,8 @@ async function printPoster() {
 		{#if canEdit}
 			<!-- ごく狭い画面（幅 360px ほど）だけ、はみ出さないよう折り返す -->
 			<div class="flex flex-wrap justify-center gap-2">
-				<a href="/@{actor.handle}/edit" class="btn px-3 py-2 text-xs sm:text-sm">ページを編集</a>
-				<a href="/@{actor.handle}/moderation" class="btn px-3 py-2 text-xs sm:text-sm">モデレーション</a>
+				<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
+				<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
 			</div>
 		{/if}
 	</div>
