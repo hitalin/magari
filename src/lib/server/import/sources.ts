@@ -13,6 +13,8 @@ export type SourceActor = {
 	xHandle?: string;
 	// Instagram のユーザー名
 	instagram?: string;
+	// 間取り（floor-plan.ts の記法）。店が公開している見取り図から起こす
+	floorPlan?: string;
 	// ハコ一覧のバナー（公式ページの og:image など）。取り込みのときに R2 へ写す。
 	// photo と icon は、/ で始めると static/ に置いた画像を指す
 	photo?: string;
@@ -232,6 +234,19 @@ export const SOURCES: Source[] = [
 			xHandle: "EBE_Ikebukuro",
 			instagram: "ebe_ikebukuro",
 			icon: "/sources/eden-ikebukuro-icon.jpg",
+			// 開店の告知に付いた店内の絵から起こした。L 字のソファとカウンターは四角に分け、右端の通路は推測
+			floorPlan: `W B B K K K K K K K K P
+W T T C C C C C C C C P
+W T T H H H H H H H H P
+S S S S S S S S S S S S
+W = ソファ席（奥）
+S = ソファ席（壁ぎわ）
+T = テーブル席
+B = 本棚
+K = 厨房
+C = カウンター
+H = カウンター席
+P = 通路`,
 		},
 		role: "space",
 		calendar: gcal("ebe2026ikebukuro@gmail.com"),
