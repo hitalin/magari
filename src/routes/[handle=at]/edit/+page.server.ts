@@ -60,11 +60,12 @@ function formValues(actor: ManagedActor, linked?: LinkedSns): SpaceFormValues {
 		operator: actor.operator ?? "",
 		url: actor.url ?? "",
 		xHandle: moveX ? "" : (actor.xHandle ?? ""),
+		// Instagram の欄はハコ・団体だけ。人が前に書いた値は、リンクの 1 行にして見せる（保存するとリンクへ移る）
+		instagram: actor.kind === "person" ? "" : (actor.instagram ?? ""),
 		misskey: actor.misskey ?? "",
-		// Instagram の欄はやめたので、前の値はリンクの 1 行にして見せる（保存するとリンクへ移る）
 		links: [
 			...(oldX ? [`https://x.com/${oldX}`] : []),
-			...(actor.instagram
+			...(actor.kind === "person" && actor.instagram
 				? [`https://www.instagram.com/${actor.instagram}/`]
 				: []),
 			...actor.links.map((l) => `${l.label} ${l.url}`),

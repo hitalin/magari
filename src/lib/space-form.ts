@@ -23,6 +23,7 @@ export type SpaceFormValues = {
 	operator: string;
 	url: string;
 	xHandle: string;
+	instagram: string;
 	misskey: string;
 	links: string; // 1 行 1 リンク「ラベル URL」
 };
@@ -42,6 +43,7 @@ export const EMPTY_SPACE_FORM: SpaceFormValues = {
 	operator: "",
 	url: "",
 	xHandle: "",
+	instagram: "",
 	misskey: "",
 	links: "",
 };
@@ -61,6 +63,7 @@ export type ParsedSpace = {
 	operator: string | null;
 	url: string | null;
 	xHandle: string | null;
+	instagram: string | null;
 	// "name@host"
 	misskey: string | null;
 	links: { label: string; url: string }[];
@@ -93,11 +96,11 @@ export function parseLinks(
 	return out.slice(0, 20);
 }
 
-// 「@foo」「https://x.com/foo」→「foo」
+// 「@foo」「https://x.com/foo」「https://www.instagram.com/foo/」→「foo」
 function handleOf(s: string, pattern: RegExp): string | null | false {
 	const t = s
 		.trim()
-		.replace(/^https?:\/\/(www\.)?(x\.com|twitter\.com)\//i, "")
+		.replace(/^https?:\/\/(www\.)?(x\.com|twitter\.com|instagram\.com)\//i, "")
 		.replace(/[/?].*$/, "")
 		.replace(/^@/, "");
 	if (!t) return null;
@@ -139,6 +142,9 @@ export function parseSpaceForm(
 	const xHandle = handleOf(v.xHandle, /^[A-Za-z0-9_]{1,15}$/);
 	if (xHandle === false)
 		return { ok: false, error: "X のユーザー名が正しくありません" };
+	const instagram = handleOf(v.instagram, /^[A-Za-z0-9._]{1,30}$/);
+	if (instagram === false)
+		return { ok: false, error: "Instagram のユーザー名が正しくありません" };
 	const misskey = misskeyOf(v.misskey);
 	if (misskey === false)
 		return {
@@ -175,6 +181,7 @@ export function parseSpaceForm(
 			operator: nullable(v.operator),
 			url: nullable(v.url),
 			xHandle,
+			instagram,
 			misskey,
 			links,
 		},

@@ -37,6 +37,20 @@ describe("parseSpaceForm", () => {
 		expect(r.ok && r.values.xHandle).toBe("curry_shop");
 		expect(r.ok && r.values.misskey).toBe("Curry@misskey.io");
 	});
+	it("Instagram は @ でも URL でもよく、使えない文字はエラー", () => {
+		const r = parseSpaceForm({ ...base, instagram: "@curry.shop" });
+		expect(r.ok && r.values.instagram).toBe("curry.shop");
+		const url = parseSpaceForm({
+			...base,
+			instagram: "https://www.instagram.com/curry_shop/?hl=ja",
+		});
+		expect(url.ok && url.values.instagram).toBe("curry_shop");
+		expect(parseSpaceForm(base)).toMatchObject({
+			ok: true,
+			values: { instagram: null },
+		});
+		expect(parseSpaceForm({ ...base, instagram: "カレー" }).ok).toBe(false);
+	});
 	it("間取りは書いた記法のまま持ち、四角になっていない見取り図は断る", () => {
 		const r = parseSpaceForm({ ...base, floorPlan: "A A B\nC C B" });
 		expect(r.ok && r.values.floorPlan).toBe("A A B\nC C B");

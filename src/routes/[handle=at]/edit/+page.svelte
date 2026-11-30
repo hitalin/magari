@@ -130,9 +130,10 @@ const KIND_WORD: Record<string, string> = {
 			</div>
 			<Field label="ウェブサイト"><input name="url" value={v.url} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>
 		{:else}
-		<div class="grid gap-4 sm:grid-cols-3">
+		<div class="grid gap-4 sm:grid-cols-2">
 			<Field label="ウェブサイト"><input name="url" value={v.url} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>
 			<Field label="X"><input name="xHandle" value={v.xHandle} class="input" placeholder="@ユーザー名" autocapitalize="off" autocorrect="off" spellcheck="false" /></Field>
+			<Field label="Instagram"><input name="instagram" value={v.instagram} class="input" placeholder="@ユーザー名" autocapitalize="off" autocorrect="off" spellcheck="false" /></Field>
 			<Field label="Misskey"><input name="misskey" value={v.misskey} class="input" placeholder="@ユーザー名@misskey.io" autocapitalize="off" autocorrect="off" spellcheck="false" /></Field>
 		</div>
 		{/if}

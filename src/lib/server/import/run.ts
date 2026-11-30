@@ -96,6 +96,10 @@ async function managedActorId(db: Db, handle: string): Promise<string | null> {
 	return row?.id ?? null;
 }
 
+// 告知のページが無い会のリンク先。ウェブサイトの無い店は Instagram
+const officialUrl = (a: Source["actor"]) =>
+	a.url ?? (a.instagram ? `https://www.instagram.com/${a.instagram}/` : null);
+
 async function upsertActor(
 	db: Db,
 	src: Source,
@@ -111,6 +115,7 @@ async function upsertActor(
 			...summary,
 			url: a.url ?? null,
 			xHandle: a.xHandle ?? null,
+			instagram: a.instagram ?? null,
 			region: src.area ?? null,
 			calendarUrl: src.calendar ?? null,
 		})
@@ -121,6 +126,7 @@ async function upsertActor(
 				...summary,
 				url: a.url ?? null,
 				xHandle: a.xHandle ?? null,
+				instagram: a.instagram ?? null,
 				region: src.area ?? null,
 				calendarUrl: src.calendar ?? null,
 				updatedAt: new Date(),
@@ -288,7 +294,7 @@ async function importCalendar(
 				area,
 				locationName: ev.location?.slice(0, 200) ?? null,
 				// 告知ページが無い会は、取り込み元の公式ページを出典にする
-				url: unwrapUrl(ev.description) ?? src.actor.url ?? null,
+				url: unwrapUrl(ev.description) ?? officialUrl(src.actor),
 				source: sourceKey,
 				sourceUid: ev.uid,
 				updatedAt: now,
@@ -385,7 +391,7 @@ async function importManual(
 				area: src.area ?? null,
 				locationName: ev.locationName ?? null,
 				locationAddress: ev.locationAddress ?? null,
-				url: ev.url ?? src.actor.url ?? null,
+				url: ev.url ?? officialUrl(src.actor),
 				updatedAt: now,
 			};
 			const [saved] = await db

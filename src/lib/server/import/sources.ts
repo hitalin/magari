@@ -11,6 +11,8 @@ export type SourceActor = {
 	summary: string;
 	url?: string;
 	xHandle?: string;
+	// Instagram のユーザー名
+	instagram?: string;
 	// ハコ一覧のバナー（公式ページの og:image など）。取り込みのときに R2 へ写す。
 	// photo と icon は、/ で始めると static/ に置いた画像を指す
 	photo?: string;
@@ -225,10 +227,10 @@ export const SOURCES: Source[] = [
 			kind: "space",
 			name: "エデン池袋総本店",
 			summary: "池袋駅 C6 出口から徒歩 2 分のイベントバー。",
-			url: "https://www.instagram.com/ebe_ikebukuro",
 			// 開店の告知に付いた店内の絵と、店の X のアイコン
 			photo: "/sources/eden-ikebukuro.jpg",
 			xHandle: "EBE_Ikebukuro",
+			instagram: "ebe_ikebukuro",
 			icon: "/sources/eden-ikebukuro-icon.jpg",
 		},
 		role: "space",
@@ -266,10 +268,10 @@ export const SOURCES: Source[] = [
 			name: "Oktoberklub",
 			summary:
 				"本、酒、レコード、電子音楽。1930年代の工場と前衛文化をモチーフにした大阪・弁天町のBar",
-			url: "https://www.instagram.com/oktoberklub_bar/",
 			// 店の X のヘッダー画像とアイコン
 			photo: "/sources/oktoberklub.jpg",
 			xHandle: "oktoberklub_bar",
+			instagram: "oktoberklub_bar",
 			icon: "/sources/oktoberklub-icon.jpg",
 		},
 		role: "space",
