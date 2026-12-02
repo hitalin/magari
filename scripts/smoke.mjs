@@ -272,10 +272,10 @@ check("ハコは見取り図（間取り）を持てる", async () => {
 		{ name: "リビング", x: 0, y: 0, w: 2, h: 2 },
 		{ name: "屋上", x: 2, y: 0, w: 1, h: 2 },
 	]);
-	// 四角になっていない見取り図は断る
+	// 同じ名前の升が離れている見取り図は断る（L 字の区画は描ける）
 	const bad = await post("/@smoke_house/edit?/profile", {
 		name: "煙の家",
-		floorPlan: "リビング リビング\nリビング 屋上",
+		floorPlan: "リビング 屋上 リビング",
 	});
 	assert.equal(bad.status, 400);
 });
