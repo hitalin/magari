@@ -278,6 +278,24 @@ P = 通路`,
 		// 公式の表記は「19:00頃〜終電頃」
 		storeHours: { hours: ["19:00", "24:00"] },
 	},
+	// 京橋URA。サイトは無く、公開 Google カレンダーと X で告知している
+	{
+		id: "kyobashi-ura",
+		area: "大阪",
+		actor: {
+			handle: "kyobashi_ura",
+			kind: "space",
+			name: "京橋URA",
+			summary:
+				"京橋駅から歩いて行ける多目的オルタナスペース。ボドゲ会、上映会、コワーク、ワークショップなど。",
+			xHandle: "URA_Kyobashi",
+			photo:
+				"https://pbs.twimg.com/profile_images/1508651562658562049/d0D0eAkB_400x400.jpg",
+			icon: "https://pbs.twimg.com/profile_images/1508651562658562049/d0D0eAkB_400x400.jpg",
+		},
+		role: "space",
+		calendar: gcal("kyobashi.ura@gmail.com"),
+	},
 	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。店の X で引き取ってもらう（claim.ts）。
 	// 会は、店主に教わった店の Google カレンダーから写す。events は、カレンダーを教わる前に手で書いた会。
 	{
