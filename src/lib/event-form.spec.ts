@@ -37,6 +37,44 @@ describe("parseEventForm", () => {
 			"2026-11-08T15:00:00.000Z",
 		);
 	});
+	it("終わりの日を入れた終日の会は、その日の終わりまで", () => {
+		const r = parseEventForm({ ...base, allDay: true, endDate: "2026-11-10" });
+		expect(r.ok && r.event.startsAt.toISOString()).toBe(
+			"2026-11-07T15:00:00.000Z",
+		);
+		expect(r.ok && r.event.endsAt?.toISOString()).toBe(
+			"2026-11-10T15:00:00.000Z",
+		);
+	});
+	it("終わりの日を入れた時刻付きの会は、その日の終了時刻まで", () => {
+		const r = parseEventForm({
+			...base,
+			startTime: "10:00",
+			endDate: "2026-11-09",
+			endTime: "18:00",
+		});
+		expect(r.ok && r.event.endsAt?.toISOString()).toBe(
+			"2026-11-09T09:00:00.000Z",
+		);
+	});
+	it("終わりの日が始まりの日と同じなら、その日だけの会と同じ", () => {
+		const r = parseEventForm({
+			...base,
+			startTime: "20:00",
+			endDate: "2026-11-08",
+			endTime: "02:00",
+		});
+		expect(r.ok && r.event.endsAt?.toISOString()).toBe(
+			"2026-11-08T17:00:00.000Z",
+		);
+	});
+	it("終わりの日が始まりより前、形が変、終了時刻が無いときはエラー", () => {
+		expect(parseEventForm({ ...base, endDate: "2026-11-07" }).ok).toBe(false);
+		expect(parseEventForm({ ...base, endDate: "11/9" }).ok).toBe(false);
+		expect(
+			parseEventForm({ ...base, startTime: "10:00", endDate: "2026-11-09" }).ok,
+		).toBe(false);
+	});
 	it("ハコは @ を外して小文字にし、形が変ならエラー", () => {
 		const r = parseEventForm({ ...base, space: "@Curry_Shop" });
 		expect(r.ok && r.event.spaceHandle).toBe("curry_shop");

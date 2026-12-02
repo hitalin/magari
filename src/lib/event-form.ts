@@ -5,6 +5,7 @@ import { VISIBILITIES, type Visibility } from "./visibility";
 export type EventFormValues = {
 	title: string;
 	date: string; // YYYY-MM-DD（JST）
+	endDate: string; // 何日も続く会の終わりの日（YYYY-MM-DD）。その日だけなら ''
 	allDay: boolean;
 	startTime: string; // HH:MM
 	endTime: string; // HH:MM or ''
@@ -27,6 +28,7 @@ export type EventFormValues = {
 export const EMPTY_EVENT_FORM: EventFormValues = {
 	title: "",
 	date: "",
+	endDate: "",
 	allDay: false,
 	startTime: "19:00",
 	endTime: "",
@@ -85,6 +87,7 @@ export function readEventForm(
 	return {
 		title: s("title"),
 		date: s("date"),
+		endDate: s("endDate"),
 		allDay: get("allDay") !== null,
 		startTime: s("startTime"),
 		endTime: s("endTime"),
@@ -118,12 +121,22 @@ export function parseEventForm(
 		Number.isNaN(jst(v.date, "00:00").getTime())
 	)
 		return { ok: false, error: "日付が正しくありません" };
+	if (
+		v.endDate &&
+		(!/^\d{4}-\d{2}-\d{2}$/.test(v.endDate) ||
+			Number.isNaN(jst(v.endDate, "00:00").getTime()))
+	)
+		return { ok: false, error: "終わりの日が正しくありません" };
+	if (v.endDate && v.endDate < v.date)
+		return { ok: false, error: "終わりの日が、始まりの日より前です" };
+	// 何日も続く会の終わりの日。始まりと同じ日なら、その日だけの会
+	const until = v.endDate > v.date ? v.endDate : null;
 
 	let startsAt: Date;
 	let endsAt: Date | null;
 	if (v.allDay) {
 		startsAt = jst(v.date, "00:00");
-		endsAt = new Date(startsAt.getTime() + DAY_MS);
+		endsAt = new Date(jst(until ?? v.date, "00:00").getTime() + DAY_MS);
 	} else {
 		if (!/^\d{2}:\d{2}$/.test(v.startTime))
 			return { ok: false, error: "開始時刻が正しくありません" };
@@ -131,9 +144,15 @@ export function parseEventForm(
 		if (v.endTime) {
 			if (!/^\d{2}:\d{2}$/.test(v.endTime))
 				return { ok: false, error: "終了時刻が正しくありません" };
-			endsAt = jst(v.date, v.endTime);
+			endsAt = jst(until ?? v.date, v.endTime);
 			// 深夜営業: 終了が開始以前なら翌日
 			if (endsAt <= startsAt) endsAt = new Date(endsAt.getTime() + DAY_MS);
+		} else if (until) {
+			return {
+				ok: false,
+				error:
+					"終わりの日を入れたら、終了の時刻も入れてください（時刻を決めないなら終日に）",
+			};
 		} else {
 			endsAt = null;
 		}

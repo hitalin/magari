@@ -146,4 +146,20 @@ describe("flyerDate", () => {
 			start: "終日",
 		});
 	});
+	it("複数日にまたがる会は、いつまでかを添える", () => {
+		expect(
+			flyerDate({
+				startsAt: "2026-12-04T15:00:00Z",
+				endsAt: "2026-12-07T15:00:00Z",
+				allDay: true,
+			}).time,
+		).toBe("終日〜12.07");
+		expect(
+			flyerDate({
+				startsAt: "2026-12-05T01:00:00Z",
+				endsAt: "2026-12-06T09:00:00Z",
+				allDay: false,
+			}).time,
+		).toBe("10:00〜12.06");
+	});
 });

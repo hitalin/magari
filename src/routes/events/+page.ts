@@ -8,7 +8,8 @@ import type { PageLoad } from "./$types";
 export const load: PageLoad = async ({ fetch, setHeaders }) => {
 	const to = weekAhead().toISOString();
 	const [upcoming, open] = await Promise.all([
-		fetch(`/api/events?${new URLSearchParams({ to })}`),
+		// 複数日にまたがる会は、始まったあとも終わるまで日ごとに並べる
+		fetch(`/api/events?${new URLSearchParams({ to, ongoing: "1" })}`),
 		fetch("/api/events/open"),
 	]);
 	if (!upcoming.ok || !open.ok) error(500, "間の一覧を取得できませんでした");

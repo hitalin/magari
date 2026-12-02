@@ -1,11 +1,14 @@
 <script lang="ts">
 import ActorFace from "#lib/components/ActorFace.svelte";
-import { formatTime } from "#lib/date.ts";
+import { formatRowTime } from "#lib/date.ts";
 import { ownedBy, primaryActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
 // page: この一覧が載っているページ（/@handle）の handle。そのページ自身の会は、名前と顔を省く
-let { event, page }: { event: EventSummary; page?: string } = $props();
+// day: この行が並んでいる日（複数日にまたがる会は、日ごとに時刻の書き方が変わる）
+let { event, page, day }: { event: EventSummary; page?: string; day?: string } =
+	$props();
+const time = $derived(formatRowTime(event, day));
 const own = $derived(ownedBy(event, page));
 const hostNames = $derived(event.hosts.map((h) => h.name));
 // 顔と @ は先頭の主催（無ければ場）のもの。主催に画像が無ければハコのアイコンを出す
@@ -27,7 +30,7 @@ const place = $derived.by(() => {
 <!-- 左に顔、「誰が」を小さく先に、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
 <a href="/e/{event.id}" class="row group">
 	<span class="text-sm leading-snug tabular-nums text-muted">
-		{#if event.allDay}終日{:else}{formatTime(event.startsAt)}{#if event.endsAt && event.endsAt !== event.startsAt}<br /><span class="text-dim">〜{formatTime(event.endsAt)}</span>{/if}{/if}
+		{time[0]}{#if time[1]}<br /><span class="text-dim">{time[1]}</span>{/if}
 	</span>
 	<span class="relative block min-w-0 {own ? '' : 'min-h-9 pl-12'}">
 		{#if !own}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}

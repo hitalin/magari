@@ -1,8 +1,9 @@
 <script lang="ts">
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
+import { dayKey } from "#lib/date.ts";
 import { nearView } from "#lib/near-view.ts";
-import type { ActorPast } from "#lib/types.ts";
+import { type ActorPast, pastBefore } from "#lib/types.ts";
 import type { PageProps, Snapshot } from "./$types";
 
 let { data }: PageProps = $props();
@@ -50,7 +51,7 @@ export const snapshot: Snapshot = {
 {#if events.length === 0}
 	<Empty title="これまでの間はまだありません。" />
 {/if}
-<DayList {events} collapse={false} page={data.actor.handle} />
+<DayList {events} collapse={false} page={data.actor.handle} to={dayKey(pastBefore())} />
 
 <!-- 続きは押さなくても足される。リンクのままにしてあるので、スクリプトが動かなくても次のページへ進める -->
 <nav class="mt-4 mb-12 flex flex-wrap items-center gap-2" aria-label="ページ送り">

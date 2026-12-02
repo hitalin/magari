@@ -8,8 +8,13 @@ import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
-// 説明より先に実物を見せる。近い順に 5 つ
-const soon = $derived(data.events.slice(0, 5));
+// 説明より先に実物を見せる。近い順に 5 つ（data.events には、もう始まっている複数日の会も入っている）
+const soon = $derived.by(() => {
+	const now = Date.now();
+	return data.events
+		.filter((e) => new Date(e.startsAt).getTime() >= now)
+		.slice(0, 5);
+});
 // いま開いている間が無いときに添える、次に開く時刻。「今日 17:00」「11月30日(月) 12:00」
 const next = $derived.by(() => {
 	const e = soon[0];

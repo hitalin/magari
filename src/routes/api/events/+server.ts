@@ -6,6 +6,7 @@ import type { RequestHandler } from "./$types";
 const MAX_RANGE_MS = 62 * 86_400_000;
 
 // ?from=ISO&to=ISO で範囲指定（カレンダー用）。省略時は今から先。
+// ?ongoing=1 を付けると、from より前に始まって、まだ続いている複数日の会も返す（カレンダーの升に出す）
 // ?actor=handle を付けると、そのページ（ハコ・主催）の会だけ（ページのカレンダーで前の月を見るとき）
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const fromParam = url.searchParams.get("from");
@@ -29,6 +30,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			actorId: actor?.id,
 			from,
 			to,
+			ongoing: url.searchParams.has("ongoing"),
 			limit: 2000,
 		}),
 		{ headers: { "cache-control": CACHE_PUBLIC } },

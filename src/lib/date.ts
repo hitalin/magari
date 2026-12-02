@@ -51,12 +51,70 @@ export function formatTimeRange(
 	return end ? `${formatTime(start)}〜${formatTime(end)}` : formatTime(start);
 }
 
+const DAY_MS = 86_400_000;
+
+// 会がかかる日（JST の日付）。丸 1 日より長い会だけを複数日とみなす（夜通しの会は、始まった日だけ）。
+// 終日の会の終わりは次の日の 0 時なので、その日は数えない
+export function eventDays(e: {
+	startsAt: Date | string;
+	endsAt: Date | string | null;
+}): string[] {
+	const first = dayKey(e.startsAt);
+	if (!e.endsAt) return [first];
+	const end = new Date(e.endsAt).getTime();
+	if (end - new Date(e.startsAt).getTime() <= DAY_MS) return [first];
+	const last = dayKey(new Date(end - 1));
+	const days: string[] = [];
+	for (
+		let t = Date.parse(`${first}T00:00:00Z`);
+		days.length < 366;
+		t += DAY_MS
+	) {
+		const k = new Date(t).toISOString().slice(0, 10);
+		days.push(k);
+		if (k >= last) break;
+	}
+	return days;
+}
+
+// 一覧の行の時刻の欄（上の段、下の段）。複数日にまたがる会は、その日（day）の時刻と、いつまでか（「〜12/7」）
+export function formatRowTime(
+	e: { startsAt: string; endsAt: string | null; allDay: boolean },
+	day?: string,
+): [string, string | null] {
+	const days = eventDays(e);
+	const last = days[days.length - 1];
+	if (days.length === 1 || !e.endsAt)
+		return e.allDay
+			? ["終日", null]
+			: [
+					formatTime(e.startsAt),
+					e.endsAt && e.endsAt !== e.startsAt
+						? `〜${formatTime(e.endsAt)}`
+						: null,
+				];
+	const d = day ?? days[0];
+	const until =
+		d === last
+			? null
+			: `〜${Number(last.slice(5, 7))}/${Number(last.slice(8))}`;
+	if (e.allDay) return ["終日", until];
+	if (d === days[0]) return [formatTime(e.startsAt), until];
+	return [d === last ? `〜${formatTime(e.endsAt)}` : "終日", until];
+}
+
 // 「11月8日(日) 19:00〜22:00」「11月6日(金) 終日」。共有文やページ見出しで使う。
+// 複数日にまたがる会は「12月5日(土)〜12月7日(月)」「12月5日(土) 10:00〜12月6日(日) 18:00」
 export function formatWhen(e: {
 	startsAt: Date | string;
 	endsAt: Date | string | null;
 	allDay: boolean;
 }): string {
+	const days = eventDays(e);
+	if (days.length > 1 && e.endsAt)
+		return e.allDay
+			? `${formatDay(e.startsAt)}〜${formatDay(`${days[days.length - 1]}T00:00:00+09:00`)}`
+			: `${formatDay(e.startsAt)} ${formatTime(e.startsAt)}〜${formatDay(e.endsAt)} ${formatTime(e.endsAt)}`;
 	if (e.allDay) return `${formatDay(e.startsAt)} 終日`;
 	const sameTime =
 		e.endsAt && new Date(e.endsAt).getTime() === new Date(e.startsAt).getTime();

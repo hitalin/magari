@@ -14,7 +14,7 @@ export const load: PageLoad = async ({ fetch, params, setHeaders }) => {
 	if (!ym) error(404, "その月はありません");
 	const { from, to } = gridRange(ym.year, ym.month);
 	const res = await fetch(
-		`/api/events?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`,
+		`/api/events?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString(), ongoing: "1" })}`,
 	);
 	if (!res.ok) error(res.status, "間の一覧を取得できませんでした");
 	cacheLike(res, setHeaders);

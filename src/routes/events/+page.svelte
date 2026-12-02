@@ -10,10 +10,10 @@ import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import EventRow from "#lib/components/EventRow.svelte";
 import EventViews from "#lib/components/EventViews.svelte";
-import { weekBack } from "#lib/date.ts";
+import { dayKey, weekBack } from "#lib/date.ts";
 import { nearView } from "#lib/near-view.ts";
 import { eventText } from "#lib/search.ts";
-import type { EventSummary } from "#lib/types.ts";
+import { type EventSummary, pastBefore } from "#lib/types.ts";
 import type { PageProps, Snapshot } from "./$types";
 
 let { data }: PageProps = $props();
@@ -119,7 +119,7 @@ export const snapshot: Snapshot = {
 		<span use:nearView={loadPast}>さかのぼっています…</span>
 	{/if}
 </p>
-<DayList events={pastEvents} />
+<DayList events={pastEvents} to={dayKey(pastBefore())} />
 <div class="section-head" bind:this={head}>
 	<h1 class="section-title">これからの間</h1>
 </div>
@@ -137,7 +137,7 @@ export const snapshot: Snapshot = {
 		</div>
 	</section>
 {/if}
-<DayList events={comingEvents} />
+<DayList events={comingEvents} from={dayKey(new Date())} />
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}

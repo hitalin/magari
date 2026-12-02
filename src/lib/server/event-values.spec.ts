@@ -53,6 +53,24 @@ describe("編集の往復", () => {
 		expect(roundTrip(full)).toEqual(full);
 	});
 
+	it("複数日にまたがる会は、終わりの日もそのまま", () => {
+		const timed = { ...full, endsAt: new Date("2026-11-10T18:00:00+09:00") };
+		expect(roundTrip(timed)).toEqual(timed);
+		const allDay = {
+			...full,
+			allDay: true,
+			startsAt: new Date("2026-11-08T00:00:00+09:00"),
+			endsAt: new Date("2026-11-11T00:00:00+09:00"),
+		};
+		expect(roundTrip(allDay)).toEqual(allDay);
+	});
+
+	it("夜通しの会は、終わりの日を入れずに翌日の扱いのまま", () => {
+		const event = { ...full, endsAt: new Date("2026-11-09T02:00:00+09:00") };
+		expect(toFormValues(event).endDate).toBe("");
+		expect(roundTrip(event)).toEqual(event);
+	});
+
 	it("終了の無い会は、終了の無いまま", () => {
 		const event = { ...full, endsAt: null };
 		expect(roundTrip(event)).toEqual(event);

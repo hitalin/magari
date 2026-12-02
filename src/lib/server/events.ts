@@ -12,6 +12,7 @@ import {
 	ne,
 	notInArray,
 	or,
+	sql,
 } from "drizzle-orm";
 import { type LinkedSns, nameOnlyIfUnmanaged, shownSns } from "#lib/actor.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
@@ -385,13 +386,23 @@ export async function listUpcomingEvents(
 		limit?: number;
 		from?: Date;
 		to?: Date;
+		// from より前に始まって、まだ続いている複数日の会（丸 1 日より長い会）も入れる
+		ongoing?: boolean;
 	} = {},
 ): Promise<EventSummary[]> {
 	const from = opts.from ?? new Date();
 	const upcoming = and(
 		eq(events.status, "published"),
 		listed(opts.actorId),
-		gte(events.startsAt, from),
+		opts.ongoing
+			? or(
+					gte(events.startsAt, from),
+					and(
+						gt(events.endsAt, from),
+						sql`${events.endsAt} - ${events.startsAt} > 86400`,
+					),
+				)
+			: gte(events.startsAt, from),
 		opts.to ? lt(events.startsAt, opts.to) : undefined,
 		notHidden(db),
 	);

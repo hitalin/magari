@@ -56,6 +56,7 @@ let v = $state({
 	id: flyerId ?? "",
 	title: values.title,
 	date: values.date,
+	endDate: values.endDate,
 	startTime: values.startTime,
 	endTime: values.endTime,
 	allDay: values.allDay,
@@ -101,14 +102,20 @@ const more = $derived(
 let repeatKind = $state(repeat ?? "");
 
 // ビラ用の日時。まだ打っていない所は今日・開始時刻で埋める（保存時の解釈は parseEventForm）
-const iso = (time: string) => {
-	const d = new Date(`${v.date || dayKey(new Date())}T${time}:00+09:00`);
+const iso = (time: string, date = v.date) => {
+	const d = new Date(`${date || dayKey(new Date())}T${time}:00+09:00`);
 	return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
 const startsAt = $derived(
 	iso(v.allDay ? "00:00" : v.startTime || "19:00") ?? new Date().toISOString(),
 );
-const endsAt = $derived(v.allDay || !v.endTime ? null : iso(v.endTime));
+const endsAt = $derived.by(() => {
+	// 何日も続く会の終わりの日
+	const until = v.date && v.endDate > v.date ? v.endDate : undefined;
+	if (!v.allDay) return v.endTime ? iso(v.endTime, until) : null;
+	const last = until && iso("00:00", until);
+	return last ? new Date(Date.parse(last) + 86_400_000).toISOString() : null;
+});
 // 繰り返しの言い方は選んだ日で変わる（毎週火曜、毎月 第2火曜）
 const repeats = $derived.by(() => {
 	const day = new Date(`${v.date || dayKey(new Date())}T12:00:00+09:00`);
@@ -195,7 +202,8 @@ function clearFile() {
 	</Field>
 
 	<div class="grid grid-cols-2 gap-4">
-		<div class="col-span-2"><Field label="日付"><input type="date" name="date" bind:value={v.date} required class="input" /></Field></div>
+		<Field label="日付"><input type="date" name="date" bind:value={v.date} required class="input" /></Field>
+		<Field label="終わりの日" hint="何日も続くときだけ。空欄ならその日だけ"><input type="date" name="endDate" bind:value={v.endDate} min={v.date} class="input" /></Field>
 		<Field label="開始"><input type="time" name="startTime" bind:value={v.startTime} class="input" disabled={v.allDay} /></Field>
 		<Field label="終了" hint="空欄でも可。開始より前なら翌日扱い"><input type="time" name="endTime" bind:value={v.endTime} class="input" disabled={v.allDay} /></Field>
 	</div>

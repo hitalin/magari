@@ -29,9 +29,17 @@ export function toFormValues(e: {
 	status: string;
 }): EventFormValues {
 	const s = jstParts(e.startsAt);
+	// 丸 1 日より長い会だけ、終わりの日を入れる（夜通しの会は「終了が開始より前なら翌日」のまま）。
+	// 終日の会の終わりは次の日の 0 時なので、その手前の日
+	const multi =
+		e.endsAt && e.endsAt.getTime() - e.startsAt.getTime() > 86_400_000;
 	return {
 		title: e.title,
 		date: s.date,
+		endDate:
+			multi && e.endsAt
+				? jstParts(e.allDay ? new Date(e.endsAt.getTime() - 1) : e.endsAt).date
+				: "",
 		allDay: e.allDay,
 		startTime: e.allDay ? "19:00" : s.time,
 		endTime: e.allDay || !e.endsAt ? "" : jstParts(e.endsAt).time,

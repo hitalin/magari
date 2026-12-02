@@ -2,7 +2,7 @@
 import { monthKey, previewPosition, shiftMonth } from "#lib/calendar.ts";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
-import { dayKey, formatTime, formatWhen } from "#lib/date.ts";
+import { dayKey, eventDays, formatTime, formatWhen } from "#lib/date.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { collapseByActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
@@ -33,10 +33,9 @@ const MAX_VISIBLE = $derived(compact ? 2 : 3);
 
 const byDay = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
-	for (const e of events) {
-		const k = dayKey(e.startsAt);
-		map.set(k, [...(map.get(k) ?? []), e]);
-	}
+	// 複数日にまたがる会は、かかる日の升のそれぞれに出す
+	for (const e of events)
+		for (const k of eventDays(e)) map.set(k, [...(map.get(k) ?? []), e]);
 	return map;
 });
 const thisMonth = $derived(monthKey(year, month));
@@ -129,7 +128,7 @@ $effect(() => {
 								onpointerleave={hidePreview}
 								onclick={hidePreview}
 							>
-								{#if !item.event.allDay}<span class="hidden tabular-nums text-muted sm:inline">{formatTime(item.event.startsAt)}</span>{/if}
+								{#if !item.event.allDay && dayKey(item.event.startsAt) === day}<span class="hidden tabular-nums text-muted sm:inline">{formatTime(item.event.startsAt)}</span>{/if}
 								{item.event.title}
 							</a>
 						{:else}

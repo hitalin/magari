@@ -1,4 +1,4 @@
-import { dayKey, formatTime } from "./date";
+import { dayKey, eventDays, formatTime } from "./date";
 
 // 自動のビラ（画像を上げていない会のフライヤー）の見た目。
 // まがりの貼り紙として、アプリと同じ材料（アスファルト・段ボール・ガムテープ・紙）だけで作る。
@@ -190,10 +190,14 @@ export function flyerDate(e: {
 		!e.allDay && e.endsAt && e.endsAt !== e.startsAt
 			? formatTime(e.endsAt)
 			: null;
+	// 複数日にまたがる会は、終わりの時刻の代わりに、いつまでか（「〜12.07」）
+	const days = eventDays(e);
+	const until =
+		days.length > 1 ? days[days.length - 1].slice(5).replace("-", ".") : null;
 	return {
 		date: `${month}.${day}`,
 		dow: DOW[n],
-		time: end ? `${start}–${end}` : start,
+		time: until ? `${start}〜${until}` : end ? `${start}–${end}` : start,
 		month: Number(month),
 		day: Number(day),
 		dowJa: DOW_JA[n],

@@ -1,23 +1,44 @@
 <script lang="ts">
 import EventRow from "#lib/components/EventRow.svelte";
 import GroupRow from "#lib/components/GroupRow.svelte";
-import { dayKey, formatDay } from "#lib/date.ts";
+import { eventDays, formatDay } from "#lib/date.ts";
 import { collapseByActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
+// 複数日にまたがる会は、かかる日のそれぞれに並べる。from・to（JST の日付、その日を含む）を渡すと、その外の日には並べない
 let {
 	events,
 	collapse = true,
 	page,
-}: { events: EventSummary[]; collapse?: boolean; page?: string } = $props();
+	from,
+	to,
+}: {
+	events: EventSummary[];
+	collapse?: boolean;
+	page?: string;
+	from?: string;
+	to?: string;
+} = $props();
 
 const days = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
 	for (const e of events) {
-		const k = dayKey(e.startsAt);
-		map.set(k, [...(map.get(k) ?? []), e]);
+		const all = eventDays(e);
+		const keys =
+			all.length > 1
+				? all.filter((k) => (!from || k >= from) && (!to || k <= to))
+				: all;
+		for (const k of keys) map.set(k, [...(map.get(k) ?? []), e]);
 	}
-	return [...map.entries()].map(([key, list]) => ({
+	// 渡された並び（古い順か新しい順か）に、日の並びを揃える
+	const sign =
+		events.length > 1 && events[0].startsAt > events[events.length - 1].startsAt
+			? -1
+			: 1;
+	const entries = [...map.entries()].sort(
+		([a], [b]) => (a < b ? -1 : 1) * sign,
+	);
+	return entries.map(([key, list]) => ({
 		key,
 		list,
 		items: collapse
@@ -29,13 +50,13 @@ const days = $derived.by(() => {
 
 {#each days as day (day.key)}
 	<section class="mb-10" id="d-{day.key}">
-		<h3 class="day-rule mb-3">{formatDay(day.list[0].startsAt)}</h3>
+		<h3 class="day-rule mb-3">{formatDay(`${day.key}T00:00:00+09:00`)}</h3>
 		<div class="rule-list times">
 			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 				{#if item.kind === 'event'}
-					<EventRow event={item.event} {page} />
+					<EventRow event={item.event} {page} day={day.key} />
 				{:else}
-					<GroupRow actor={item.actor} events={item.events} />
+					<GroupRow actor={item.actor} events={item.events} day={day.key} />
 				{/if}
 			{/each}
 		</div>

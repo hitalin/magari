@@ -49,7 +49,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			actorIds,
 		);
 		if (src) {
-			values = { ...toFormValues(src), date: "" };
+			values = { ...toFormValues(src), date: "", endDate: "" };
 			look = parseFlyerLook(src.flyerVariant, src.flyerColor);
 		}
 	}

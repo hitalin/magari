@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	dayKey,
+	eventDays,
 	formatDay,
+	formatRowTime,
 	formatTime,
 	formatTimeRange,
 	formatWhen,
@@ -95,5 +97,86 @@ describe("weekBack", () => {
 		const { from, to } = weekBack(1, now);
 		expect(from.toISOString()).toBe("2026-11-14T15:00:00.000Z");
 		expect(to.toISOString()).toBe(weekBack(0, now).from.toISOString());
+	});
+});
+
+describe("複数日にまたがる会", () => {
+	// 12/5(土)〜12/7(月) の終日（終わりは 12/8 0 時）
+	const allDay = {
+		startsAt: "2026-12-04T15:00:00Z",
+		endsAt: "2026-12-07T15:00:00Z",
+		allDay: true,
+	};
+	// 12/5(土) 10:00 〜 12/6(日) 18:00
+	const timed = {
+		startsAt: "2026-12-05T01:00:00Z",
+		endsAt: "2026-12-06T09:00:00Z",
+		allDay: false,
+	};
+
+	it("eventDays はかかる日をぜんぶ返す（終日の終わりの 0 時は数えない）", () => {
+		expect(eventDays(allDay)).toEqual([
+			"2026-12-05",
+			"2026-12-06",
+			"2026-12-07",
+		]);
+		expect(eventDays(timed)).toEqual(["2026-12-05", "2026-12-06"]);
+	});
+
+	it("eventDays は 1 日の終日・夜通しの会・終わりの無い会を始まった日だけにする", () => {
+		expect(
+			eventDays({
+				startsAt: "2026-12-04T15:00:00Z",
+				endsAt: "2026-12-05T15:00:00Z",
+			}),
+		).toEqual(["2026-12-05"]);
+		// 12/5 19:00 〜 12/6 05:00
+		expect(
+			eventDays({
+				startsAt: "2026-12-05T10:00:00Z",
+				endsAt: "2026-12-05T20:00:00Z",
+			}),
+		).toEqual(["2026-12-05"]);
+		expect(
+			eventDays({ startsAt: "2026-12-05T10:00:00Z", endsAt: null }),
+		).toEqual(["2026-12-05"]);
+	});
+
+	it("formatWhen は終わりの日まで書く", () => {
+		expect(formatWhen(allDay)).toBe("12月5日(土)〜12月7日(月)");
+		expect(formatWhen(timed)).toBe("12月5日(土) 10:00〜12月6日(日) 18:00");
+	});
+
+	it("formatRowTime は 1 日の会をこれまでどおりに書く", () => {
+		expect(
+			formatRowTime({
+				startsAt: "2026-11-05T15:00:00Z",
+				endsAt: "2026-11-06T15:00:00Z",
+				allDay: true,
+			}),
+		).toEqual(["終日", null]);
+		expect(
+			formatRowTime({
+				startsAt: "2026-11-08T10:00:00Z",
+				endsAt: "2026-11-08T13:00:00Z",
+				allDay: false,
+			}),
+		).toEqual(["19:00", "〜22:00"]);
+		expect(
+			formatRowTime({
+				startsAt: "2026-11-08T10:00:00Z",
+				endsAt: null,
+				allDay: false,
+			}),
+		).toEqual(["19:00", null]);
+	});
+
+	it("formatRowTime は複数日の会に、その日の時刻といつまでかを書く", () => {
+		expect(formatRowTime(allDay, "2026-12-05")).toEqual(["終日", "〜12/7"]);
+		expect(formatRowTime(allDay, "2026-12-07")).toEqual(["終日", null]);
+		expect(formatRowTime(timed, "2026-12-05")).toEqual(["10:00", "〜12/6"]);
+		expect(formatRowTime(timed, "2026-12-06")).toEqual(["〜18:00", null]);
+		// 日を渡さなければ始まりの日として書く
+		expect(formatRowTime(timed)).toEqual(["10:00", "〜12/6"]);
 	});
 });

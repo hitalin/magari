@@ -26,6 +26,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 		listUpcomingEvents(locals.db, {
 			actorId: actor.id,
 			from: gridRange(year, month).from,
+			ongoing: true,
 			limit: 2000,
 		}),
 		// ページには 3 件だけ出す。4 件目があれば「すべて見る」を出す

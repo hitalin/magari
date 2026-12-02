@@ -9,7 +9,7 @@ export const load: PageLoad = async ({ fetch, setHeaders }) => {
 	// /events・/spaces と同じ問い合わせにして、続けて開いたときに使い回す
 	const [upcoming, spaces, open] = await Promise.all([
 		fetch(
-			`/api/events?${new URLSearchParams({ to: weekAhead().toISOString() })}`,
+			`/api/events?${new URLSearchParams({ to: weekAhead().toISOString(), ongoing: "1" })}`,
 		),
 		fetch("/api/spaces"),
 		fetch("/api/events/open"),

@@ -8,27 +8,32 @@ import Empty from "#lib/components/Empty.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
-import { dayKey } from "#lib/date.ts";
+import { dayKey, eventDays } from "#lib/date.ts";
 import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
-import { type EventSummary, KIND_LABEL } from "#lib/types.ts";
+import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 const actor = $derived(data.actor);
+// 複数日にまたがる会は、今日から先を「これから」に、きのうまでを「これまで」に並べる
+const today = $derived(dayKey(new Date()));
+const yesterday = $derived(dayKey(pastBefore()));
 const upcoming = $derived.by(() => {
 	const now = Date.now();
 	return data.events.filter(
-		(e) => new Date(e.startsAt).getTime() >= now - 86_400_000,
+		(e) =>
+			new Date(e.startsAt).getTime() >= now - 86_400_000 ||
+			(eventDays(e).at(-1) as string) >= today,
 	);
 });
 // 下の一覧に出ている日（カレンダーの升から飛べる日）
 const anchorDays = $derived(
-	new Set([...upcoming, ...data.past].map((e) => dayKey(e.startsAt))),
+	new Set([...upcoming, ...data.past].flatMap(eventDays)),
 );
 const canEdit = $derived(viewer.managed.includes(actor.handle));
 
@@ -59,7 +64,7 @@ async function moveMonth(to: { year: number; month: number } | null) {
 	if (!isPastMonth(to.year, to.month)) return;
 	const { from, to: until } = gridRange(to.year, to.month);
 	const res = await fetch(
-		`/api/events?${new URLSearchParams({ actor: handle, from: from.toISOString(), to: until.toISOString() })}`,
+		`/api/events?${new URLSearchParams({ actor: handle, from: from.toISOString(), to: until.toISOString(), ongoing: "1" })}`,
 	);
 	// 取ってくる間にさらに月を移っていたら、捨てる
 	if (
@@ -251,7 +256,7 @@ async function printPoster() {
 {#if upcoming.length === 0}
 	<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
 {/if}
-<DayList events={upcoming} collapse={false} page={actor.handle} />
+<DayList events={upcoming} collapse={false} page={actor.handle} from={today} />
 <div class="mb-12 sm:order-first">
 	<MonthGrid year={calendar.year} month={calendar.month} grid={calendar.grid} events={shown && isPastMonth(shown.year, shown.month) ? shown.past : data.events} {anchorDays} compact onmove={moveMonth} />
 </div>
@@ -264,7 +269,7 @@ async function printPoster() {
 			<h2 class="section-title">これまでの間</h2>
 			{#if data.morePast}<a href="/@{actor.handle}/past" class="btn">すべて見る ›</a>{/if}
 		</div>
-		<DayList events={data.past} collapse={false} page={actor.handle} />
+		<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
 	</section>
 {/if}
 

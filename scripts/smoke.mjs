@@ -396,6 +396,32 @@ check("ページだけの本人の会は、主催のページに出る", async (
 	assert(events.some((e) => e.id === id));
 });
 
+check("何日も続く会は、始まったあとも終わるまで並ぶ", async () => {
+	// きのうから、あしたまで
+	const res = await post("/new?/save", {
+		title: "三日の会",
+		date: day(-1),
+		endDate: day(1),
+		allDay: "on",
+		status: "published",
+	});
+	assert.equal(res.status, 303);
+	const id = /^\/e\/([a-z0-9]+)/.exec(res.headers.get("location"))?.[1];
+	const event = await json(`/api/events/${id}`);
+	assert.equal(
+		new Date(event.endsAt) - new Date(event.startsAt),
+		3 * 86_400_000,
+	);
+	// これから始まる会だけの問い合わせには出ず、続いている会も入れる問い合わせ（一覧・カレンダー）に出る
+	assert(!(await json("/api/events")).some((e) => e.id === id));
+	assert((await json("/api/events?ongoing=1")).some((e) => e.id === id));
+	const { events } = await json("/api/actors/smoke_test");
+	assert(events.some((e) => e.id === id));
+	// 直す画面に、終わりの日が入っている
+	const edit = await get(`/e/${id}/edit`, { cookie: SESSION });
+	assert((await edit.text()).includes(`value="${day(1)}"`));
+});
+
 check(
 	"URL を知っている人だけの会は、共有ボタンもカードの中身も出さない",
 	async () => {
@@ -590,8 +616,8 @@ check("自分のデータを JSON で書き出せる", async () => {
 	assert.equal(cacheControl(res), "private, no-store");
 	const doc = await res.json();
 	assert.equal(doc.pages[0].handle, "smoke_test");
-	// 煙の会の 4 回と、屋上の会、ハコに載せた借りる人の会、家の会、内緒の会
-	assert.equal(doc.events.length, 8);
+	// 煙の会の 4 回と、屋上の会、ハコに載せた借りる人の会、家の会、三日の会、内緒の会
+	assert.equal(doc.events.length, 9);
 	assert.equal(doc.events.filter((e) => e.postedBySpace).length, 1);
 	assert(doc.events.some((e) => e.room === "屋上"));
 	assert.equal(doc.events.filter((e) => e.repeat === "FREQ=WEEKLY").length, 2);
