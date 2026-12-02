@@ -17,6 +17,10 @@ let sort = $state<SpaceSort>("many");
 const spaces = $derived(
 	sortSpaces(inQuery(inArea(data.spaces), spaceText), sort),
 );
+// 店名は語の切れ目でだけ折り返す（「エデン本/店」のように語の途中で切れない）
+const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
+const words = (name: string) =>
+	Array.from(segmenter.segment(name), (x) => x.segment);
 </script>
 
 <svelte:head>
@@ -38,17 +42,17 @@ const spaces = $derived(
 	{#if spaces.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} />
 	{:else}
-		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。写真の無い看板は低いので上で揃える -->
-		<div class="grid grid-cols-2 items-start gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
+		<div class="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
 			{#each spaces as s (s.handle)}
 				<a href="/@{s.handle}" class="cardboard group flex flex-col p-2 transition-transform sm:p-3 hover:-translate-y-1 active:translate-y-0" data-tape={s.area}>
 					{#if s.headerUrl}
 						<!-- 写真は焼いたプリントを貼ったように、白い縁を付ける -->
 						<Picture src={s.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="space-photo aspect-[16/9] w-full object-cover" />
 					{/if}
-					<div class="px-1 sm:px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
+					<div class="flex-1 px-1 sm:px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
 						<div class="min-w-0">
-							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold group-hover:text-accent-ink">{s.name}</h2>
+							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold text-balance [word-break:keep-all] [overflow-wrap:anywhere] group-hover:text-accent-ink">{#each words(s.name) as w, i (i)}{w}<wbr />{/each}</h2>
 							{#if s.catch ?? s.summary}
 								<p class="mt-1 line-clamp-1 text-[0.8rem] leading-relaxed text-muted">{s.catch ?? s.summary}</p>
 							{/if}
