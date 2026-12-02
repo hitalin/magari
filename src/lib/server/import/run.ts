@@ -6,7 +6,7 @@ import type { Db } from "../db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
 import { setHeaderKey } from "../spaces.ts";
-import { fetchFreecalend, freecalendMemNo } from "./freecalend";
+import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
 import {
 	allDays,
@@ -44,7 +44,7 @@ const MAX_ICS_BYTES = 10 * 1024 * 1024;
 
 async function fetchIcs(url: string): Promise<IcsCalendar> {
 	const res = await fetch(url, {
-		headers: { "user-agent": "magari.cc importer" },
+		headers: { "user-agent": IMPORTER_UA },
 		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 	});
 	if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
@@ -72,9 +72,10 @@ async function fetchCalendar(
 	url: string,
 	from: Date,
 	to: Date,
+	shop?: string,
 ): Promise<IcsCalendar> {
 	try {
-		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to);
+		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to, shop);
 		return await fetchIcs(url);
 	} catch (e) {
 		throw new CalendarFetchError(String(e));
@@ -150,7 +151,7 @@ const imageKey = async (dir: string, actorId: string, url: string) =>
 async function copyImage(key: string, url: string): Promise<void> {
 	const res = url.startsWith("/")
 		? await env.ASSETS.fetch(new URL(url, env.PUBLIC_ORIGIN))
-		: await fetch(url);
+		: await fetch(url, { headers: { "user-agent": IMPORTER_UA } });
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	const type = res.headers.get("content-type")?.split(";")[0] ?? "";
 	if (!type.startsWith("image/")) throw new Error(`画像ではない: ${type}`);
@@ -231,7 +232,7 @@ async function importCalendar(
 	blockedTitles: string[],
 ): Promise<ImportResult> {
 	const sourceKey = calendarSourceKey(src);
-	const parsed = await fetchCalendar(url, from, to);
+	const parsed = await fetchCalendar(url, from, to, src.calendarShop);
 
 	// RECURRENCE-ID 付きは個別回の上書き。生成した回と衝突したら上書き側を採用する。
 	const overridden = new Set(

@@ -47,10 +47,15 @@ export type Source = {
 	area?: string;
 	// 写してくる予定表。管理者のいないあいだ、ページの予定表（actors.calendar_url）に入れておく。引き取った管理者は編集画面で差し替えられる
 	calendar?: string;
+	// 1 つのフリカレに何店かを書く店の、この店の札（＜浜松町＞ の中身）。この札の会だけを写す
+	calendarShop?: string;
 	// 店の営業時間（公式の店舗ページから）。時刻の無い 1 日の会をこの時間に置く
 	storeHours?: StoreHours;
 	events?: SourceEvent[];
 };
+
+const ABEER_LOGO =
+	"https://prd.storage.lit.link/images/creators/9c2bed52-c7b3-4b9c-bf90-67bfd7d3f9bb/f3a2cd12-b8a6-4bf5-a65b-f685bf2cb305.png";
 
 export const SOURCES: Source[] = [
 	// イベントバーエデン各店。店舗ページに埋め込まれた Google カレンダーの公開 iCal（神戸だけフリカレ）。
@@ -317,6 +322,62 @@ P = 通路`,
 		calendar: gcal("npoweaktie@gmail.com"),
 		// 公式の表記は「オープンデー：火〜土 10:00〜22:00」
 		storeHours: { hours: ["10:00", "22:00"] },
+	},
+	// イベントバーABEER の 3 店。店のリンク集（lit.link/eventbarabeer）にあるフリカレ。
+	// 浜松町店と目黒店は 1 つのカレンダーに書かれ、会ごとに ＜浜松町＞ ＜目黒＞ の札が付く。六本木店は別のカレンダー。
+	// X と Instagram は 3 店で 1 つなので、アイコン（ロゴ）とバナー（X のヘッダーと同じ店内の写真）も 3 店で同じ
+	{
+		id: "abeer-hamamatsucho",
+		area: "東京",
+		actor: {
+			handle: "abeer_hamamatsucho",
+			kind: "space",
+			name: "イベントバーABEER 浜松町店",
+			summary: "浜松町・大門・芝公園駅から行ける、芝公園のイベントバー。",
+			url: "https://lit.link/eventbarabeer",
+			photo: "/sources/abeer.jpg",
+			xHandle: "eventbarabeer",
+			instagram: "eventbarabeer",
+			icon: ABEER_LOGO,
+		},
+		role: "space",
+		calendar: "https://freecalend.com/open/mem188316",
+		calendarShop: "浜松町",
+	},
+	{
+		id: "abeer-meguro",
+		area: "東京",
+		actor: {
+			handle: "abeer_meguro",
+			kind: "space",
+			name: "イベントバーABEER 目黒店",
+			summary: "目黒・恵比寿駅から行ける、目黒区三田のイベントバー。",
+			url: "https://lit.link/eventbarabeer",
+			photo: "/sources/abeer.jpg",
+			xHandle: "eventbarabeer",
+			instagram: "eventbarabeer",
+			icon: ABEER_LOGO,
+		},
+		role: "space",
+		calendar: "https://freecalend.com/open/mem188316",
+		calendarShop: "目黒",
+	},
+	{
+		id: "abeer-roppongi",
+		area: "東京",
+		actor: {
+			handle: "abeer_roppongi",
+			kind: "space",
+			name: "イベントバーABEER 六本木店",
+			summary: "六本木・乃木坂駅から行ける、六本木のイベントバー。",
+			url: "https://lit.link/eventbarabeer",
+			photo: "/sources/abeer.jpg",
+			xHandle: "eventbarabeer",
+			instagram: "eventbarabeer",
+			icon: ABEER_LOGO,
+		},
+		role: "space",
+		calendar: "https://freecalend.com/open/mem216594",
 	},
 	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。店の X で引き取ってもらう（claim.ts）。
 	// 会は、店主に教わった店の Google カレンダーから写す。events は、カレンダーを教わる前に手で書いた会。
