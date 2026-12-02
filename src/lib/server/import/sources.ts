@@ -314,6 +314,30 @@ P = 通路`,
 		},
 		role: "space",
 		calendar: gcal("npoweaktie@gmail.com"),
+		// 公式の表記は「オープンデー：火〜土 10:00〜22:00」
+		storeHours: { hours: ["10:00", "22:00"] },
+	},
+	// まとも書房。枚方のシェア型書店。店が公開している Google カレンダー（まとも書房営業カレンダー）。
+	// 営業と休業の日、棚の搬入も同じ予定表に入っている。営業時間は日ごとに違うので入れない
+	{
+		id: "matomo-shobo",
+		area: "大阪",
+		actor: {
+			handle: "matomo_shobo",
+			kind: "space",
+			name: "まとも書房",
+			summary:
+				"世界を変える出版社であり、世界を変える書店。枚方のシェア型書店。",
+			url: "https://matomo-shobo.com/",
+			// 店の X は店主のアカウント。アイコンは店主の顔ではなく、公式サイトのロゴ（og:image）
+			xHandle: "NEMO_YOKAISM",
+			instagram: "matomoshobo",
+			icon: "https://storage.googleapis.com/production-os-assets/assets/48d82761-b923-4b88-9629-ee0dc329fd22",
+		},
+		role: "space",
+		calendar: gcal(
+			"ba711d50ab1fcd819033bb5ca8b89e19ef06affbb5868ec5055285903d94fb4f@group.calendar.google.com",
+		),
 	},
 	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。店の X で引き取ってもらう（claim.ts）。
 	// 会は、店主に教わった店の Google カレンダーから写す。events は、カレンダーを教わる前に手で書いた会。
