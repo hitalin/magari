@@ -296,6 +296,25 @@ P = 通路`,
 		role: "space",
 		calendar: gcal("kyobashi.ura@gmail.com"),
 	},
+	// とよなかリレーションハウス。運営する NPO 法人ウィークタイが、公式サイトに埋め込んでいる Google カレンダー。
+	// ウィークタイの行事の予定表なので、ほかの会場（公民館など）で開く会も混じる
+	{
+		id: "relation-house",
+		area: "大阪",
+		actor: {
+			handle: "relation_house",
+			kind: "space",
+			name: "とよなかリレーションハウス",
+			summary: "NPO法人ウィークタイが運営する居場所・イベント・宿泊の拠点。",
+			url: "https://weaktie.org/relation-house.html",
+			photo: "https://weaktie.org/images/rh02.webp",
+			xHandle: "npoweaktie",
+			instagram: "npoweaktie",
+			icon: "https://pbs.twimg.com/profile_images/1613199833837502464/DbtbUHcs_400x400.jpg",
+		},
+		role: "space",
+		calendar: gcal("npoweaktie@gmail.com"),
+	},
 	// Oktoberklub。店主から「載せてください」と頼まれて先に立てたページ。店の X で引き取ってもらう（claim.ts）。
 	// 会は、店主に教わった店の Google カレンダーから写す。events は、カレンダーを教わる前に手で書いた会。
 	{
