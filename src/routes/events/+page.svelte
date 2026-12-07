@@ -126,7 +126,7 @@ export const snapshot: Snapshot = {
 	</p>
 {/if}
 <DayList events={pastEvents} to={dayKey(pastBefore())} />
-<!-- 「これからの間」の見出しは、これまでの間を上に足したときの区切りにだけ出す（ふだんは切り替えの「一覧」が兼ねる。読み上げには残す） -->
+<!-- 「これからの間」の見出しは、これまでの間を上に足したときの区切りにだけ出す（ふだんは切り替えの「タイムライン」が兼ねる。読み上げには残す） -->
 <div class={weeks > 0 ? 'section-head' : ''} bind:this={head}>
 	<h1 class={weeks > 0 ? 'section-title' : 'sr-only'}>これからの間</h1>
 </div>
