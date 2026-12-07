@@ -19,6 +19,23 @@ let offline = $state(false);
 const checkOnline = () => {
 	offline = !navigator.onLine;
 };
+// ナビの時計。会の時刻はどれも日本時間なので、見ている人の場所によらず日本時間で出す。
+// HTML は全員に同じものを配るので、時刻はブラウザで入れる
+const clockFormat = new Intl.DateTimeFormat("ja-JP", {
+	timeZone: "Asia/Tokyo",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+});
+let clock = $state("");
+onMount(() => {
+	const tick = () => {
+		clock = clockFormat.format(new Date());
+	};
+	tick();
+	const timer = setInterval(tick, 10_000);
+	return () => clearInterval(timer);
+});
 onMount(() => {
 	checkOnline();
 	// はじめて開いたページは、Service Worker が動き出す前に読み込まれている。
@@ -132,10 +149,11 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 
 <!-- 図像と字だけのナビ。上に固定するが帯は見せない。下を流れる本文は、下端へ向けて消えるぼかしで溶かす（.site-header） -->
 <header class="site-header fixed inset-x-0 top-0 z-50 h-header" style:--nav-tint={tint}>
-	<div class="mx-auto flex h-full max-w-content items-center gap-3 px-4 text-[0.8rem] sm:gap-6 sm:text-sm">
+	<!-- 画面の幅いっぱいに使う。図像は左端、顔は右端。あいだのナビは、広い画面では本文の左端に揃える -->
+	<div class="flex h-full items-center px-4 text-[0.8rem] sm:text-sm">
 		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="まがり"><img src={logo} alt="" class="h-7 w-7" /></a>
-		<!-- ナビは本文と同じ幅に収める。図像の左端と「まがり」の右端が、本文の両端に揃う -->
-		<nav class="flex gap-3 font-medium whitespace-nowrap sm:gap-6">
+		<!-- 左の余白: 本文の左端（幅の半分 − 本文の半分）から、図像の幅（28px）と左右の詰め物の差を引いたもの。狭い画面ではただの間隔 -->
+		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-3 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
 			{#each nav as item (item.href)}
 				{@const active = isActive(item.href)}
 				<a href={item.href} class="nav-link -my-3 flex items-center gap-1.5 py-3 transition hover:text-text {active ? 'text-text' : 'text-muted'}" aria-current={active ? 'page' : undefined}>
@@ -144,7 +162,9 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 				</a>
 			{/each}
 		</nav>
-		<div class="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
+		<div class="ml-auto flex shrink-0 items-center gap-3 pl-3 sm:gap-5">
+			<!-- 狭い画面では時計を出さない（ナビと「まがり」で幅を使い切る） -->
+			{#if clock}<time class="hidden text-muted tabular-nums sm:block" title="日本時間">{clock} JST</time>{/if}
 			<!-- ログイン前は「まがり」だけ。押せばログインを挟んで /new に着くので、ログインのボタンは並べない（フッターに小さく置く） -->
 			<!-- このサイトの主な動作なので、ナビでここだけテープ（primary）にする。開ける画面にいる間は字に戻す -->
 			{#if isActive('/new')}
@@ -153,6 +173,10 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 				<a href="/new" class="btn btn-primary px-3 py-1 text-xs sm:text-[0.8rem]">まがり</a>
 			{/if}
 			{#if viewer.loggedIn}
+				<!-- 通知の一覧はまだ無い。行き先は、自分のページの通知の設定 -->
+				<a href="/me#notifications" class="-m-1.5 rounded-full p-1.5 text-muted transition hover:text-text" aria-label="通知" title="通知">
+					<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+				</a>
 				<a href="/me" class="-m-1.5 rounded-full p-1.5" aria-label={viewer.me?.name ?? '自分'} title={viewer.me?.name ?? '自分'} aria-current={isActive('/me') ? 'page' : undefined}>
 					{#if viewer.me?.avatarUrl}
 						<img src={viewer.me.avatarUrl} alt="" class="h-7 w-7 rounded-full object-cover" />

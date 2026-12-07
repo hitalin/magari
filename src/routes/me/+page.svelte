@@ -127,7 +127,7 @@ async function unlink(id: string) {
 
 <!-- いま知らせるのはハコの出来事だけなので、ハコを管理している人にだけ出す -->
 {#if data.vapidKey && data.managed.some((a) => a.kind === 'space')}
-	<section class="mb-10">
+	<section id="notifications" class="mb-10">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">通知</h2></div>
 		<p class="mb-3 text-sm text-muted">管理しているハコに、ほかの人が間を開けたとき、このブラウザに知らせます。受け取りたい端末ごとに入れてください。</p>
 		<PushToggle vapidKey={data.vapidKey} />
