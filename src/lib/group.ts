@@ -40,3 +40,18 @@ export function collapseByActor(
 	}
 	return out;
 }
+
+// 繰り返し開かれる会（同じ主催・ハコの、同じ題の会）は、いちばん先の 1 つだけを残す。
+// 繰り返しの印（series）でなく題で見るのは、取り込んだ予定表の繰り返しも 1 回ずつの会として入っているため。
+// 主催もハコも無い会は、題が同じでも別の会として残す
+export function firstOfRepeats(events: EventSummary[]): EventSummary[] {
+	const seen = new Set<string>();
+	return events.filter((e) => {
+		const a = primaryActor(e);
+		if (!a) return true;
+		const k = `${a.handle}\n${e.title.trim()}`;
+		if (seen.has(k)) return false;
+		seen.add(k);
+		return true;
+	});
+}

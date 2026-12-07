@@ -12,9 +12,12 @@ import Flyer from "./Flyer.svelte";
 let {
 	events,
 	collapse = true,
+	columns = 4,
 }: {
 	events: EventSummary[];
 	collapse?: boolean;
+	// デスクトップでの列の数（狭い画面は幅に入るだけ）
+	columns?: number;
 } = $props();
 
 const items = $derived.by(() => {
@@ -33,7 +36,7 @@ const items = $derived.by(() => {
 const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 </script>
 
-<div class="wall">
+<div class="wall" style="--cols: {columns}">
 	{#each items as { key, item } (item.kind === 'event' ? item.event.id : `g-${key}-${item.actor.handle}`)}
 		{#if item.kind === 'event'}
 			{@const e = item.event}
@@ -73,11 +76,11 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 			column-gap: 2rem;
 		}
 	}
-	/* デスクトップでは 3 列に決めて、1 枚を大きく貼る */
+	/* デスクトップでは列の数を決めて貼る（最初は 4。壁のページで 3〜5 を選べる） */
 	@media (min-width: 768px) {
 		.wall {
-			columns: 3;
-			column-gap: 2.5rem;
+			columns: var(--cols, 4);
+			column-gap: calc(7.5rem / var(--cols, 4));
 		}
 	}
 </style>

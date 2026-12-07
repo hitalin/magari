@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { collapseByActor, ownedBy, primaryActor } from "./group";
+import {
+	collapseByActor,
+	firstOfRepeats,
+	ownedBy,
+	primaryActor,
+} from "./group";
 import type { EventSummary } from "./types";
 
 const ev = (
@@ -69,5 +74,29 @@ describe("collapseByActor", () => {
 	it("閾値未満はそのまま", () => {
 		const out = collapseByActor([ev("a", "x"), ev("b", "x")], 4);
 		expect(out.every((i) => i.kind === "event")).toBe(true);
+	});
+});
+
+describe("firstOfRepeats", () => {
+	const named = (id: string, title: string, host: string | null) => ({
+		...ev(id, host),
+		title,
+	});
+	it("同じ主催の同じ題の会は、いちばん先の 1 つだけを残す", () => {
+		const out = firstOfRepeats([
+			named("1", "読書バー", "a"),
+			named("2", "麻雀バー", "a"),
+			named("3", "読書バー", "a"),
+			named("4", " 読書バー ", "a"),
+		]);
+		expect(out.map((e) => e.id)).toEqual(["1", "2"]);
+	});
+	it("題が同じでも、主催が違えば別の会", () => {
+		const out = firstOfRepeats([
+			named("1", "初見歓迎バー", "a"),
+			named("2", "初見歓迎バー", "b"),
+			named("3", "初見歓迎バー", null),
+		]);
+		expect(out.map((e) => e.id)).toEqual(["1", "2", "3"]);
 	});
 });
