@@ -22,11 +22,9 @@ const events = $derived(inQuery(inArea(data.events), eventText));
 </svelte:head>
 
 <EventViews />
-<section>
-	<div class="section-head">
-		<h1 class="section-title">フライヤー</h1>
-	</div>
-	<p class="mb-10 text-sm text-muted">これからの間を、開かれる順に貼っています。フライヤーの画像が無い間は、自動のビラで貼ります。自分の間のフライヤーは、間の編集画面から上げられます。</p>
+<section class="pt-4">
+	<!-- 見出しは上の切り替え（EventViews）の「フライヤー」が兼ねる。読み上げにだけ残す -->
+	<h1 class="sr-only">フライヤー</h1>
 	{#if events.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} />
 	{:else}
