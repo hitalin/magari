@@ -128,7 +128,7 @@ export const snapshot: Snapshot = {
 	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint="エリアを変えるか、カレンダーで先を見てみてください。" />
 {/if}
 {#if openEvents.length}
-	<section class="mb-10">
+	<section class="day mb-10">
 		<h3 class="day-rule mb-3">いま開いている</h3>
 		<div class="rule-list times">
 			{#each openEvents as event (event.id)}

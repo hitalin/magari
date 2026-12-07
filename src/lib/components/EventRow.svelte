@@ -27,22 +27,19 @@ const place = $derived.by(() => {
 });
 </script>
 
-<!-- 左に顔、「誰が」を小さく先に、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
+<!-- つぶやきの形。左に顔、上の行に「誰が」と @ と時刻、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
 <a href="/e/{event.id}" class="row group">
-	<span class="text-sm leading-snug tabular-nums text-muted">
-		{time[0]}{#if time[1]}<br /><span class="text-dim">{time[1]}</span>{/if}
-	</span>
 	<span class="relative block min-w-0 {own ? '' : 'min-h-9 pl-12'}">
 		{#if !own}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
-		{#if actor && !own}
-			<span class="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug text-muted">
-				<span class="min-w-0 font-bold">{who}</span>
+		<span class="flex flex-wrap items-baseline gap-x-1.5 text-sm leading-snug text-muted">
+			{#if actor && !own}
+				<span class="min-w-0 font-bold text-text">{who}</span>
 				<span class="truncate text-dim">@{actor.handle}</span>
-			</span>
-			<span class="mt-0.5 block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
-		{:else}
-			<span class="block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
-		{/if}
+			{/if}
+			<!-- 区切りの点は時刻と一緒に折り返す（点だけが行の端に残らないように） -->
+			<span class="whitespace-nowrap tabular-nums">{#if actor && !own}<span class="mr-1.5 text-dim" aria-hidden="true">·</span>{/if}{time[0]}{time[1] ?? ''}</span>
+		</span>
+		<span class="mt-0.5 block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
 		{#if place}<span class="mt-0.5 block text-sm text-muted">{place}</span>{/if}
 	</span>
 </a>

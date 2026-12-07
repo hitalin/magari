@@ -10,7 +10,7 @@ const views = [
 ];
 </script>
 
-<!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。ナビと同じく、いまいる所の下にテープを一本 -->
+<!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。ひとつの枠に並べ、いまいる所だけ面を一段明るくする -->
 <nav class="views mt-5 mb-6" aria-label="見せ方">
 	{#each views as v (v.href)}
 		{@const active = page.url.pathname.startsWith(v.href)}
@@ -21,27 +21,28 @@ const views = [
 <style>
 	.views {
 		display: flex;
-		gap: 1.5rem;
-		border-bottom: 1px solid var(--color-line);
-		font-size: 0.875rem;
+		width: fit-content;
+		gap: 2px;
+		padding: 3px;
+		border: 1px solid var(--color-line);
+		border-radius: calc(var(--radius-md) + 3px);
+		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+		font-size: 0.8125rem;
 		font-weight: 600;
 	}
 	.views > a {
-		position: relative;
-		padding-block: 0.6rem;
+		padding: 0.3rem 0.9rem;
+		border-radius: var(--radius-md);
 		color: var(--color-muted);
-		transition: color 0.15s;
+		transition:
+			color 0.15s,
+			background-color 0.15s;
 	}
 	.views > a:hover,
 	.views > a[aria-current] {
 		color: var(--color-text);
 	}
-	.views > a[aria-current]::after {
-		content: "";
-		position: absolute;
-		inset: auto 0 -2px;
-		height: 3px;
-		background: var(--color-accent);
-		transform: rotate(-1deg);
+	.views > a[aria-current] {
+		background: var(--color-surface-2);
 	}
 </style>
