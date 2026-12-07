@@ -89,7 +89,7 @@ function colors(
 				spot: color === "mono" ? "#f1efe9" : DEEP[color],
 			};
 		case "gumtape":
-			return { paper: "#17181a", ink: "#f1efe9", spot: BRIGHT[color] };
+			return { paper: "#181817", ink: "#f1efe9", spot: BRIGHT[color] };
 		case "gariban": {
 			// 一色刷り。字も罫も同じインク
 			const ink = color === "mono" ? SEPIA : DEEP[color];
