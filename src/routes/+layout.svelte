@@ -207,19 +207,27 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 	{@render children()}
 </main>
 
-<!-- 奥付。ナビと同じものは繰り返さない。左にだれがどう動かしているか（無償・広告なし・ソース公開）、右に規約類と連絡、載っている店と主催あての説明。© は置かない -->
-<footer class="border-t border-line">
-	<nav aria-label="フッター" class="mx-auto flex max-w-content flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4 pb-20 text-xs text-muted sm:gap-x-5 sm:pb-4">
-		<img src={logo} alt="" class="h-4 w-4" />
-		<a href="/terms" class="footer-link">利用規約</a>
-		<a href="/privacy" class="footer-link">プライバシー</a>
-		<a href="/policy" class="footer-link">掲載方針</a>
-		<a href="/contact" class="footer-link">連絡</a>
-		<!-- 知らないうちに載っていた人が、どのページからでも事情を読めるように -->
-		<a href="/owners" class="footer-link">お店の方へ</a>
-		<a href="/eventers" class="footer-link">会を開く方へ</a>
-		{#if !viewer.loggedIn}<a href="/login" class="footer-link">ログイン</a>{/if}
-		<a href={REPO} class="footer-link sm:ml-auto" rel="noopener">ソース<span aria-hidden="true"> ↗</span></a>
+<!-- 奥付。ナビと同じものは繰り返さない。境界線は本文の幅に収める。左に載っている店と主催あての説明と規約類、右に連絡とソース（図像）。© は置かない -->
+<footer class="mx-auto w-full max-w-content px-4">
+	<nav aria-label="フッター" class="border-t border-line pt-4 pb-20 text-[0.8rem] font-medium text-muted sm:pb-6">
+		<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+			<a href="/" class="footer-link -m-1 p-1" aria-label="まがり"><img src={logo} alt="" class="h-5 w-5" /></a>
+			<!-- 知らないうちに載っていた人が、どのページからでも事情を読めるように -->
+			<a href="/owners" class="footer-link">お店の方へ</a>
+			<a href="/eventers" class="footer-link">会を開く方へ</a>
+			<a href="/policy" class="footer-link">掲載方針</a>
+			<a href="/terms" class="footer-link">利用規約</a>
+			<a href="/privacy" class="footer-link">プライバシー</a>
+			{#if !viewer.loggedIn}<a href="/login" class="footer-link">ログイン</a>{/if}
+			<div class="ml-auto flex items-center gap-4">
+				<a href="/contact" class="footer-link -m-1 p-1" aria-label="連絡" title="連絡">
+					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
+				</a>
+				<a href={REPO} class="footer-link -m-1 p-1" rel="noopener" aria-label="ソース（GitHub）" title="ソース（GitHub）">
+					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.1c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z" /></svg>
+				</a>
+			</div>
+		</div>
 	</nav>
 </footer>
 
@@ -237,13 +245,9 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 		transform: rotate(-1deg);
 	}
 	.footer-link {
-		text-decoration: underline;
-		text-decoration-color: var(--color-line);
-		text-underline-offset: 0.3em;
 		transition: color 0.15s;
 	}
 	.footer-link:hover {
 		color: var(--color-text);
-		text-decoration-color: currentColor;
 	}
 </style>
