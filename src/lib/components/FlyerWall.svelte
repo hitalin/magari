@@ -39,7 +39,7 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 			{@const e = item.event}
 			<a href="/e/{e.id}" class="flyer-pin" style="--tilt: {flyerStyle(e.id).tilt}deg" aria-label="{e.title}（{formatWhen(e)}）">
 				{#if e.flyerUrl}
-					<Picture src={e.flyerUrl} alt="" sizes="180px" lazy />
+					<Picture src={e.flyerUrl} alt="" sizes="(min-width: 48rem) 17rem, 180px" lazy />
 				{:else}
 					<Flyer id={e.id} title={e.title} startsAt={e.startsAt} endsAt={e.endsAt} allDay={e.allDay} place={place(e)} host={e.hosts[0]?.name ?? null} look={e.flyerLook} url="{page.url.origin}/e/{e.id}" lazy />
 				{/if}
@@ -71,6 +71,13 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 		.wall {
 			columns: 180px;
 			column-gap: 2rem;
+		}
+	}
+	/* デスクトップでは 3 列に決めて、1 枚を大きく貼る */
+	@media (min-width: 768px) {
+		.wall {
+			columns: 3;
+			column-gap: 2.5rem;
 		}
 	}
 </style>
