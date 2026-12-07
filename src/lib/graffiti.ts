@@ -13,10 +13,10 @@ export const VISIBLE = 500;
 export const MAX_STROKES = 60;
 export const MAX_POINTS = 2000;
 
-// 道具: チョーク（細くかすれる）、マーカー（平芯。引く向きで太さが変わる）、ペンキ（刷毛の幅）、
+// 道具: チョーク（細くかすれる）、クレヨン（太い蝋。地面の目の高い所にだけ乗る）、マーカー（平芯。引く向きで太さが変わる）、ペンキ（刷毛の幅）、
 // スプレー（縁が霧になり、速く動かすと細く、止めると垂れる。止めていた所は同じ点の繰り返しで持つ）、
 // 消しゴム（それより前に描かれた線を、なぞった所だけ消す。これも 1 本の線として残す）
-export type Tool = "chalk" | "marker" | "paint" | "spray" | "eraser";
+export type Tool = "chalk" | "crayon" | "marker" | "paint" | "spray" | "eraser";
 // 色は番号（COLORS の何番目か）で持つ。保存した落書きの色が変わるので、並びは変えずに後ろへ足す（1 文字で書くので 36 色まで）。
 // 好きな色は作らせず、スプレー缶の棚にある定番の色から選ぶ（混ぜられない既製の色のべた塗りが、路上の絵の見た目）。
 // 後ろの 8 色は、縁取りの黒、スローアップの塗りの銀、塗り分けに使う中間の色
@@ -88,6 +88,7 @@ export function parseWallKey(key: string): WallOwner | null {
 
 const LETTER: Record<Tool, string> = {
 	chalk: "c",
+	crayon: "k",
 	marker: "m",
 	paint: "p",
 	spray: "s",
@@ -95,6 +96,7 @@ const LETTER: Record<Tool, string> = {
 };
 const TOOL: Record<string, Tool> = {
 	c: "chalk",
+	k: "crayon",
 	m: "marker",
 	p: "paint",
 	s: "spray",

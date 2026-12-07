@@ -33,6 +33,7 @@ import { page } from "$app/state";
 // 道具ごとの太さ（px。太さ「中」のとき）
 const WIDTH: Record<Tool, number> = {
 	chalk: 3,
+	crayon: 8,
 	marker: 10,
 	paint: 18,
 	spray: 15,
@@ -41,6 +42,11 @@ const WIDTH: Record<Tool, number> = {
 // 道具箱に並べる順。3 つ目は絵（24px の線画）
 const TOOLS: [Tool, string, string][] = [
 	["chalk", "チョーク", "M5 19h3L19 8l-3-3L5 16z"],
+	[
+		"crayon",
+		"クレヨン",
+		"M4 20l1-4.6L16.4 4.1l3.5 3.6L8.6 19zM8.6 11.8l3.5 3.6M12.8 7.6l3.6 3.6",
+	],
 	["marker", "マーカー", "M4 20h5l2-2-5-5-2 2zM8 11l7-7 5 5-7 7"],
 	["paint", "ペンキ", "M4 4h13v5H4zM17 6.5h3V12h-8v3M10.5 15h3v6h-3z"],
 	["spray", "スプレー", "M9 10h7v11H9zM11 10V7h3v3M5 4h.01M5 8h.01M7.5 6h.01"],
@@ -207,26 +213,29 @@ function shape({ tool, size, points }: Stroke): Shape[] {
 	];
 }
 
-// チョークは粉なので、色を粒の模様にして引く（マーカーやペンキは地面の目を埋めるので、べた塗り）
-const chalks = new Map<number, CanvasPattern | null>();
-function chalk(c: CanvasRenderingContext2D, color: number) {
-	let pattern = chalks.get(color);
+// チョークは粉なので、色を粒の模様にして引く（マーカーやペンキは地面の目を埋めるので、べた塗り）。
+// クレヨンは蝋なので、粒が大きく、乗った所は濃い（地面の目の低い所には乗らず、そこだけ抜ける）
+const grains = new Map<string, CanvasPattern | null>();
+function grain(c: CanvasRenderingContext2D, color: number, crayon: boolean) {
+	const key = `${crayon ? "k" : "c"}${color}`;
+	let pattern = grains.get(key);
 	if (pattern === undefined) {
 		const tile = document.createElement("canvas");
 		tile.width = tile.height = 96;
 		const t = tile.getContext("2d");
 		if (t) {
 			t.fillStyle = COLORS[color];
-			for (let y = 0; y < 96; y++)
-				for (let x = 0; x < 96; x++) {
+			const cell = crayon ? 2 : 1;
+			for (let y = 0; y < 96; y += cell)
+				for (let x = 0; x < 96; x += cell) {
 					const r = Math.random();
-					if (r < 0.45) continue;
-					t.globalAlpha = r;
-					t.fillRect(x, y, 1, 1);
+					if (r < (crayon ? 0.3 : 0.45)) continue;
+					t.globalAlpha = crayon ? 0.8 + r * 0.2 : r;
+					t.fillRect(x, y, cell, cell);
 				}
 		}
 		pattern = c.createPattern(tile, "repeat");
-		chalks.set(color, pattern);
+		grains.set(key, pattern);
 	}
 	return pattern ?? COLORS[color];
 }
@@ -247,7 +256,9 @@ function drawStroke(
 	const erasing = stroke.tool === "eraser";
 	c.globalCompositeOperation = erasing ? "destination-out" : "source-over";
 	const style =
-		stroke.tool === "chalk" ? chalk(c, stroke.color) : COLORS[stroke.color];
+		stroke.tool === "chalk" || stroke.tool === "crayon"
+			? grain(c, stroke.color, stroke.tool === "crayon")
+			: COLORS[stroke.color];
 	c.strokeStyle = style;
 	c.fillStyle = style;
 	for (const { path, alpha, width } of parts) {
@@ -738,7 +749,7 @@ function toggle() {
 	}
 	.tool-row {
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(6, 1fr);
 		gap: 0.25rem;
 	}
 	.tool-row button {

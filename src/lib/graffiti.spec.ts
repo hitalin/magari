@@ -68,6 +68,22 @@ describe("encodeStrokes / parseStrokes", () => {
 		expect(parseStrokes("e0 5,6 7,8")).toEqual(strokes);
 	});
 
+	it("クレヨンも線として往復する", () => {
+		const strokes = [
+			{
+				tool: "crayon" as const,
+				color: 3,
+				size: 2,
+				points: [
+					[5, 6],
+					[7, 8],
+				] as [number, number][],
+			},
+		];
+		expect(encodeStrokes(strokes)).toBe("k32 5,6 7,8");
+		expect(parseStrokes("k32 5,6 7,8")).toEqual(strokes);
+	});
+
 	it("座標は整数に丸め、壁の中に収める", () => {
 		expect(
 			encodeStrokes([
