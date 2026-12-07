@@ -62,7 +62,7 @@ let pastState = $state<Paging>("idle");
 // 「これから」の見出し。これまでの間は、この上に足していく
 let head: HTMLElement;
 const pastEvents = $derived.by(() => {
-	// いま開いている会は下の「いま開いている」に出ているので、こちらには重ねない
+	// いま開いている会は下の「今開いている」に出ているので、こちらには重ねない
 	const open = new Set(data.open.map((e) => e.id));
 	return inQuery(inArea(uniq(past).filter((e) => !open.has(e.id))), eventText);
 });
@@ -129,7 +129,7 @@ export const snapshot: Snapshot = {
 {/if}
 {#if openEvents.length}
 	<section class="day mb-10">
-		<h3 class="day-rule mb-3">いま開いている</h3>
+		<h3 class="day-rule mb-3">今開いている</h3>
 		<div class="rule-list times">
 			{#each openEvents as event (event.id)}
 				<EventRow {event} />
@@ -137,7 +137,7 @@ export const snapshot: Snapshot = {
 		</div>
 	</section>
 {/if}
-<DayList events={comingEvents} from={dayKey(new Date())} />
+<DayList events={comingEvents} from={dayKey(new Date())} todayLabel="今日これから" />
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}

@@ -1,26 +1,31 @@
 <script lang="ts">
 import { areaFilter } from "#lib/area-filter.svelte.ts";
 import logo from "#lib/assets/logo.svg";
-import DayList from "#lib/components/DayList.svelte";
 import EventRow from "#lib/components/EventRow.svelte";
 import { dayKey, formatDay, formatTime } from "#lib/date.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
-// 説明より先に実物を見せる。近い順に 5 つ（data.events には、もう始まっている複数日の会も入っている）
+// 次に開く間（data.events には、もう始まっている複数日の会も入っている）
 const soon = $derived.by(() => {
 	const now = Date.now();
-	return data.events
-		.filter((e) => new Date(e.startsAt).getTime() >= now)
-		.slice(0, 5);
+	return data.events.find((e) => new Date(e.startsAt).getTime() >= now);
 });
-// いま開いている間が無いときに添える、次に開く時刻。「今日 17:00」「11月30日(月) 12:00」
+// 一覧（/events）と同じ並びで、今日これから開くもの
+const todayKey = $derived(dayKey(new Date()));
+const today = $derived.by(() => {
+	const now = Date.now();
+	return data.events.filter(
+		(e) =>
+			new Date(e.startsAt).getTime() >= now && dayKey(e.startsAt) === todayKey,
+	);
+});
+// いま開いている間も、今日これから開く間も無いときに添える、次に開く時刻。「今日 17:00」「11月30日(月) 12:00」
 const next = $derived.by(() => {
-	const e = soon[0];
+	const e = soon;
 	if (!e) return null;
-	const day =
-		dayKey(e.startsAt) === dayKey(new Date()) ? "今日" : formatDay(e.startsAt);
+	const day = dayKey(e.startsAt) === todayKey ? "今日" : formatDay(e.startsAt);
 	return e.allDay ? day : `${day} ${formatTime(e.startsAt)}`;
 });
 // 間の多いハコを 5 つ
@@ -103,31 +108,38 @@ const WORDS = [
 	<img src={logo} alt="" class="hero-logo" width="512" height="512" />
 </section>
 
-<!-- いま開いている間が無い時間帯も節は消さず、次にいつ開くかを一行で言う -->
+<!-- 説明より先に実物を見せる。一覧（/events）と同じ並びで、いま開いている間と、今日これから開く間。
+     どちらも無い時間帯も節は消さず、次にいつ開くかを一行で言う -->
 {#if data.open.length || next}
 	<section class="sect">
 		<div class="section-head">
-			<h2 class="section-title">いま開いている間</h2>
-		</div>
-		{#if data.open.length}
-			<div class="rule-list times">
-				{#each data.open as event (event.id)}
-					<EventRow {event} />
-				{/each}
-			</div>
-		{:else}
-			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
-		{/if}
-	</section>
-{/if}
-
-{#if soon.length}
-	<section class="sect">
-		<div class="section-head">
-			<h2 class="section-title">これから開く間</h2>
+			<h2 class="section-title">これからの間</h2>
 			<a href="/events" class="more">ぜんぶ見る ›</a>
 		</div>
-		<DayList events={soon} />
+		{#if data.open.length}
+			<section class="day mb-10">
+				<h3 class="day-rule mb-3">今開いている</h3>
+				<div class="rule-list times">
+					{#each data.open as event (event.id)}
+						<EventRow {event} />
+					{/each}
+				</div>
+			</section>
+		{/if}
+		{#if today.length}
+			<!-- 日付ではなく「今日これから」と言う（トップに出すのは今日のぶんだけ） -->
+			<section class="day mb-10">
+				<h3 class="day-rule mb-3">今日これから</h3>
+				<div class="rule-list times">
+					{#each today as event (event.id)}
+						<EventRow {event} />
+					{/each}
+				</div>
+			</section>
+		{/if}
+		{#if !data.open.length && !today.length}
+			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
+		{/if}
 	</section>
 {/if}
 

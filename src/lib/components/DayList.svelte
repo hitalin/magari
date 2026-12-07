@@ -1,24 +1,28 @@
 <script lang="ts">
 import EventRow from "#lib/components/EventRow.svelte";
 import GroupRow from "#lib/components/GroupRow.svelte";
-import { eventDays, formatDay } from "#lib/date.ts";
+import { dayKey, eventDays, formatDay } from "#lib/date.ts";
 import { collapseByActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
 // 複数日にまたがる会は、かかる日のそれぞれに並べる。from・to（JST の日付、その日を含む）を渡すと、その外の日には並べない
+// todayLabel: 今日の区切りを、日付の代わりにこの言葉で出す（これからの会だけを並べる一覧で「今日これから」）
 let {
 	events,
 	collapse = true,
 	page,
 	from,
 	to,
+	todayLabel,
 }: {
 	events: EventSummary[];
 	collapse?: boolean;
 	page?: string;
 	from?: string;
 	to?: string;
+	todayLabel?: string;
 } = $props();
+const today = dayKey(new Date());
 
 const days = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
@@ -50,7 +54,7 @@ const days = $derived.by(() => {
 
 {#each days as day (day.key)}
 	<section class="day mb-10" id="d-{day.key}">
-		<h3 class="day-rule mb-3">{formatDay(`${day.key}T00:00:00+09:00`)}</h3>
+		<h3 class="day-rule mb-3">{todayLabel && day.key === today ? todayLabel : formatDay(`${day.key}T00:00:00+09:00`)}</h3>
 		<div class="rule-list times">
 			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 				{#if item.kind === 'event'}
