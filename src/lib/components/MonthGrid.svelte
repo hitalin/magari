@@ -1,5 +1,11 @@
 <script lang="ts">
-import { monthKey, previewPosition, shiftMonth } from "#lib/calendar.ts";
+import {
+	monthKey,
+	previewPosition,
+	shiftDay,
+	shiftMonth,
+	weekLabel,
+} from "#lib/calendar.ts";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey, eventDays, formatTime, formatWhen } from "#lib/date.ts";
@@ -14,6 +20,7 @@ let {
 	grid,
 	events,
 	compact = false,
+	week = false,
 	anchorDays,
 	onmove,
 }: {
@@ -22,6 +29,8 @@ let {
 	grid: string[][];
 	events: EventSummary[];
 	compact?: boolean;
+	// 週の表示（/calendar の既定）。grid は 1 週だけで、その日の会を省かずに全部並べる。year・month は月の表示へ切り替えるときの行き先
+	week?: boolean;
 	// 同じページの一覧（DayList）に出ている日。狭い画面では、その日の升を押すと一覧のその日へ飛ぶ
 	anchorDays?: Set<string>;
 	// 渡すと、月の移動でページを替えずに、その場で月だけを替える（ハコのページ）。null は今月。
@@ -30,7 +39,7 @@ let {
 } = $props();
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-const MAX_VISIBLE = $derived(compact ? 2 : 3);
+const MAX_VISIBLE = $derived(week ? Infinity : compact ? 2 : 3);
 
 const byDay = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
@@ -75,16 +84,27 @@ $effect(() => {
 <svelte:window onscroll={hidePreview} onresize={hidePreview} />
 
 <div class="section-head">
-	<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{year}年{month}月</h2>
+	<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
 	<nav class="flex items-center gap-2 text-sm">
 		{#if onmove}
 			<button type="button" class="btn px-3 py-1.5" aria-label="前の月" onclick={() => onmove(prev)}>‹</button>
 			<button type="button" class="btn px-3 py-1.5" onclick={() => onmove(null)}>今日</button>
 			<button type="button" class="btn px-3 py-1.5" aria-label="次の月" onclick={() => onmove(next)}>›</button>
 		{:else}
-			<a href="/calendar/{monthKey(prev.year, prev.month)}" class="btn px-3 py-1.5" aria-label="前の月">‹</a>
-			<a href="/calendar" class="btn px-3 py-1.5">今日</a>
-			<a href="/calendar/{monthKey(next.year, next.month)}" class="btn px-3 py-1.5" aria-label="次の月">›</a>
+			<!-- 週と月の切り替え。週は開いている月の 1 日の週へ（今月なら今週へ）、月は開いている週の月へ -->
+			<span class="span-switch mr-2">
+				<a href={week ? page.url.pathname : today.startsWith(thisMonth) ? '/calendar' : `/calendar/${thisMonth}-01`} aria-current={week ? 'page' : undefined}>週</a>
+				<a href="/calendar/{thisMonth}" aria-current={week ? undefined : 'page'}>月</a>
+			</span>
+			{#if week}
+				<a href="/calendar/{shiftDay(grid[0][0], -7)}" class="btn px-3 py-1.5" aria-label="前の週">‹</a>
+				<a href="/calendar" class="btn px-3 py-1.5">今日</a>
+				<a href="/calendar/{shiftDay(grid[0][0], 7)}" class="btn px-3 py-1.5" aria-label="次の週">›</a>
+			{:else}
+				<a href="/calendar/{monthKey(prev.year, prev.month)}" class="btn px-3 py-1.5" aria-label="前の月">‹</a>
+				<a href="/calendar/month" class="btn px-3 py-1.5">今日</a>
+				<a href="/calendar/{monthKey(next.year, next.month)}" class="btn px-3 py-1.5" aria-label="次の月">›</a>
+			{/if}
 		{/if}
 	</nav>
 </div>
@@ -95,14 +115,14 @@ $effect(() => {
 			<div class="label py-2 {i === 0 ? 'text-accent-ink' : ''}">{w}</div>
 		{/each}
 	</div>
-	{#each grid as week (week[0])}
+	{#each grid as row (row[0])}
 		<div class="grid grid-cols-7 border-b border-line last:border-b-0">
-			{#each week as day, i (day)}
+			{#each row as day, i (day)}
 				{@const items = collapseByActor(byDay.get(day) ?? [], 3)}
-				{@const inMonth = day.startsWith(thisMonth)}
+				{@const inMonth = week || day.startsWith(thisMonth)}
 				{@const count = byDay.get(day)?.length ?? 0}
 				<div
-					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? '' : 'opacity-40'}"
+					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {week ? 'sm:min-h-[22rem]' : compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? '' : 'opacity-40'}"
 				>
 					<p class="mb-1 text-xs {i === 0 ? 'text-accent-ink' : 'text-muted'}">
 						<span
@@ -124,18 +144,18 @@ $effect(() => {
 							{@const event = item.event}
 							<a
 								href="/e/{event.id}"
-								class="mb-0.5 block truncate rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight text-text hover:bg-accent-soft sm:text-xs"
+								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight text-text hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
 								onpointerenter={(e) => showPreview(e, event)}
 								onpointerleave={hidePreview}
 								onclick={hidePreview}
 							>
-								{#if !item.event.allDay && dayKey(item.event.startsAt) === day}<span class="hidden tabular-nums text-muted sm:inline">{formatTime(item.event.startsAt)}</span>{/if}
+								{#if !item.event.allDay && dayKey(item.event.startsAt) === day}<span class="hidden tabular-nums text-muted {week ? 'sm:block' : 'sm:inline'}">{formatTime(item.event.startsAt)}</span>{/if}
 								{item.event.title}
 							</a>
 						{:else}
 							<a
 								href="/@{item.actor.handle}#d-{day}"
-								class="mb-0.5 block truncate rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs"
+								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
 								title="{item.actor.name} の間 {item.events.length} 件"
 							>
 								{item.events.length}件 {item.actor.name}
@@ -182,6 +202,38 @@ $effect(() => {
 		border-radius: var(--radius-md);
 		/* 見せるだけ。下の升の操作を妨げない */
 		pointer-events: none;
+	}
+	/* 週と月の切り替え（EventViews の切り替えと同じ形） */
+	.span-switch {
+		display: inline-flex;
+		gap: 2px;
+		padding: 3px;
+		border: 1px solid var(--color-line);
+		border-radius: calc(var(--radius-md) + 3px);
+		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.span-switch > a {
+		padding: 0.3rem 0.8rem;
+		border-radius: var(--radius-md);
+		color: var(--color-muted);
+	}
+	.span-switch > a:hover,
+	.span-switch > a[aria-current] {
+		color: var(--color-text);
+	}
+	.span-switch > a[aria-current] {
+		background: var(--color-surface-2);
+	}
+	/* 週の升は縦に長いので、題を切らずに折る（時刻を入れて 4 行まで） */
+	.week-item {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+		overflow-wrap: anywhere;
 	}
 	/* 升いっぱいを押せる面にして、件数は下に小さなテープの切れ端で出す */
 	.day-tap {

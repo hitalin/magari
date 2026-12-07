@@ -61,10 +61,47 @@ export function gridRange(
 	month: number,
 ): { from: Date; to: Date } {
 	const grid = monthGrid(year, month);
+	return daysRange(grid[0][0], grid.at(-1)?.at(-1) as string);
+}
+
+function daysRange(first: string, last: string): { from: Date; to: Date } {
 	const jstMidnight = (k: string) => new Date(`${k}T00:00:00+09:00`);
-	const lastKey = grid.at(-1)?.at(-1) as string;
-	const to = new Date(jstMidnight(lastKey).getTime() + 86_400_000);
-	return { from: jstMidnight(grid[0][0]), to };
+	const to = new Date(jstMidnight(last).getTime() + 86_400_000);
+	return { from: jstMidnight(first), to };
+}
+
+// 「2026-12-07」。実在する日だけ
+export function parseDay(s: string): string | null {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+	const [y, m, d] = s.split("-").map(Number);
+	const date = utc(y, m, d);
+	return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? s : null;
+}
+
+export function shiftDay(day: string, delta: number): string {
+	const [y, m, d] = day.split("-").map(Number);
+	const t = utc(y, m, d + delta);
+	return key(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+
+// その日を含む週（日曜始まりの 7 日）
+export function weekOf(day: string): string[] {
+	const [y, m, d] = day.split("-").map(Number);
+	const start = shiftDay(day, -utc(y, m, d).getUTCDay());
+	return Array.from({ length: 7 }, (_, i) => shiftDay(start, i));
+}
+
+// 週が覆う範囲（from 以上 to 未満）
+export function weekRange(week: string[]): { from: Date; to: Date } {
+	return daysRange(week[0], week[6]);
+}
+
+// 「2026年12月6日〜12日」。月や年をまたぐときだけ、終わりにも月や年を書く
+export function weekLabel(week: string[]): string {
+	const [y1, m1, d1] = week[0].split("-").map(Number);
+	const [y2, m2, d2] = week[6].split("-").map(Number);
+	const end = `${y2 !== y1 ? `${y2}年` : ""}${m2 !== m1 || y2 !== y1 ? `${m2}月` : ""}${d2}日`;
+	return `${y1}年${m1}月${d1}日〜${end}`;
 }
 
 // カレンダーの項目に重ねるプレビューの位置（画面の座標）。右に入れば右、入らなければ左に出す。

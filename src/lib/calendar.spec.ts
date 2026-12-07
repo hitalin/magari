@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
 	gridRange,
 	monthGrid,
+	parseDay,
 	parseMonth,
 	previewPosition,
+	shiftDay,
 	shiftMonth,
+	weekLabel,
+	weekOf,
+	weekRange,
 } from "./calendar";
 
 describe("monthGrid", () => {
@@ -85,5 +90,44 @@ describe("previewPosition", () => {
 	it("左右どちらにも入らなければ、画面の中に収める", () => {
 		const narrow = { width: 400, height: 800 };
 		expect(previewPosition(at(100, 200), size, narrow).left).toBe(152);
+	});
+});
+
+describe("週", () => {
+	it("parseDay は実在する日だけを通す", () => {
+		expect(parseDay("2026-12-07")).toBe("2026-12-07");
+		expect(parseDay("2026-02-30")).toBeNull();
+		expect(parseDay("2026-12")).toBeNull();
+		expect(parseDay("month")).toBeNull();
+	});
+	it("weekOf はその日を含む、日曜始まりの 7 日を返す", () => {
+		// 2026-12-07 は月曜
+		expect(weekOf("2026-12-07")).toEqual([
+			"2026-12-06",
+			"2026-12-07",
+			"2026-12-08",
+			"2026-12-09",
+			"2026-12-10",
+			"2026-12-11",
+			"2026-12-12",
+		]);
+		expect(weekOf("2026-12-06")[0]).toBe("2026-12-06");
+		expect(weekOf("2026-12-12")[0]).toBe("2026-12-06");
+	});
+	it("shiftDay は月や年をまたいで日を送る", () => {
+		expect(shiftDay("2026-12-27", 7)).toBe("2027-01-03");
+		expect(shiftDay("2026-12-06", -7)).toBe("2026-11-29");
+	});
+	it("weekRange は日曜の JST 0 時から 7 日ぶん", () => {
+		const { from, to } = weekRange(weekOf("2026-12-07"));
+		expect(from.toISOString()).toBe("2026-12-05T15:00:00.000Z");
+		expect(to.toISOString()).toBe("2026-12-12T15:00:00.000Z");
+	});
+	it("weekLabel は月や年をまたぐときだけ、終わりにも月や年を書く", () => {
+		expect(weekLabel(weekOf("2026-12-07"))).toBe("2026年12月6日〜12日");
+		expect(weekLabel(weekOf("2026-12-01"))).toBe("2026年11月29日〜12月5日");
+		expect(weekLabel(weekOf("2026-12-30"))).toBe(
+			"2026年12月27日〜2027年1月2日",
+		);
 	});
 });
