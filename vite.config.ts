@@ -27,7 +27,12 @@ export default defineConfig({
 					"default-src": ["self"],
 					// Cloudflare Web Analytics の計測スクリプト。Cloudflare がブラウザ向けの HTML にだけ差し込む
 					// （ローカルや curl では出ない）
-					"script-src": ["self", "https://static.cloudflareinsights.com"],
+					// sha256 は app.html に手で書いたインラインの script（絞り込みを戻すまで一覧を隠す）
+					"script-src": [
+						"self",
+						"https://static.cloudflareinsights.com",
+						"sha256-11aAsVr37+V96edXvvxKyEtbtck9PTUp/6VJ2Z4LVCE=",
+					],
 					// style 属性（ビラの傾きや色）を使うので inline を許す
 					"style-src": ["self", "unsafe-inline"],
 					// 顔の画像は X と、任意の Misskey サーバーから来る

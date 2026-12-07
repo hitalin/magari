@@ -4,16 +4,17 @@ import {
 	emptyTitle,
 	inArea,
 	inQuery,
+	spaceSort,
 } from "#lib/area-filter.svelte.ts";
 import Empty from "#lib/components/Empty.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { spaceText } from "#lib/search.ts";
-import { SPACE_SORTS, type SpaceSort, sortSpaces } from "#lib/space-sort.ts";
+import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
-let sort = $state<SpaceSort>("many");
+const sort = $derived(spaceSort.value);
 const spaces = $derived(
 	sortSpaces(inQuery(inArea(data.spaces), spaceText), sort),
 );
@@ -31,7 +32,7 @@ const words = (name: string) =>
 <!-- イベントの「見せ方」と同じ段に、並べ替えを置く -->
 <div class="pills mt-4 mb-6" role="group" aria-label="並べ替え">
 	{#each SPACE_SORTS as o (o.key)}
-		<button type="button" class="chip {sort === o.key ? 'chip-tape' : 'chip-plain'}" aria-pressed={sort === o.key} onclick={() => (sort = o.key)}>{o.label}</button>
+		<button type="button" class="chip {sort === o.key ? 'chip-tape' : 'chip-plain'}" aria-pressed={sort === o.key} onclick={() => (spaceSort.value = o.key)}>{o.label}</button>
 	{/each}
 </div>
 <section>

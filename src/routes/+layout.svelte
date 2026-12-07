@@ -1,6 +1,10 @@
 <script lang="ts">
-import { onMount } from "svelte";
-import { areaFilter } from "#lib/area-filter.svelte.ts";
+import { onMount, tick } from "svelte";
+import {
+	areaFilter,
+	restoreFilters,
+	saveFilters,
+} from "#lib/area-filter.svelte.ts";
 import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
@@ -54,6 +58,15 @@ onMount(() => {
 			],
 		}),
 	);
+});
+// 絞り込み（エリア・検索語・壁の見せ方・ハコの並べ替え）をブラウザに覚える。HTML は全員に同じものを配るので、戻すのはブラウザで。
+// 戻し終わるまで一覧は隠してある（app.html の script と layout.css の data-restoring）。絞る前の姿を一瞬見せない
+let restored = $state(false);
+$effect(() => {
+	if (restored) return saveFilters();
+	restoreFilters();
+	restored = true;
+	tick().then(() => delete document.documentElement.dataset.restoring);
 });
 // ページ遷移: 前のページを画面に残したまま次を組み、見えている画像が出せるようになってから一度に差し替える。
 // フェードはしない（前のページが透けて重なる）。対応していないブラウザでは何もしない
@@ -191,7 +204,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 
 <Graffiti />
 
-<main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20">
+<main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" data-restores={filterItems ? '' : undefined}>
 	{#if offline}
 		<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}

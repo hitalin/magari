@@ -1126,3 +1126,10 @@ h4 {
 		max-height: 100vh;
 	}
 }
+
+/* 覚えている絞り込みを戻し終わるまで、一覧とその下を見せない（絞る前の姿が一瞬出て、動いて見えるのを防ぐ）。
+   印は app.html の script が付け、+layout.svelte が外す */
+html[data-restoring] main[data-restores],
+html[data-restoring] main[data-restores] ~ footer {
+	visibility: hidden;
+}

@@ -49,11 +49,6 @@ const stats = $derived([
 // エリアを選んだ状態で一覧へ。選択は一覧の絞り込み（AreaFilter）と同じ場所に残す
 function pickArea(area: string) {
 	areaFilter.value = [area];
-	try {
-		localStorage.setItem("magari-area", JSON.stringify([area]));
-	} catch {
-		// 保存できなくても、このまま一覧へ移れば絞られている
-	}
 }
 // 上を流れる帯。どんな間が開いているか
 const WORDS = [

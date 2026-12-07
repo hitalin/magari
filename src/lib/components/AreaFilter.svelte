@@ -1,5 +1,4 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import { PRIMARY_AREAS } from "#lib/area.ts";
 
 // items は会でもハコでも、エリアを持つものなら何でも。value は選んだエリアの配列。空なら絞らない
@@ -12,8 +11,6 @@ let {
 	value: string[];
 	center?: boolean;
 } = $props();
-
-const STORAGE_KEY = "magari-area";
 
 // 件数のあるエリアだけ。主要都市を先に、残りは件数順。
 // 選んでいるエリアは、このページに 1 件も無くても出す（別のページで選んだものを外せるように）
@@ -46,39 +43,13 @@ const visible = $derived(
 );
 const hiddenCount = $derived(areas.length - visible.length);
 
-onMount(() => {
-	if (value.length === 0) {
-		const saved = restore(localStorage.getItem(STORAGE_KEY));
-		if (saved.length) value = saved;
-	}
-});
-
-// 保存形式は JSON の配列。以前は文字列 1 つだったので、それも読める
-function restore(raw: string | null): string[] {
-	if (!raw) return [];
-	try {
-		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed)
-			? parsed.filter((s) => typeof s === "string")
-			: [];
-	} catch {
-		return [raw];
-	}
-}
-
 function toggle(area: string) {
 	value = value.includes(area)
 		? value.filter((a) => a !== area)
 		: [...value, area];
-	save();
 }
 function clear() {
 	value = [];
-	save();
-}
-function save() {
-	if (value.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-	else localStorage.removeItem(STORAGE_KEY);
 }
 </script>
 
