@@ -2,7 +2,6 @@
 import {
 	monthKey,
 	previewPosition,
-	shiftDay,
 	shiftMonth,
 	weekLabel,
 } from "#lib/calendar.ts";
@@ -83,31 +82,20 @@ $effect(() => {
 
 <svelte:window onscroll={hidePreview} onresize={hidePreview} />
 
-<div class="section-head">
-	<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
-	<nav class="flex items-center gap-2 text-sm">
-		{#if onmove}
+{#if onmove}
+	<div class="section-head">
+		<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{year}年{month}月</h2>
+		<nav class="flex items-center gap-2 text-sm">
 			<button type="button" class="btn px-3 py-1.5" aria-label="前の月" onclick={() => onmove(prev)}>‹</button>
 			<button type="button" class="btn px-3 py-1.5" onclick={() => onmove(null)}>今日</button>
 			<button type="button" class="btn px-3 py-1.5" aria-label="次の月" onclick={() => onmove(next)}>›</button>
-		{:else}
-			<!-- 週と月の切り替え。週は開いている月の 1 日の週へ（今月なら今週へ）、月は開いている週の月へ -->
-			<span class="span-switch mr-2">
-				<a href={week ? page.url.pathname : today.startsWith(thisMonth) ? '/calendar' : `/calendar/${thisMonth}-01`} aria-current={week ? 'page' : undefined}>週</a>
-				<a href="/calendar/{thisMonth}" aria-current={week ? undefined : 'page'}>月</a>
-			</span>
-			{#if week}
-				<a href="/calendar/{shiftDay(grid[0][0], -7)}" class="btn px-3 py-1.5" aria-label="前の週">‹</a>
-				<a href="/calendar" class="btn px-3 py-1.5">今日</a>
-				<a href="/calendar/{shiftDay(grid[0][0], 7)}" class="btn px-3 py-1.5" aria-label="次の週">›</a>
-			{:else}
-				<a href="/calendar/{monthKey(prev.year, prev.month)}" class="btn px-3 py-1.5" aria-label="前の月">‹</a>
-				<a href="/calendar/month" class="btn px-3 py-1.5">今日</a>
-				<a href="/calendar/{monthKey(next.year, next.month)}" class="btn px-3 py-1.5" aria-label="次の月">›</a>
-			{/if}
-		{/if}
-	</nav>
-</div>
+		</nav>
+	</div>
+{:else}
+	<!-- みんなのカレンダー（/calendar）は見出しを出さず、週・月の切り替えと前後の移動はページの側が見せ方の切り替えと同じ行に置く。
+	     いつの升かは、最初の升と毎月 1 日の「12/1」で分かる。見出しは読み上げにだけ残す -->
+	<h2 class="sr-only">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
+{/if}
 
 <div class="overflow-hidden rounded-md border border-line bg-surface/60">
 	<div class="grid grid-cols-7 border-b border-line text-center">
@@ -127,7 +115,7 @@ $effect(() => {
 					<p class="mb-1 text-xs {i === 0 ? 'text-accent-ink' : 'text-muted'}">
 						<span
 							class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 tabular-nums {day === today ? 'tape rounded-none px-1.5 font-bold' : ''}"
-							>{Number(day.slice(-2))}</span
+							>{!onmove && (day.endsWith('-01') || day === grid[0][0]) ? `${Number(day.slice(5, 7))}/` : ''}{Number(day.slice(-2))}</span
 						>
 					</p>
 					<!-- 狭い画面の升には題が 2〜3 文字しか入らないので、件数だけを出す。押すと下の一覧のその日へ -->
@@ -202,29 +190,6 @@ $effect(() => {
 		border-radius: var(--radius-md);
 		/* 見せるだけ。下の升の操作を妨げない */
 		pointer-events: none;
-	}
-	/* 週と月の切り替え（EventViews の切り替えと同じ形） */
-	.span-switch {
-		display: inline-flex;
-		gap: 2px;
-		padding: 3px;
-		border: 1px solid var(--color-line);
-		border-radius: calc(var(--radius-md) + 3px);
-		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-		font-size: 0.8125rem;
-		font-weight: 600;
-	}
-	.span-switch > a {
-		padding: 0.3rem 0.8rem;
-		border-radius: var(--radius-md);
-		color: var(--color-muted);
-	}
-	.span-switch > a:hover,
-	.span-switch > a[aria-current] {
-		color: var(--color-text);
-	}
-	.span-switch > a[aria-current] {
-		background: var(--color-surface-2);
 	}
 	/* 週の升は縦に長いので、題を切らずに折る（時刻を入れて 4 行まで） */
 	.week-item {

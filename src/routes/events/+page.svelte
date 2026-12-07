@@ -100,28 +100,35 @@ export const snapshot: Snapshot = {
 	<meta name="description" content="これから 7 日のあいだに開く間。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
-<EventViews />
-<!-- 記録の入口。古いほうが上に来るので、続きを足す所は並びの上に置く -->
+<EventViews>
+	<!-- 記録の入口。さかのぼる前は、見せ方の切り替えと同じ行に置く（最初だけ押してもらう） -->
+	{#if weeks === 0}
+		<p class="text-sm text-muted">
+			<button type="button" class="more" onclick={loadPast}>‹ これまでの間を見る</button>
+			{#if pastState === 'error'}<span class="ml-3">取得できませんでした。</span>{/if}
+		</p>
+	{/if}
+</EventViews>
+<!-- さかのぼった後。古いほうが上に来るので、続きを足す所は並びの上に置く -->
 {#if weeks > 0}
 	<div class="section-head">
 		<h2 class="section-title">これまでの間</h2>
 	</div>
+	<p class="mb-8 text-sm text-muted">
+		{#if pastState === 'end'}
+			ここより前の記録はありません。
+		{:else if pastState === 'error'}
+			<button type="button" class="more" onclick={loadPast}>‹ さらに前の 7 日</button>
+			<span class="ml-3">取得できませんでした。</span>
+		{:else}
+			<span use:nearView={loadPast}>さかのぼっています…</span>
+		{/if}
+	</p>
 {/if}
-<p class="mb-8 text-sm text-muted">
-	{#if pastState === 'end'}
-		ここより前の記録はありません。
-	{:else if weeks === 0 || pastState === 'error'}
-		<button type="button" class="more" onclick={loadPast}>
-			{weeks > 0 ? '‹ さらに前の 7 日' : '‹ これまでの間を見る'}
-		</button>
-		{#if pastState === 'error'}<span class="ml-3">取得できませんでした。</span>{/if}
-	{:else}
-		<span use:nearView={loadPast}>さかのぼっています…</span>
-	{/if}
-</p>
 <DayList events={pastEvents} to={dayKey(pastBefore())} />
-<div class="section-head" bind:this={head}>
-	<h1 class="section-title">これからの間</h1>
+<!-- 「これからの間」の見出しは、これまでの間を上に足したときの区切りにだけ出す（ふだんは切り替えの「一覧」が兼ねる。読み上げには残す） -->
+<div class={weeks > 0 ? 'section-head' : ''} bind:this={head}>
+	<h1 class={weeks > 0 ? 'section-title' : 'sr-only'}>これからの間</h1>
 </div>
 
 {#if comingEvents.length === 0 && openEvents.length === 0 && moreState === 'end'}
