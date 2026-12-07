@@ -4,6 +4,7 @@ import { dayKey, formatDay, formatWhen } from "#lib/date.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { collapseByActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
+import { page } from "$app/state";
 import Flyer from "./Flyer.svelte";
 
 // フライヤーの壁。上げた画像はそのままの縦横比で、無ければ自動のビラを貼る。
@@ -40,7 +41,7 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 				{#if e.flyerUrl}
 					<Picture src={e.flyerUrl} alt="" sizes="180px" lazy />
 				{:else}
-					<Flyer id={e.id} title={e.title} startsAt={e.startsAt} endsAt={e.endsAt} allDay={e.allDay} place={place(e)} host={e.hosts[0]?.name ?? null} look={e.flyerLook} />
+					<Flyer id={e.id} title={e.title} startsAt={e.startsAt} endsAt={e.endsAt} allDay={e.allDay} place={place(e)} host={e.hosts[0]?.name ?? null} look={e.flyerLook} url="{page.url.origin}/e/{e.id}" lazy />
 				{/if}
 			</a>
 		{:else}

@@ -4,6 +4,7 @@ import Flyer from "#lib/components/Flyer.svelte";
 import FlyerPicker from "#lib/components/FlyerPicker.svelte";
 import WallControl from "#lib/components/WallControl.svelte";
 import { flyerStyle } from "#lib/flyer.ts";
+import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data, form }: PageProps = $props();
@@ -17,6 +18,7 @@ const flyer = $derived({
 	allDay: data.flyer.allDay,
 	place: data.flyer.place,
 	host: data.hosts[0]?.name ?? null,
+	url: `${page.url.origin}/e/${data.id}`,
 });
 // ハコが載せたほかの人の会は、フライヤーの画像・主催・壁を持たない
 const others = $derived(data.postedBySpace);

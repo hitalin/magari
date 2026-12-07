@@ -21,6 +21,7 @@ let {
 	count = null,
 	look = null,
 	url = null,
+	lazy = false,
 }: {
 	id: string;
 	title: string;
@@ -34,14 +35,33 @@ let {
 	look?: FlyerLook | null;
 	// 会のページの URL。渡すと、そこへ飛ぶ QR を隅に貼る（刷って街に貼った紙から、まがりへ戻れるように）
 	url?: string | null;
+	// 壁のように何百枚も並ぶ所では、QR をサーバーで描かず、画面に入ってからブラウザで描く（Workers の CPU と HTML の大きさのため）
+	lazy?: boolean;
 } = $props();
+
+let box = $state<HTMLElement>();
+let seen = $state(false);
+$effect(() => {
+	if (!lazy || !url || !box) return;
+	const io = new IntersectionObserver(
+		(entries) => {
+			if (entries.some((e) => e.isIntersecting)) {
+				seen = true;
+				io.disconnect();
+			}
+		},
+		{ rootMargin: "300px" },
+	);
+	io.observe(box);
+	return () => io.disconnect();
+});
 
 const style = $derived(flyerStyle(id, look));
 const size = $derived(flyerTitleSize(title));
 const d = $derived(flyerDate({ startsAt, endsAt, allDay }));
 // 折ってよい所ごとに <wbr> を挟む（語の途中で折らない）
 const chunks = $derived(flyerTitleChunks(title));
-const qr = $derived(url ? flyerQr(url) : null);
+const qr = $derived(url && (!lazy || seen) ? flyerQr(url) : null);
 const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 </script>
 
@@ -60,7 +80,7 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 {/snippet}
 
 <!-- 外の箱を寸法の基準（container）にし、余白や文字の大きさは中で cqw を使う -->
-<div class="flyer-box" aria-hidden="true">
+<div class="flyer-box" aria-hidden="true" bind:this={box}>
 	<div class="flyer v-{style.variant} t-{size}" style="--paper: {style.paper}; --ink: {style.ink}; --spot: {style.spot}">
 		{#if style.variant === 'danbo'}
 			<div class="f-tape"><b>{d.date}</b><i>{d.dow}</i></div>

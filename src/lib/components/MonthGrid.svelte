@@ -6,6 +6,7 @@ import { dayKey, eventDays, formatTime, formatWhen } from "#lib/date.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { collapseByActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
+import { page } from "$app/state";
 
 let {
 	year,
@@ -160,7 +161,7 @@ $effect(() => {
 			{#if e.flyerUrl}
 				<Picture src={e.flyerUrl} alt="" sizes="15rem" />
 			{:else}
-				<Flyer id={e.id} title={e.title} startsAt={e.startsAt} endsAt={e.endsAt} allDay={e.allDay} {place} host={e.hosts[0]?.name ?? null} look={e.flyerLook} />
+				<Flyer id={e.id} title={e.title} startsAt={e.startsAt} endsAt={e.endsAt} allDay={e.allDay} {place} host={e.hosts[0]?.name ?? null} look={e.flyerLook} url="{page.url.origin}/e/{e.id}" />
 			{/if}
 		</div>
 		{#if e.flyerUrl}

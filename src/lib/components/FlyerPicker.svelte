@@ -22,6 +22,7 @@ let {
 	allDay: boolean;
 	place?: string | null;
 	host?: string | null;
+	url?: string | null;
 } = $props();
 </script>
 

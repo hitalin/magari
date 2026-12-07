@@ -9,6 +9,7 @@ import type { Room } from "#lib/floor-plan.ts";
 import { type FlyerLook, flyerStyle } from "#lib/flyer.ts";
 import { REPEATS, type Repeat, repeatRule, ruleLabel } from "#lib/repeat.ts";
 import type { Visibility } from "#lib/visibility.ts";
+import { page } from "$app/state";
 
 let {
 	values,
@@ -285,7 +286,7 @@ function clearFile() {
 {/snippet}
 
 {#if flyerId}
-	{@const flyer = { id: v.id, title: v.title || 'ひとこと', startsAt, endsAt, allDay: v.allDay, place, host: posting ? null : host }}
+	{@const flyer = { id: v.id, title: v.title || 'ひとこと', startsAt, endsAt, allDay: v.allDay, place, host: posting ? null : host, url: `${page.url.origin}/e/${v.id}` }}
 	<!-- 会のページと同じ 2 列。左のビラは打つそばから刷り上がり、保存後もこの見た目のまま -->
 	<form method="POST" action="?/save" enctype="multipart/form-data" class="detail-cols">
 		<input type="hidden" name="id" value={v.id} />
