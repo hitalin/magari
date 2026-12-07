@@ -1,3 +1,4 @@
+import { encode } from "uqr";
 import { dayKey, eventDays, formatTime } from "./date";
 
 // 自動のビラ（画像を上げていない会のフライヤー）の見た目。
@@ -203,4 +204,21 @@ export function flyerDate(e: {
 		dowJa: DOW_JA[n],
 		start,
 	};
+}
+
+// 会のページへ飛ぶ QR。黒いマスを横につなげて 1 本のパスにする（viewBox は 0 0 size size、まわりに余白 2 マス）。
+// 誤り訂正は M: 刷った紙が少し汚れても読める
+export function flyerQr(url: string): { size: number; d: string } {
+	const { data, size } = encode(url, { ecc: "M", border: 2 });
+	let d = "";
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			if (!data[y][x]) continue;
+			let w = 1;
+			while (data[y][x + w]) w++;
+			d += `M${x} ${y}h${w}v1h-${w}z`;
+			x += w;
+		}
+	}
+	return { size, d };
 }

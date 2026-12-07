@@ -3,6 +3,7 @@ import {
 	FLYER_COLORS,
 	FLYER_VARIANTS,
 	flyerDate,
+	flyerQr,
 	flyerStyle,
 	flyerTitleChunks,
 	flyerTitleSize,
@@ -161,5 +162,18 @@ describe("flyerDate", () => {
 				allDay: false,
 			}).time,
 		).toBe("10:00〜12.06");
+	});
+});
+
+describe("flyerQr", () => {
+	const qr = flyerQr("https://magari.cc/e/ytk7da2hnt");
+	it("会の URL は 29 マスの QR に収まる（まわりに余白 2 マス）", () => {
+		expect(qr.size).toBe(29 + 4);
+	});
+	it("黒いマスを 1 本のパスにする（左上の切り出しの角から始まる）", () => {
+		expect(qr.d.startsWith("M2 2h7v1h-7z")).toBe(true);
+	});
+	it("同じ URL はいつも同じ絵になる", () => {
+		expect(flyerQr("https://magari.cc/e/ytk7da2hnt")).toEqual(qr);
 	});
 });

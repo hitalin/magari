@@ -136,7 +136,7 @@ async function printFlyer() {
 				{:else if event.flyerUrl}
 					<Picture src={event.flyerUrl} alt="{event.title} のフライヤー" sizes="(min-width: 48rem) 25rem, 20rem" />
 				{:else}
-					<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} />
+					<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
 				{/if}
 			</div>
 			<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>

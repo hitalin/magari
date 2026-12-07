@@ -50,6 +50,7 @@
 	"dependencies": {
 		"@better-auth/passkey": "^1.7.16",
 		"better-auth": "^1.7.16",
-		"rrule": "^2.8.1"
+		"rrule": "^2.8.1",
+		"uqr": "^0.1.3"
 	}
 }

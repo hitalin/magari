@@ -2,6 +2,7 @@
 import {
 	type FlyerLook,
 	flyerDate,
+	flyerQr,
 	flyerStyle,
 	flyerTitleChunks,
 	flyerTitleSize,
@@ -19,6 +20,7 @@ let {
 	host = null,
 	count = null,
 	look = null,
+	url = null,
 }: {
 	id: string;
 	title: string;
@@ -30,6 +32,8 @@ let {
 	// まとめのビラ（同じ主催者のその日の間の数）
 	count?: number | null;
 	look?: FlyerLook | null;
+	// 会のページの URL。渡すと、そこへ飛ぶ QR を隅に貼る（刷って街に貼った紙から、まがりへ戻れるように）
+	url?: string | null;
 } = $props();
 
 const style = $derived(flyerStyle(id, look));
@@ -37,15 +41,21 @@ const size = $derived(flyerTitleSize(title));
 const d = $derived(flyerDate({ startsAt, endsAt, allDay }));
 // 折ってよい所ごとに <wbr> を挟む（語の途中で折らない）
 const chunks = $derived(flyerTitleChunks(title));
+const qr = $derived(url ? flyerQr(url) : null);
 const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 </script>
 
 {#snippet words()}{#each chunks as c, i (i)}{#if i}<wbr />{/if}{c}{/each}{/snippet}
-{#snippet meta()}
+<!-- QR は型ごとに違う所へ貼る（段ボールは伝票、ガムテはステッカー、わら半紙と貼り紙は紙に刷る） -->
+{#snippet code()}{#if qr}<span class="f-qr"><svg viewBox="0 0 {qr.size} {qr.size}" shape-rendering="crispEdges"><path d={qr.d} /></svg></span>{/if}{/snippet}
+{#snippet meta(sticker = false)}
 	<div class="f-meta">
-		<p class="f-time">{time}</p>
-		{#if place}<p class="f-place">{place}</p>{/if}
-		{#if host && host !== place}<p class="f-host">{host}</p>{/if}
+		<div class="f-lines">
+			<p class="f-time">{time}</p>
+			{#if place}<p class="f-place">{place}</p>{/if}
+			{#if host && host !== place}<p class="f-host">{host}</p>{/if}
+		</div>
+		{#if sticker}{@render code()}{/if}
 	</div>
 {/snippet}
 
@@ -56,6 +66,7 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 			<div class="f-tape"><b>{d.date}</b><i>{d.dow}</i></div>
 			<!-- 箱に刷ってあった「天地無用」の矢印 -->
 			<svg class="f-mark" viewBox="0 0 30 24"><path d="M7 19V6M2.5 10.5 7 5l4.500 5.500M23 19V6M18.500 10.500 23 5l4.500 5.500M1 23h28" /></svg>
+			{@render code()}
 			<div class="f-head">
 				<p class="f-title">{@render words()}</p>
 				<svg class="f-stroke" viewBox="0 0 100 6" preserveAspectRatio="none"><path d="M1 4C18 1.500 30 5.500 52 3S84 2 99 3.500" /></svg>
@@ -64,10 +75,10 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 		{:else if style.variant === 'gumtape'}
 			<div class="f-date"><span class="f-md">{d.date}</span><span class="f-dow">{d.dow}</span></div>
 			<p class="f-title"><span>{@render words()}</span></p>
-			{@render meta()}
+			{@render meta(true)}
 		{:else if style.variant === 'gariban'}
 			<span class="f-wave"></span>
-			<p class="f-j">{d.month}月{d.day}日（{d.dowJa}）</p>
+			<div class="f-top">{@render code()}<p class="f-j">{d.month}月{d.day}日（{d.dowJa}）</p></div>
 			<p class="f-title">{@render words()}</p>
 			{@render meta()}
 		{:else}
@@ -75,6 +86,7 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 				<span class="f-month">{d.month}月</span>
 				<span class="f-seal">{d.dowJa}</span>
 				<span class="f-day">{d.day}</span>
+				{@render code()}
 			</div>
 			<span class="f-rule"></span>
 			<p class="f-title">{@render words()}</p>
@@ -151,10 +163,36 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 	}
 
 	.f-meta {
-		display: grid;
-		gap: 1cqw;
+		display: flex;
+		align-items: end;
+		gap: 3cqw;
 		font-size: 5cqw;
 		font-weight: 700;
+	}
+	.f-lines {
+		flex: 1;
+		display: grid;
+		gap: 1cqw;
+		min-width: 0;
+	}
+	/* QR。明るい紙（わら半紙、貼り紙）にはその紙のインクで刷る。
+	   黒い紙と段ボールでは、白いシールに刷って貼る（色を反転させると読めないリーダーがある）。シールは紙のざらつきより上 */
+	.f-qr {
+		flex: none;
+		display: block;
+		box-sizing: border-box;
+		width: 20cqw;
+		fill: var(--ink);
+	}
+	.f-qr svg {
+		display: block;
+	}
+	.v-danbo .f-qr,
+	.v-gumtape .f-qr {
+		z-index: 1;
+		background: #f1efe9;
+		fill: #17181a;
+		box-shadow: 0 0.3cqw 0.7cqw rgb(0 0 0 / 0.28);
 	}
 	.f-meta p {
 		margin: 0;
@@ -221,6 +259,21 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 		fill: none;
 		stroke: rgb(90 58 26 / 0.32);
 		stroke-width: 2.4;
+	}
+	/* 伝票: 箱の右肩に貼る。刷ってあった矢印は、箱の右下へ */
+	.v-danbo .f-qr {
+		position: absolute;
+		top: 5cqw;
+		right: 6.5cqw;
+		width: 19cqw;
+		transform: rotate(2deg);
+	}
+	.v-danbo:has(.f-qr) .f-mark {
+		top: auto;
+		bottom: 7cqw;
+	}
+	.v-danbo:has(.f-qr) .f-lines {
+		padding-right: 14cqw;
 	}
 	.f-head {
 		display: flex;
@@ -335,6 +388,23 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 		padding-top: 3cqw;
 		border-top: 0.3cqw solid rgb(241 239 233 / 0.22);
 	}
+	/* ステッカー: 右下に、ガムテープの切れ端で留める */
+	.v-gumtape .f-qr {
+		position: relative;
+		width: 21cqw;
+		padding: 1.2cqw;
+		transform: rotate(4deg);
+	}
+	.v-gumtape .f-qr::before {
+		content: "";
+		position: absolute;
+		top: -2cqw;
+		left: 50%;
+		width: 9cqw;
+		height: 4cqw;
+		background: var(--tape);
+		transform: translateX(-50%) rotate(-6deg);
+	}
 	.v-gumtape .f-host {
 		color: #a9a49c;
 	}
@@ -356,8 +426,16 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 			)
 			0 0 / 4cqw 2cqw repeat-x;
 	}
+	/* おたよりの頭: 左に QR、右に日付 */
+	.f-top {
+		display: flex;
+		align-items: end;
+	}
+	.v-gariban .f-qr {
+		width: 18cqw;
+	}
 	.f-j {
-		margin: 0;
+		margin: 0 0 0 auto;
 		text-align: right;
 		font-size: 6.4cqw;
 		font-weight: 900;
@@ -381,6 +459,8 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 	}
 	.v-gariban .f-meta {
 		align-self: end;
+	}
+	.v-gariban .f-lines {
 		gap: 0;
 	}
 	.v-gariban .f-meta p {
@@ -447,6 +527,12 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 		font-variant-numeric: tabular-nums;
 		line-height: 0.84;
 		letter-spacing: -0.05em;
+	}
+	/* 大きい日付の右、曜日のシールの下の空きに刷る */
+	.v-harigami .f-qr {
+		position: absolute;
+		right: 0;
+		bottom: 2.5cqw;
 	}
 	.f-rule {
 		height: 1.6cqw;
