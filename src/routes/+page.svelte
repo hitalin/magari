@@ -163,20 +163,6 @@ const WORDS = [
 	</section>
 </div>
 
-<!-- 見る側の次は、載せる側。開ける人と、ハコを貸す人 -->
-<div class="sect two-col">
-	<section class="invite">
-		<h2>ひとことで、ビラが 1 枚</h2>
-		<p>要るのは、ひとこと・日時・場所だけ。X に貼れば告知は終わりです。</p>
-		<a href="/new" class="btn">とりあえず開ける</a>
-	</section>
-	<section class="invite">
-		<h2>ホームページの代わりに</h2>
-		<p>ハコのページに、そこで開かれる間のカレンダーが勝手に付きます。</p>
-		<a href="/spaces/new" class="btn">ハコを載せる</a>
-	</section>
-</div>
-
 <style>
 	.landing {
 		display: grid;
@@ -246,25 +232,6 @@ const WORDS = [
 		gap: 0.75rem;
 		padding: 0.75rem 0.6rem;
 		border-bottom: 1px solid var(--color-line);
-	}
-	.invite {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--color-text);
-	}
-	.invite h2 {
-		font-size: 1.35rem;
-	}
-	.invite p {
-		margin-block: 0.5rem 1.25rem;
-		font-size: 0.95rem;
-		line-height: 1.8;
-		color: var(--color-muted);
-	}
-	.invite .btn {
-		margin-top: auto;
 	}
 	.sect {
 		padding-block: 3.5rem;
