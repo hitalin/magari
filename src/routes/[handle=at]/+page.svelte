@@ -156,10 +156,9 @@ const tab = $derived(
 );
 // タブの下に続く節への目次
 const sections = $derived(
-	[
-		actor.body && { id: "about", label: "紹介" },
-		hasAccess && { id: "access", label: "アクセス" },
-	].filter((s): s is { id: string; label: string } => !!s),
+	[actor.body && { id: "about", label: "紹介" }].filter(
+		(s): s is { id: string; label: string } => !!s,
+	),
 );
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
@@ -224,7 +223,8 @@ async function printPoster() {
 		</p>
 	{/if}
 	<div class="pills mt-5">
-		{#if address ?? actor.region}<span class="chip chip-plain">{address ?? actor.region}</span>{/if}
+		<!-- 住所があれば、下のアクセスの表に地図へのリンクと並べて出す -->
+		{#if !actor.address && actor.region}<span class="chip chip-plain">{actor.region}</span>{/if}
 		{#if actor.url}<a href={actor.url} class="chip" rel="noopener">{actor.url.replace(/^https?:\/\//, '')}</a>{/if}
 		{#each social.sns as s (s.url)}
 			<a href={s.url} class="chip gap-1.5" rel="noopener" aria-label="{SNS_NAME[s.kind]} {s.label}" title={SNS_NAME[s.kind]}>
@@ -238,6 +238,19 @@ async function printPoster() {
 		<div class="pills mt-3">
 			{#each actor.facilities as f (f)}<span class="chip chip-plain">{f}</span>{/each}
 		</div>
+	{/if}
+	{#if hasAccess}
+		<!-- 最後の行の下線は引かない（すぐ下の区切り線と二重になる） -->
+		<dl class="defs mt-5 text-sm [&>*:nth-last-child(-n+2)]:border-b-0">
+			{#if actor.address}
+				<dt>住所</dt>
+				<dd><span class="mr-3 inline-block">{address}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}</dd>
+			{/if}
+			{#if actor.access}<dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd>{/if}
+			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
+			{#if actor.closedDays}<dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd>{/if}
+			{#if actor.operator}<dt>運営</dt><dd>{actor.operator}</dd>{/if}
+		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}
 		<!-- 料金表より先に、誰に声をかければいいか -->
@@ -365,22 +378,6 @@ async function printPoster() {
 	<section id="about" class="mb-12 max-w-[40em] scroll-mt-20">
 		<div class="section-head"><h2 class="section-title">紹介</h2></div>
 		<Blocks text={actor.body} />
-	</section>
-{/if}
-
-{#if hasAccess}
-	<section id="access" class="mb-12 scroll-mt-20">
-		<div class="section-head"><h2 class="section-title">アクセス</h2></div>
-		<dl class="defs">
-			{#if actor.address}
-				<dt>住所</dt>
-				<dd>{address}{#if mapUrl}<a href={mapUrl} class="ml-3 text-sm text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}</dd>
-			{/if}
-			{#if actor.access}<dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd>{/if}
-			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
-			{#if actor.closedDays}<dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd>{/if}
-			{#if actor.operator}<dt>運営</dt><dd>{actor.operator}</dd>{/if}
-		</dl>
 	</section>
 {/if}
 
