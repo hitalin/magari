@@ -13,7 +13,7 @@ let { data, form }: PageProps = $props();
 	<p class="label"><a href="/e/{data.id}" class="hover:text-accent-ink">‹ {data.title}</a></p>
 	<h1 class="mt-2 text-2xl">会を引き取る</h1>
 	<p class="mt-3 text-sm text-muted">
-		店の予定表に、この会の告知として書かれている X（<a href="https://x.com/{data.x}" class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">@{data.x}</a>）でログインしている人に、この会をその場でお渡しします。確かめるために、いまの ID を X に問い合わせます。投稿はしません。
+		店の予定表にこの会の告知として書かれている X（<a href="https://x.com/{data.x}" class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">@{data.x}</a>）でログインしている方に、その場でこの会をお渡しします。
 	</p>
 
 	<div class="mt-8 space-y-4 border-t border-line pt-6">
@@ -23,7 +23,7 @@ let { data, form }: PageProps = $props();
 		{:else}
 			<a href="/login?next={encodeURIComponent(`/e/${data.id}/claim`)}" class="btn btn-primary">@{data.x} でログインする</a>
 		{/if}
-		<p class="text-xs text-dim">引き取ると、あなたが主催として載り、題や説明を直せて、フライヤーを付けられます。そのあとは店の予定表から写さないので、日時の変更や中止は自分で直してください。</p>
+		<p class="text-xs text-dim">引き取ったあとは店の予定表から写さないので、日時の変更や中止は自分で直してください。くわしくは<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a>。</p>
 	</div>
 
 	<p class="mt-6 text-sm text-muted">

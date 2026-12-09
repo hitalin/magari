@@ -13,7 +13,7 @@ let { data, form }: PageProps = $props();
 	<p class="label"><a href="/@{data.handle}" class="hover:text-accent-ink">‹ {data.name} · @{data.handle}</a></p>
 	<h1 class="mt-2 text-2xl">ページを引き取る</h1>
 	<p class="mt-3 text-sm text-muted">
-		店の X（<a href="https://x.com/{data.x}" class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">@{data.x}</a>）でログインしている人に、このページの管理をその場でお渡しします。確かめるために、いまの ID を X に問い合わせます。投稿はしません。
+		店の X（<a href="https://x.com/{data.x}" class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">@{data.x}</a>）でログインしている方に、その場でこのページをお渡しします。
 	</p>
 
 	<div class="mt-8 space-y-4 border-t border-line pt-6">
@@ -23,7 +23,7 @@ let { data, form }: PageProps = $props();
 		{:else}
 			<a href="/login?next={encodeURIComponent(`/claim/${data.handle}`)}" class="btn btn-primary">@{data.x} でログインする</a>
 		{/if}
-		<p class="text-xs text-dim">引き取ると「非公式」の表示が外れ、紹介文や写真を自分で書けます。予定はいまのカレンダーから写し続けます。</p>
+		<p class="text-xs text-dim">引き取ったあとのことは<a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>に。</p>
 	</div>
 
 	<p class="mt-6 text-sm text-muted">
