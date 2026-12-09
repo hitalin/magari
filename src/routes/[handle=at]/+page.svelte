@@ -1,7 +1,17 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { fullAddress } from "#lib/area.ts";
-import { gridRange, monthGrid, monthKey } from "#lib/calendar.ts";
+import {
+	gridRange,
+	monthGrid,
+	monthKey,
+	parseMonth,
+	shiftDay,
+	shiftMonth,
+	weekLabel,
+	weekOf,
+	weekRange,
+} from "#lib/calendar.ts";
 import Blocks from "#lib/components/Blocks.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
@@ -37,39 +47,57 @@ const anchorDays = $derived(
 );
 const canEdit = $derived(viewer.managed.includes(actor.handle));
 
-// カレンダーで見ている月。月を移っても、ページは替えずにこの升目だけを替える。
-// 今月から先の会は data.events にぜんぶ入っている。前の月だけ、その月のぶんを取ってくる
-let moved = $state<{
-	handle: string;
-	year: number;
-	month: number;
-	past: EventSummary[];
-} | null>(null);
-// ほかのページへ移ったら今月に戻す（同じ部品のまま中身だけ替わる）
-const shown = $derived(moved?.handle === actor.handle ? moved : null);
-const calendar = $derived(
-	shown
-		? { ...shown, grid: monthGrid(shown.year, shown.month) }
-		: data.calendar,
+// カレンダーで見ている週（月）。移っても、ページは替えずにこの升目だけを替える。開いたときは今週。
+// 今月の升目の先頭から先の会は data.events にぜんぶ入っている。それより前だけ、そのぶんを取ってくる
+type Span = { week: string[] | null; year: number; month: number };
+let moved = $state<(Span & { handle: string; past: EventSummary[] }) | null>(
+	null,
 );
-const isPastMonth = (year: number, month: number) =>
-	monthKey(year, month) < monthKey(data.calendar.year, data.calendar.month);
-async function moveMonth(to: { year: number; month: number } | null) {
+// 週の月は、週のまんなかの日の月（月の表示へ切り替えるときの行き先）
+const weekSpan = (day: string): Span => {
+	const week = weekOf(day);
+	return {
+		week,
+		...(parseMonth(week[3].slice(0, 7)) as { year: number; month: number }),
+	};
+};
+// ほかのページへ移ったら今週に戻す（同じ部品のまま中身だけ替わる）
+const shown = $derived(moved?.handle === actor.handle ? moved : null);
+const span = $derived<Span>(shown ?? weekSpan(today));
+const grid = $derived(
+	span.week ? [span.week] : monthGrid(span.year, span.month),
+);
+const isPast = (first: string) => first < data.calendar.grid[0][0];
+const thisMonth = $derived(
+	monthKey(span.year, span.month) === today.slice(0, 7),
+);
+// 前後の週（月）と、週・月の切り替えの行き先。週は開いている月の 1 日の週へ（今月なら今週へ）、月は開いている週の月へ
+const step = (delta: number): Span =>
+	span.week
+		? weekSpan(shiftDay(span.week[0], delta * 7))
+		: { week: null, ...shiftMonth(span.year, span.month, delta) };
+const toWeek = () =>
+	weekSpan(thisMonth ? today : `${monthKey(span.year, span.month)}-01`);
+const toMonth = (): Span => ({ ...span, week: null });
+async function move(to: Span | null) {
 	const { handle } = actor;
 	if (!to) {
 		moved = null;
 		return;
 	}
 	moved = { handle, ...to, past: [] };
-	if (!isPastMonth(to.year, to.month)) return;
-	const { from, to: until } = gridRange(to.year, to.month);
+	const { from, to: until } = to.week
+		? weekRange(to.week)
+		: gridRange(to.year, to.month);
+	if (!isPast(dayKey(from))) return;
 	const res = await fetch(
 		`/api/events?${new URLSearchParams({ actor: handle, from: from.toISOString(), to: until.toISOString(), ongoing: "1" })}`,
 	);
-	// 取ってくる間にさらに月を移っていたら、捨てる
+	// 取ってくる間にさらに移っていたら、捨てる
 	if (
 		res.ok &&
 		moved?.handle === handle &&
+		moved.week?.[0] === to.week?.[0] &&
 		moved.year === to.year &&
 		moved.month === to.month
 	)
@@ -268,7 +296,19 @@ async function printPoster() {
 {:else if tab === 'calendar'}
 	<!-- 升を押すと、タイムラインのその日へ -->
 	<section class="mb-12">
-		<MonthGrid year={calendar.year} month={calendar.month} grid={calendar.grid} events={shown && isPastMonth(shown.year, shown.month) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact onmove={moveMonth} />
+		<div class="section-head">
+			<h2 class="section-title text-[1.3rem]">{span.week ? weekLabel(span.week) : `${span.year}年${span.month}月`}</h2>
+			<nav class="flex items-center gap-2 text-sm" aria-label="{span.week ? '週' : '月'}の移動">
+				<span class="views mr-2">
+					<button type="button" aria-pressed={!!span.week} onclick={() => span.week || move(toWeek())}>週</button>
+					<button type="button" aria-pressed={!span.week} onclick={() => span.week && move(toMonth())}>月</button>
+				</span>
+				<button type="button" class="btn px-3 py-1.5" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
+				<button type="button" class="btn px-3 py-1.5" onclick={() => move(span.week ? null : { week: null, year: data.calendar.year, month: data.calendar.month })}>今日</button>
+				<button type="button" class="btn px-3 py-1.5" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
+			</nav>
+		</div>
+		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled />
 	</section>
 {:else}
 	<section class="mb-12">

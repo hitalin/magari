@@ -1,10 +1,5 @@
 <script lang="ts">
-import {
-	monthKey,
-	previewPosition,
-	shiftMonth,
-	weekLabel,
-} from "#lib/calendar.ts";
+import { monthKey, previewPosition, weekLabel } from "#lib/calendar.ts";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey, eventDays, formatTime, formatWhen } from "#lib/date.ts";
@@ -22,7 +17,7 @@ let {
 	week = false,
 	anchorDays,
 	anchorHref = "",
-	onmove,
+	titled = false,
 }: {
 	year: number;
 	month: number;
@@ -35,9 +30,8 @@ let {
 	anchorDays?: Set<string>;
 	// 一覧が別のタブにあるとき、そのタブへの行き先（ハコのページの "?tab=timeline"）
 	anchorHref?: string;
-	// 渡すと、月の移動でページを替えずに、その場で月だけを替える（ハコのページ）。null は今月。
-	// 渡さなければ、みんなのカレンダー（/calendar）の月へ飛ぶ
-	onmove?: (to: { year: number; month: number } | null) => void;
+	// 見出しと前後の移動を、ページの側が升目の上に出している（ハコのページ）。いつの升かは見出しで分かる
+	titled?: boolean;
 } = $props();
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -52,8 +46,6 @@ const byDay = $derived.by(() => {
 });
 const thisMonth = $derived(monthKey(year, month));
 const today = $derived(dayKey(new Date()));
-const prev = $derived(shiftMonth(year, month, -1));
-const next = $derived(shiftMonth(year, month, 1));
 
 // マウスを載せた会のプレビュー（壁と同じビラ）。タッチの端末では出さず、押せば会のページへ
 let preview = $state<{ event: EventSummary; anchor: DOMRect } | null>(null);
@@ -85,16 +77,7 @@ $effect(() => {
 
 <svelte:window onscroll={hidePreview} onresize={hidePreview} />
 
-{#if onmove}
-	<div class="section-head">
-		<h2 class="section-title {compact ? 'text-[1.3rem]' : ''}">{year}年{month}月</h2>
-		<nav class="flex items-center gap-2 text-sm">
-			<button type="button" class="btn px-3 py-1.5" aria-label="前の月" onclick={() => onmove(prev)}>‹</button>
-			<button type="button" class="btn px-3 py-1.5" onclick={() => onmove(null)}>今日</button>
-			<button type="button" class="btn px-3 py-1.5" aria-label="次の月" onclick={() => onmove(next)}>›</button>
-		</nav>
-	</div>
-{:else}
+{#if !titled}
 	<!-- みんなのカレンダー（/calendar）は見出しを出さず、週・月の切り替えと前後の移動はページの側が見せ方の切り替えと同じ行に置く。
 	     いつの升かは、最初の升と毎月 1 日の「12/1」で分かる。見出しは読み上げにだけ残す -->
 	<h2 class="sr-only">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
@@ -113,12 +96,12 @@ $effect(() => {
 				{@const inMonth = week || day.startsWith(thisMonth)}
 				{@const count = byDay.get(day)?.length ?? 0}
 				<div
-					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {week ? 'sm:min-h-[22rem]' : compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? '' : 'opacity-40'}"
+					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {week ? (compact ? 'sm:min-h-[12rem]' : 'sm:min-h-[22rem]') : compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? '' : 'opacity-40'}"
 				>
 					<p class="mb-1 text-xs {i === 0 ? 'text-accent-ink' : 'text-muted'}">
 						<span
 							class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 tabular-nums {day === today ? 'tape rounded-none px-1.5 font-bold' : ''}"
-							>{!onmove && (day.endsWith('-01') || day === grid[0][0]) ? `${Number(day.slice(5, 7))}/` : ''}{Number(day.slice(-2))}</span
+							>{!titled && (day.endsWith('-01') || day === grid[0][0]) ? `${Number(day.slice(5, 7))}/` : ''}{Number(day.slice(-2))}</span
 						>
 					</p>
 					<!-- 狭い画面の升には題が 2〜3 文字しか入らないので、件数だけを出す。押すと下の一覧のその日へ -->

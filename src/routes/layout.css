@@ -242,7 +242,7 @@ h4 {
 		font-size: 0.8125rem;
 		font-weight: 600;
 	}
-	.views > a {
+	.views > :is(a, button) {
 		padding: 0.3rem 0.9rem;
 		border-radius: var(--radius-md);
 		color: var(--color-muted);
@@ -250,11 +250,11 @@ h4 {
 			color 0.15s,
 			background-color 0.15s;
 	}
-	.views > a:hover,
-	.views > a[aria-current] {
+	.views > :is(a, button):hover,
+	.views > :is([aria-current], [aria-pressed="true"]) {
 		color: var(--color-text);
 	}
-	.views > a[aria-current] {
+	.views > :is([aria-current], [aria-pressed="true"]) {
 		background: var(--color-surface-2);
 	}
 
