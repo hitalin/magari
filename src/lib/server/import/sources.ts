@@ -10,6 +10,8 @@ export type SourceActor = {
 	name: string;
 	summary: string;
 	url?: string;
+	// 公式ページのほかに出すリンク（店が自分のサイトを持つときの、本部の店舗ページなど）
+	links?: { label: string; url: string }[];
 	xHandle?: string;
 	// Instagram のユーザー名
 	instagram?: string;
@@ -104,7 +106,13 @@ export const SOURCES: Source[] = [
 			kind: "space",
 			name: "イベントバーエデン日暮里",
 			summary: "誰でも1日店長になれるイベントバー。",
-			url: "https://eventbareden.com/bar-list/nippori/",
+			url: "https://velvety-smakager-4f84d7.netlify.app/",
+			links: [
+				{
+					label: "エデン公式の店舗ページ",
+					url: "https://eventbareden.com/bar-list/nippori/",
+				},
+			],
 			photo:
 				"https://eventbareden.com/wp-content/uploads/2022/12/nippori-min.png",
 			xHandle: "EBE_Nippori",
@@ -196,7 +204,13 @@ export const SOURCES: Source[] = [
 			kind: "space",
 			name: "イベントバーエデン神戸",
 			summary: "誰でも1日店長になれるイベントバー。",
-			url: "https://eventbareden.com/bar-list/kobe/",
+			url: "https://mougou.co.jp/edenkobe/",
+			links: [
+				{
+					label: "エデン公式の店舗ページ",
+					url: "https://eventbareden.com/bar-list/kobe/",
+				},
+			],
 			photo:
 				"https://eventbareden.com/wp-content/uploads/2026/07/koube-100.jpg",
 			xHandle: "ebe_kobe",
