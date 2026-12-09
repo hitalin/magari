@@ -345,7 +345,9 @@ async function importCalendar(
 		await db.batch(stmts as [(typeof stmts)[number], ...typeof stmts]);
 	}
 
-	// 元のカレンダーから消えた会を消す（範囲内・この取り込み元のものだけ）
+	// 元のカレンダーから消えた会を消す（この取り込み元の、まだ始まっていないものだけ）。
+	// 始まった会は消さない: 題の時刻や営業時間で開始をずらした会は、翌日に元の開始（0 時）が範囲から外れて
+	// rows に入らなくなるので、from で切ると済んだ会がぜんぶ消える。済んだ会の URL は残す
 	const keep = new Set(rows.map((r) => r.id as string));
 	const existing = await db
 		.select({ id: events.id })
@@ -353,7 +355,7 @@ async function importCalendar(
 		.where(
 			and(
 				eq(events.source, sourceKey),
-				gte(events.startsAt, from),
+				gte(events.startsAt, now),
 				lt(events.startsAt, to),
 			),
 		);
