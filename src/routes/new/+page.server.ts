@@ -28,6 +28,10 @@ import { startSeries } from "#lib/server/series.ts";
 import { listManagedActors, resolveSpace } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
+// 運営者（ADMIN_HANDLE の本人）。店の許しを得て代わりに載せるので、元の告知の URL が無くてもよい
+const isOperator = (actor: { handle: string }) =>
+	!!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE;
+
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { session, actor } = requireActor(locals, url.pathname + url.search);
 	const from = url.searchParams.get("from");
@@ -73,10 +77,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			...(await listManagedActors(locals.db, session.user.id)).filter(
 				(a) => a.kind === "space",
 			),
-			...(env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE
-				? await listUnmanagedSpaces(locals.db)
-				: []),
+			...(isOperator(actor) ? await listUnmanagedSpaces(locals.db) : []),
 		].map((a) => a.handle),
+		operator: isOperator(actor),
 	};
 };
 
@@ -93,7 +96,7 @@ export const actions: Actions = {
 		const repeatUntil = String(form.get("repeatUntil") ?? "");
 		// 送り直しで、打った内容を欄に戻す
 		const again = { values, look, repeat, repeatUntil };
-		const parsed = parseEventForm(values);
+		const parsed = parseEventForm(values, !isOperator(actor));
 		if (!parsed.ok) return fail(400, { error: parsed.error, ...again });
 		const until = parseUntil(repeat ? repeatUntil : "", parsed.event.startsAt);
 		if (!until.ok) return fail(400, { error: until.error, ...again });

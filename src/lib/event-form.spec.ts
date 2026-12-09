@@ -177,6 +177,11 @@ describe("ほかの人の会（ハコが載せる）", () => {
 		const r = parseEventForm(others);
 		expect(r.ok && r.event.postedBySpace).toBe(true);
 	});
+	it("運営者が店の許しを得て代わりに載せる会は、元の告知の URL が無くてもよい", () => {
+		const r = parseEventForm({ ...others, url: "" }, false);
+		expect(r.ok && r.event.url).toBe(null);
+		expect(parseEventForm({ ...others, space: "" }, false).ok).toBe(false);
+	});
 	it("題・日時・区画・元の告知へのリンクのほかは載せない", () => {
 		const r = parseEventForm({
 			...others,

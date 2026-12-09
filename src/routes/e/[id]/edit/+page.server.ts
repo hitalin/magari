@@ -51,6 +51,10 @@ import { resolveSpace } from "#lib/server/spaces.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
+// 運営者（ADMIN_HANDLE の本人）。店の許しを得て代わりに載せた会は、元の告知の URL が無くてもよい
+const isOperator = (locals: App.Locals) =>
+	!!env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE;
+
 async function editable(locals: App.Locals, id: string) {
 	const { session, actor } = requireActor(locals);
 	const actorIds = await listManagedActorIds(
@@ -98,6 +102,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const space = await resolveSpace(locals.db, ev.spaceHandle);
 	return {
 		id: ev.id,
+		operator: isOperator(locals),
 		// ハコの間取り（区画の候補）
 		rooms: "error" in space ? [] : space.rooms,
 		status: ev.status,
@@ -227,7 +232,7 @@ export const actions: Actions = {
 				: parseRepeat(form.get("repeat") as string | null);
 		const repeatUntil = String(form.get("repeatUntil") ?? "");
 		const again = { values, repeat, repeatUntil };
-		const parsed = parseEventForm(values);
+		const parsed = parseEventForm(values, !isOperator(locals));
 		if (!parsed.ok) return fail(400, { error: parsed.error, ...again });
 		// ほかの人の会は、載せたハコのもの。別のハコへは移せない
 		if (

@@ -24,6 +24,7 @@ let {
 	series = null,
 	rooms = [],
 	spaces = null,
+	urlOptional = false,
 }: {
 	values: EventFormValues;
 	error?: string;
@@ -45,6 +46,8 @@ let {
 	// 作るときだけ渡す、管理しているハコの handle。ここを「ハコ」に書くと、ほかの人の会として載せられる。
 	// 直すときは null（ほかの人の会かどうかは、作ったときのまま）
 	spaces?: string[] | null;
+	// ほかの人の会でも、元の告知の URL を空けられる（運営者が店の許しを得て代わりに載せるとき）
+	urlOptional?: boolean;
 } = $props();
 function pickLook(id: string): FlyerLook {
 	const { variant, color } = flyerStyle(id);
@@ -174,8 +177,8 @@ function clearFile() {
 
 {#snippet urlField()}
 	{#if posting}
-		<Field label="元の告知の URL" hint="主催の X のポストやサイトなど。載せられるのは、もう告知が出ている会だけです">
-			<input name="url" bind:value={v.url} required class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />
+		<Field label="元の告知の URL" hint={urlOptional ? '主催の X のポストやサイトなど。無ければ空欄で' : '主催の X のポストやサイトなど。載せられるのは、もう告知が出ている会だけです'}>
+			<input name="url" bind:value={v.url} required={!urlOptional} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />
 		</Field>
 	{:else}
 		<Field label="告知ページの URL" hint="X のポスト、こくちーず、自分のサイトなど"><input name="url" bind:value={v.url} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>

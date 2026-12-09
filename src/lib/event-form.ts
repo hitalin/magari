@@ -112,6 +112,8 @@ export function readEventForm(
 
 export function parseEventForm(
 	v: EventFormValues,
+	// ほかの人の会に、元の告知の URL が要るか。運営者が店の許しを得て代わりに載せるときだけ要らない
+	urlRequired = true,
 ): { ok: true; event: ParsedEvent } | { ok: false; error: string } {
 	if (!v.title) return { ok: false, error: "題を入れてください" };
 	if (v.title.length > 200)
@@ -178,7 +180,7 @@ export function parseEventForm(
 			ok: false,
 			error: "ほかの人の会は、自分が管理しているハコを書いて載せてください",
 		};
-	if (others && !v.url)
+	if (others && urlRequired && !v.url)
 		return {
 			ok: false,
 			error: "ほかの人の会は、元の告知の URL を入れてください",

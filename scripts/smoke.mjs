@@ -498,6 +498,10 @@ check(
 		);
 		assert.equal(saved.status, 303);
 		assert.equal((await json(`/api/events/${id}`)).title, "空き家の会（改）");
+		// 店の許しを得て載せるので、元の告知の URL が無くてもよい
+		const { url, ...noUrl } = proxy;
+		const bare = await post("/new?/save", noUrl, { cookie: ADMIN });
+		assert.equal(bare.status, 303);
 		assert.match(
 			await (await get("/me", { cookie: ADMIN })).text(),
 			/空き家の会/,
