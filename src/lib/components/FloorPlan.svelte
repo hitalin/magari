@@ -6,11 +6,14 @@ import {
 	innerBox,
 	labelBox,
 	labelSize,
+	type Pt,
 	planBox,
 	planOutline,
 	planSeats,
 	type Room,
 	roomCells,
+	SEAT_R,
+	type Solid,
 } from "#lib/floor-plan.ts";
 
 let {
@@ -26,7 +29,9 @@ let {
 } = $props();
 
 const box = $derived(planBox(rooms));
-const outline = $derived(planOutline(rooms));
+// 実寸の図は、外枠と仕切りを図ぜんたいで 1 つ持つ
+const site = $derived(rooms[0].site);
+const outline = $derived(site?.frame ?? planOutline(rooms));
 const seats = $derived(planSeats(rooms));
 // 外枠の線の半分だけ外へ出す（図の左端を、上下の文字の左端に揃える）
 const PAD = 0.04;
@@ -36,11 +41,37 @@ const pick = (name: string) => onpick?.(name === highlight ? null : name);
 const fill = (cells: Cell[]) =>
 	cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join("");
 
+const polygon = (pts: Pt[]) =>
+	`${pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("")}z`;
+
+// 長椅子の席の丸。長い辺に沿って等間隔に置く
+function sofaSeats(s: Solid): Pt[] {
+	const [[x1, y1], , [x2, y2]] = s.pts;
+	const n = s.seats ?? 0;
+	const wide = x2 - x1 >= y2 - y1;
+	return Array.from({ length: n }, (_, i): Pt => {
+		const t = (i + 0.5) / n;
+		return wide
+			? [x1 + (x2 - x1) * t, (y1 + y2) / 2]
+			: [(x1 + x2) / 2, y1 + (y2 - y1) * t];
+	});
+}
+
 // 区画ごとの描くもの: 床と壁、つながった家具（長椅子・カウンター）、名前を置く四角
 const shapes = $derived(
 	rooms.map((r) => {
-		const cells = roomCells(r);
 		const label = labelBox(r);
+		// 実寸の区画は、床を角の点で描き、境目は細い点線にする（壁のある所は、上から仕切りの線が重なる）
+		if (r.poly)
+			return {
+				room: r,
+				floor: polygon(r.poly),
+				wall: "",
+				fixtures: [],
+				label,
+				size: labelSize(r.name, label),
+			};
+		const cells = roomCells(r);
 		return {
 			room: r,
 			floor: fill(cells),
@@ -88,8 +119,18 @@ function tape(r: Box) {
 
 {#snippet shape(sh: (typeof shapes)[number], on: boolean)}
 	{@const r = sh.room}
-	<path d={sh.floor} class="floor" />
+	<path d={sh.floor} class="floor" class:edge={r.poly} />
 	<path d={sh.wall} class="wall" />
+	{#each r.solids ?? [] as s, n (n)}
+		{#if s.kind === 'seat'}
+			<circle cx={s.pts[0][0]} cy={s.pts[0][1]} r={SEAT_R} class="item" />
+		{:else}
+			<path d={polygon(s.pts)} class="solid {s.kind}" />
+			{#each s.kind === 'sofa' ? sofaSeats(s) : [] as [cx, cy], m (m)}
+				<circle {cx} {cy} r={SEAT_R * 0.8} class="item" />
+			{/each}
+		{/if}
+	{/each}
 	{#each sh.fixtures as f (f.kind)}
 		<path d={f.fill} class="fixture {f.kind}" />
 		<path d={f.line} class="fixture-line" />
@@ -159,6 +200,7 @@ function tape(r: Box) {
 			{@render shape(sh, on)}
 		{/if}
 	{/each}
+	{#if site}<path d={site.walls} class="wall" />{/if}
 	<path d={outline} class="frame" />
 </svg>
 
@@ -192,6 +234,35 @@ function tape(r: Box) {
 	}
 	.fixture.counter {
 		fill: rgb(241 239 233 / 0.5);
+	}
+	/* 実寸の区画の境目。壁の無い所（ホールとバーのあいだなど）だけ、この点線が見える */
+	.floor.edge {
+		stroke: #f1efe9;
+		stroke-opacity: 0.35;
+		stroke-width: 0.03;
+		stroke-dasharray: 0.12 0.12;
+	}
+	/* 実寸の家具。塗りは升目の長椅子・カウンター・机と同じ。棚（浮いた台）は点線だけ */
+	.solid {
+		stroke: #f1efe9;
+		stroke-opacity: 0.7;
+		stroke-width: 0.045;
+		stroke-linejoin: round;
+		pointer-events: none;
+	}
+	.solid.counter {
+		fill: rgb(241 239 233 / 0.5);
+	}
+	.solid.sofa {
+		fill: rgb(241 239 233 / 0.2);
+	}
+	.solid.table {
+		fill: rgb(241 239 233 / 0.14);
+	}
+	.solid.shelf {
+		fill: none;
+		stroke-opacity: 0.45;
+		stroke-dasharray: 0.12 0.12;
 	}
 	.fixture-line {
 		fill: none;

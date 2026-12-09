@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	cellsOutline,
+	innerBox,
 	labelBox,
 	PLAN,
 	parsePlan,
@@ -204,5 +205,170 @@ describe("labelBox", () => {
 	it("空いた升が無ければ、区画ぜんたいに置く", () => {
 		const [a] = rooms("A○ A○");
 		expect(labelBox(a)).toEqual({ x: 0, y: 0, w: 2, h: 1 });
+	});
+});
+
+// 実寸の記法（1 行目が「実寸 横 縦」）。座標は cm で書き、図の単位（30cm）に直して持つ
+const KOBE = `実寸 580 366
+区画 入口 0,0 104,106
+区画 トイレ 104,0 294,106
+区画 ホール 0,106 294,106 294,0 580,0 580,291 420,233 171,233 171,270 112,270 112,207 0,207
+区画 清掃用具置場 0,207 112,270
+区画 調理場 0,270 112,366
+区画 バー 112,270 171,270 171,233 420,233 580,291 580,366 112,366
+壁 104,0 104,106 294,106 294,0
+壁 0,207 112,207 112,366
+壁 0,270 112,270 高さ0
+扉 0,20 0,96
+扉 205,106 275,106
+台 171,233 420,233 580,291 580,355 409,293 171,293 高さ106
+椅子 194,203 236,203 277,203 318,203 359,203 400,203 480,225 540,247 高さ70
+台 112,340 480,366 高さ94
+台 112,338 480,366 高さ155-235
+長椅子 302,3 397,38 席2
+机 302,46 397,86 高さ45
+長椅子 412,3 507,38 席2
+机 412,46 507,86 高さ45
+台 520,0 580,60 高さ70`;
+
+describe("parsePlan（実寸）", () => {
+	it("1 行目が「実寸 横 縦」なら cm で読む。区画は 2 点なら四角、3 点からは多角形", () => {
+		const rs = rooms(KOBE);
+		expect(rs.map((r) => r.name)).toEqual([
+			"入口",
+			"トイレ",
+			"ホール",
+			"清掃用具置場",
+			"調理場",
+			"バー",
+		]);
+		// 図の単位は 30cm。四角の区画も、角の点の並びで持つ
+		expect(rs[0]).toMatchObject({ x: 0, y: 0, w: 104 / 30, h: 106 / 30 });
+		expect(rs[0].poly).toHaveLength(4);
+		expect(rs[2].poly).toHaveLength(11);
+		expect(rs[2]).toMatchObject({ x: 0, y: 0, w: 580 / 30, h: 291 / 30 });
+	});
+	it("家具は、真ん中のある区画が持つ。浮いた台（高さ A-B）は棚", () => {
+		const rs = rooms(KOBE);
+		const kinds = (name: string) =>
+			rs.find((r) => r.name === name)?.solids?.map((s) => s.kind);
+		expect(kinds("バー")).toEqual(["counter", "counter", "shelf"]);
+		expect(kinds("ホール")).toEqual([
+			...Array(8).fill("seat"),
+			"sofa",
+			"table",
+			"sofa",
+			"table",
+			"counter",
+		]);
+		expect(kinds("トイレ")).toBeUndefined();
+	});
+	it("席数は、椅子の数と長椅子の「席N」の合計", () => {
+		expect(planSeats(rooms(KOBE))).toBe(12);
+	});
+	it("外枠と壁は図ぜんたいで 1 つ。最初の区画が持ち、扉の所は切れている", () => {
+		const [first, second] = rooms(KOBE);
+		expect(second.site).toBeUndefined();
+		const site = first.site;
+		if (!site) throw new Error("site が無い");
+		expect(site).toMatchObject({ w: 580 / 30, h: 366 / 30 });
+		// 入口の扉（左の壁の 20〜96cm）で外枠が切れる
+		const n = (v: number) => +(v / 30).toFixed(3);
+		expect(site.frame).toContain(`M0 ${n(96)}L0 ${n(366)}`);
+		expect(site.frame).toContain(`L0 ${n(20)}`);
+		// トイレの扉（下の壁の 205〜275cm）で仕切りが切れる
+		expect(site.walls).toContain(`L${n(205)} ${n(106)}`);
+		expect(site.walls).toContain(`M${n(275)} ${n(106)}`);
+		// 高さ 0 の壁は床の線だけなので、壁には引かない（区画の境目の線が出る）
+		expect(site.walls).not.toContain(`${n(0)} ${n(270)}`);
+	});
+	it("区画の名前は、最初の点までの全部（空白を含められる）", () => {
+		expect(rooms("実寸 300 300\n区画 奥の 個室 0,0 300,300")[0].name).toBe(
+			"奥の 個室",
+		);
+	});
+	it("「外形」を書くと、四角でないハコの外枠になる", () => {
+		const [r] = rooms(
+			"実寸 600 600\n外形 0,0 600,0 600,300 300,300 300,600 0,600\n区画 店 0,0 600,300",
+		);
+		expect(r.site?.frame).toBe("M0 0L20 0L20 10L10 10L10 20L0 20L0 0");
+	});
+	it("# の行と空の行は読み飛ばす", () => {
+		expect(rooms("実寸 300 300\n\n# 手前\n区画 店 0,0 300,300")).toHaveLength(
+			1,
+		);
+	});
+	it("読めない行・はみ出した点・壁の上に無い扉は、何行目かを添えて断る", () => {
+		expect(error("実寸 300 300\n区画 店 0,0 300,300\nまど 0,0 10,0")).toMatch(
+			/3 行目.*まど/,
+		);
+		expect(error("実寸 300 300\n区画 店 0,0 301,300")).toMatch(/2 行目/);
+		expect(error("実寸 300 300\n区画 店 0,0")).toMatch(/2 行目/);
+		expect(error("実寸 300 300\n区画 店 0,0 300,300\n扉 50,50 90,50")).toMatch(
+			/3 行目.*壁/,
+		);
+		expect(
+			error("実寸 300 300\n区画 店 0,0 100,100\n机 200,200 250,250"),
+		).toMatch(/3 行目.*区画/);
+	});
+	it("区画が無い・同じ名前が 2 つ・大きさや数の上限を超えたら断る", () => {
+		expect(error("実寸 300 300")).toMatch(/区画/);
+		expect(
+			error("実寸 300 300\n区画 店 0,0 100,100\n区画 店 100,0 200,100"),
+		).toMatch(/「店」/);
+		expect(error("実寸 20 300\n区画 店 0,0 20,300")).toMatch(/実寸/);
+		expect(error(`実寸 ${PLAN.sizeMax + 1} 300\n区画 店 0,0 300,300`)).toMatch(
+			/実寸/,
+		);
+		const many = Array.from(
+			{ length: PLAN.max + 1 },
+			(_, i) => `区画 ${i} ${i * 10},0 ${i * 10 + 10},10`,
+		).join("\n");
+		expect(error(`実寸 300 300\n${many}`)).toMatch(/区画は/);
+		const pts = Array.from({ length: PLAN.pointsMax + 1 }, (_, i) => `${i},0`);
+		expect(error(`実寸 300 300\n区画 店 ${pts.join(" ")}`)).toMatch(/2 行目/);
+	});
+});
+
+describe("planBox（実寸）", () => {
+	it("実寸の図は、外枠の大きさをそのまま返す", () => {
+		expect(planBox(rooms("実寸 600 300\n区画 店 0,0 300,300"))).toEqual({
+			x: 0,
+			y: 0,
+			w: 20,
+			h: 10,
+		});
+	});
+});
+
+describe("labelBox / innerBox（実寸）", () => {
+	const inside = (b: { x: number; y: number; w: number; h: number }) =>
+		[
+			[b.x, b.y],
+			[b.x + b.w, b.y],
+			[b.x, b.y + b.h],
+			[b.x + b.w, b.y + b.h],
+		] as [number, number][];
+	it("名前は区画の中で、家具に掛からない所に置く（斜めの台の裏でも）", () => {
+		const bar = rooms(KOBE).find((r) => r.name === "バー");
+		if (!bar) throw new Error("バーが無い");
+		const b = labelBox(bar);
+		// カウンター（〜293cm）と奥の作業台（338cm〜）のあいだの通路に収まる
+		for (const [x, y] of inside(b)) {
+			expect(y * 30).toBeGreaterThanOrEqual(293);
+			expect(y * 30).toBeLessThanOrEqual(338);
+			expect(x * 30).toBeGreaterThanOrEqual(112);
+		}
+	});
+	it("テープを貼る四角は、斜めに欠けた区画でも中に収まる", () => {
+		const hall = rooms(KOBE).find((r) => r.name === "ホール");
+		if (!hall) throw new Error("ホールが無い");
+		const b = innerBox(hall);
+		expect(b.w * b.h).toBeGreaterThan(40);
+		for (const [x, y] of inside(b)) {
+			// トイレ・入口（左上）と、斜めのカウンターの線より下には出ない
+			expect(x * 30 < 294 && y * 30 < 106).toBe(false);
+			expect(y * 30).toBeLessThanOrEqual(291);
+		}
 	});
 });
