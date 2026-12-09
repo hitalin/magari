@@ -78,6 +78,7 @@ function selectEvents(db: Db) {
 			spaceName: actors.name,
 			spaceKind: actors.kind,
 			spaceAvatarUrl: actors.avatarUrl,
+			spaceHeaderKey: actors.headerKey,
 			spaceManaged: sql<number>`exists (select 1 from ${actorMembers} where ${actorMembers.actorId} = ${actors.id})`,
 		})
 		.from(events)
@@ -106,6 +107,15 @@ const notHidden = (db: Db) =>
 const listed = (actorId?: string) =>
 	inArray(events.visibility, visibilitiesWhere(actorId ? "pages" : "lists"));
 
+// 一覧の顔。ハコにアイコンが無ければ、ハコのページと同じく店の写真を丸く切り抜いて出す（小さい縮小版）
+const faceUrl = (
+	kind: ActorRef["kind"],
+	avatarUrl: string | null,
+	headerKey: string | null,
+): string | null =>
+	avatarUrl ??
+	(kind === "space" && headerKey ? `${mediaUrl(headerKey)}?w=480` : null);
+
 async function hostsByEvent(
 	db: Db,
 	eventIds: string[],
@@ -121,12 +131,19 @@ async function hostsByEvent(
 				name: actors.name,
 				kind: actors.kind,
 				avatarUrl: actors.avatarUrl,
+				headerKey: actors.headerKey,
 			})
 			.from(eventHosts)
 			.innerJoin(actors, eq(eventHosts.actorId, actors.id))
 			.where(inArray(eventHosts.eventId, eventIds.slice(i, i + CHUNK)));
-		for (const { eventId, ...host } of rows) {
-			map.set(eventId, [...(map.get(eventId) ?? []), host]);
+		for (const { eventId, headerKey, ...host } of rows) {
+			map.set(eventId, [
+				...(map.get(eventId) ?? []),
+				{
+					...host,
+					avatarUrl: faceUrl(host.kind, host.avatarUrl, headerKey),
+				},
+			]);
 		}
 	}
 	return map;
@@ -221,7 +238,7 @@ function toDetail(
 						handle: row.spaceHandle,
 						name: row.spaceName,
 						kind: row.spaceKind,
-						avatarUrl: row.spaceAvatarUrl,
+						avatarUrl: faceUrl("space", row.spaceAvatarUrl, row.spaceHeaderKey),
 					}
 				: null,
 		hosts,
