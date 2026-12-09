@@ -24,6 +24,7 @@ import {
 } from "#lib/server/me.ts";
 import { imageSize } from "#lib/server/media.ts";
 import { notifySpace } from "#lib/server/notify.ts";
+import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import { startSeries } from "#lib/server/series.ts";
 import { listManagedActors, resolveSpace } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
@@ -151,17 +152,13 @@ export const actions: Actions = {
 				parsed.event.status === "draft" ? "/me" : `/e/${id}?opened`,
 			);
 		if (id) {
-			if (file)
-				await setEventFlyer(
-					locals.db,
-					id,
-					await putFlyer(
-						env.MEDIA,
-						id,
-						file,
-						await imageSize(env.IMAGES, file),
-					),
-				);
+			// フライヤーを上げていなければ、告知のポストに付いた画像を使う（本人の会だけ）
+			const coverKey = file
+				? await putFlyer(env.MEDIA, id, file, await imageSize(env.IMAGES, file))
+				: others
+					? null
+					: await putPostFlyer(env.MEDIA, env.IMAGES, id, ev.url);
+			if (coverKey) await setEventFlyer(locals.db, id, coverKey);
 			// 繰り返すなら、先の回もここで作る（フライヤーを付けたあと。先の回は同じ画像を指す）
 			if (repeat)
 				await startSeries(

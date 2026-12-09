@@ -7,7 +7,7 @@ const IMAGE_TYPES: Record<string, string> = {
 	"image/webp": "webp",
 };
 // A4 のスキャンなども上げられるよう、ハコの写真（5MB）より大きめ
-const MAX_FLYER = 10 * 1024 * 1024;
+export const MAX_FLYER = 10 * 1024 * 1024;
 
 // 上げられたフライヤーを受け取れなければ、その理由
 export function checkFlyer(file: File): string | null {

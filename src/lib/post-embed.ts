@@ -3,7 +3,12 @@
 
 export type PostEmbed = { kind: "x" | "misskey"; src: string };
 
-export function postEmbed(url: string | null): PostEmbed | null {
+// URL が指すポスト。X のポスト（番号）か、Misskey のノート（サーバーと ID）
+export type Post =
+	| { kind: "x"; id: string }
+	| { kind: "misskey"; host: string; id: string };
+
+export function parsePost(url: string | null): Post | null {
 	if (!url) return null;
 	let u: URL;
 	try {
@@ -17,17 +22,24 @@ export function postEmbed(url: string | null): PostEmbed | null {
 		const id = u.pathname.match(
 			/^\/[A-Za-z0-9_]{1,15}\/status\/(\d+)\/?$/,
 		)?.[1];
-		return id
-			? {
-					kind: "x",
-					src: `https://platform.twitter.com/embed/Tweet.html?id=${id}&dnt=true&lang=ja`,
-				}
-			: null;
+		return id ? { kind: "x", id } : null;
 	}
 	// Misskey は任意のサーバー。ノートの URL の形（/notes/{id}）で見分ける。
 	// 埋め込みに対応していないサーバーや、Misskey でないサイトなら、PostEmbed.svelte が出さない
-	const note = u.pathname.match(/^\/notes\/([a-z0-9]{8,32})$/)?.[1];
-	return note
-		? { kind: "misskey", src: `https://${u.host}/embed/notes/${note}` }
-		: null;
+	const id = u.pathname.match(/^\/notes\/([a-z0-9]{8,32})$/)?.[1];
+	return id ? { kind: "misskey", host: u.host, id } : null;
+}
+
+export function postEmbed(url: string | null): PostEmbed | null {
+	const post = parsePost(url);
+	if (!post) return null;
+	return post.kind === "x"
+		? {
+				kind: "x",
+				src: `https://platform.twitter.com/embed/Tweet.html?id=${post.id}&dnt=true&lang=ja`,
+			}
+		: {
+				kind: "misskey",
+				src: `https://${post.host}/embed/notes/${post.id}`,
+			};
 }

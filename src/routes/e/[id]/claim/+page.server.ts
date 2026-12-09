@@ -1,9 +1,11 @@
+import { env } from "cloudflare:workers";
 import { fail, redirect } from "@sveltejs/kit";
 import { and, eq, isNull } from "drizzle-orm";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { checkX } from "#lib/server/claim.ts";
 import { eventHosts, events } from "#lib/server/db/schema.ts";
-import { claimEvent, requireActor } from "#lib/server/me.ts";
+import { claimEvent, requireActor, setEventFlyer } from "#lib/server/me.ts";
+import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 引き取れるのは、店の予定表から写した、主催のいない会で、告知が X のアカウントのもの。
@@ -20,7 +22,7 @@ async function claimable(locals: App.Locals, id: string) {
 		.where(eq(eventHosts.eventId, id));
 	const x = event && eventClaimX({ ...event, hosts });
 	if (!x) redirect(303, `/e/${id}`);
-	return { x, title: event.title };
+	return { x, title: event.title, url: event.url };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => ({
@@ -33,10 +35,13 @@ export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { id } = params;
 		const { actor: me } = requireActor(locals, `/e/${id}/claim`);
-		const { x } = await claimable(locals, id);
+		const { x, url } = await claimable(locals, id);
 		const no = await checkX(locals, request, x);
 		if (no) return fail(no.status, { error: no.error });
 		await claimEvent(locals.db, id, me.id);
+		// 告知が本人のポストなら、付いている画像をフライヤーにする
+		const key = await putPostFlyer(env.MEDIA, env.IMAGES, id, url);
+		if (key) await setEventFlyer(locals.db, id, key);
 		redirect(303, `/e/${id}/edit`);
 	},
 };

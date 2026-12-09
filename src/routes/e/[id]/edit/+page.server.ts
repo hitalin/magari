@@ -37,6 +37,7 @@ import {
 } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import { notifySpace } from "#lib/server/notify.ts";
+import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import {
 	deleteFollowing,
 	flyerInUse,
@@ -316,6 +317,23 @@ export const actions: Actions = {
 					repeatRule(repeat, ev.startsAt),
 					until.until,
 				);
+		}
+		// 告知の URL を替えたとき、フライヤーを上げていなければ、そのポストに付いた画像を使う（本人の会だけ）。
+		// 替えたときだけにするのは、自動のビラに戻した人の会へ、保存のたびに付け直さないため
+		if (!current.postedBySpace && !current.coverKey && ev.url !== current.url) {
+			const key = await putPostFlyer(env.MEDIA, env.IMAGES, params.id, ev.url);
+			if (key) {
+				const targets = await flyerTargets(
+					locals.db,
+					current,
+					form.get("following") !== null,
+				);
+				await setFlyerFor(
+					locals.db,
+					targets.filter((t) => !t.coverKey).map((t) => t.id),
+					key,
+				);
+			}
 		}
 		warmCard(locals.db, params.id, url.origin);
 		// 下書きを公開にした、別のハコへ移した、のどちらかなら、そのハコの管理者に知らせる
