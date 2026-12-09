@@ -487,7 +487,7 @@ check(
 		assert.deepEqual(event.hosts, []);
 		assert.equal((await json(`/api/events/${lentId}`)).byOperator, false);
 		const html = await (await get(`/e/${id}`)).text();
-		assert.match(html, /空き家の許しを得て、その告知をもとにまがりが載せた/);
+		assert.match(html, /空き家の許しを得て、まがりが載せた情報です/);
 		const edit = `/e/${id}/edit`;
 		assert.equal((await get(edit, { cookie: SESSION })).status, 404);
 		assert.equal((await get(edit, { cookie: ADMIN })).status, 200);

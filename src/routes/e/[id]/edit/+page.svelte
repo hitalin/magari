@@ -129,11 +129,11 @@ const others = $derived(data.postedBySpace);
 	</section>
 	{/if}
 
-	{#if form && 'othersMade' in form}<p class="mt-12 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">ほかの人の会にしました。主催を外しています。</p>{/if}
+	{#if form && 'othersMade' in form}<p class="mt-12 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">ほかの人の会にしました。</p>{/if}
 	{#if data.canMakeOthers}
 	<section class="mt-12 border-t border-line pt-6">
 		<h2 class="section-title text-[1.25rem]">ほかの人の会にする</h2>
-		<p class="mt-4 mb-4 text-sm text-muted">主催は自分ではないのに、自分が主催として載ってしまったときに。主催をすべて外して、ハコが載せた会にします。場所・説明・料金・フライヤーの画像・壁は消え、題・日時・区画と元の告知へのリンクだけが残ります{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
+		<p class="mt-4 mb-4 text-sm text-muted">主催を外します。残るのは題・日時・区画・告知のリンクだけです{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
 		{#if form && 'othersError' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.othersError}</p>{/if}
 		<form method="POST" action="?/makeOthers" onsubmit={(e) => { if (!confirm('主催を外して、ほかの人の会にしますか？元に戻せません。')) e.preventDefault(); }}>
 			<button type="submit" class="btn">ほかの人の会にする</button>
