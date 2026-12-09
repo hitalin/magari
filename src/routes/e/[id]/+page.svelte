@@ -63,8 +63,14 @@ const opened = $derived(
 );
 // 共有する前にカード画像を作らせておく（撮るのに数秒かかり、X のクローラは待ってくれない）。
 // 同じタブで X へ移るので、keepalive で取りに行かせたままにする
-function warmCard() {
-	if (data.ogImage) fetch(data.ogImage, { keepalive: true });
+// X には横長の版、ほかには中央の版（+page.ts）。Browser Run は 10 秒に 1 回までなので、行き先のぶんだけ作らせる
+function warmCard(e?: Event) {
+	const src =
+		e?.currentTarget instanceof HTMLAnchorElement &&
+		e.currentTarget.href.startsWith("https://x.com/")
+			? data.xImage
+			: data.ogImage;
+	if (src) fetch(src, { keepalive: true });
 }
 let copied = $state(false);
 async function copyLink() {
@@ -146,6 +152,7 @@ async function printFlyer() {
 	<meta name="description" content={cardDescription} />
 	<meta property="og:description" content={cardDescription} />
 	<meta name="twitter:card" content="summary_large_image" />
+	{#if data.xImage}<meta name="twitter:image" content="{page.url.origin}{data.xImage}" />{/if}
 	<!-- 写した会と、ハコが載せたほかの人の会は元の告知が正。検索には元を出してもらう。URL を知っている人だけの会も載せない -->
 	{#if event.source || event.postedBySpace || !r.index}<meta name="robots" content="noindex" />{/if}
 </svelte:head>

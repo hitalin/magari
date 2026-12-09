@@ -1,4 +1,5 @@
-// X で共有したときのカード画像（og:image）。会ごとに 1200×630 の画像を /e/{id}/og.png が作る。
+// 共有したときのカード画像。会ごとに 1200×630 の画像を /e/{id}/og.png が作る。
+// X には wide（twitter:image）、ほかには center（og:image）を渡す
 import { formatWhen } from "./date";
 import { hash } from "./flyer";
 import { eventPlace } from "./share";
@@ -40,7 +41,14 @@ export function cardVersion(e: CardEvent): string {
 	).toString(36);
 }
 
+// カードの形。wide は左にフライヤー・右に題と日時（X は横長のまま出す）。
+// center はフライヤーだけを中央に置く（Misskey などは画像の中央だけを切り出すので、wide だとフライヤーの左半分が落ちる）
+export type CardShape = "wide" | "center";
+
+export const parseCardShape = (v: string | null): CardShape =>
+	v === "center" ? "center" : "wide";
+
 // 版を URL に入れる（X は画像を URL ごとに覚えるので、編集したら取り直させる）
-export function cardImagePath(e: CardEvent): string {
-	return `/e/${e.id}/og.png?v=${cardVersion(e)}`;
+export function cardImagePath(e: CardEvent, shape: CardShape = "wide"): string {
+	return `/e/${e.id}/og.png?v=${cardVersion(e)}${shape === "center" ? "&shape=center" : ""}`;
 }

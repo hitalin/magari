@@ -54,4 +54,9 @@ describe("cardImagePath", () => {
 	it("版を付けたパス（編集すると X が取り直す）", () => {
 		expect(cardImagePath(base)).toBe(`/e/abc123/og.png?v=${cardVersion(base)}`);
 	});
+	it("フライヤーを中央に置いた版は、別の URL（Misskey などは画像の中央だけを切り出す）", () => {
+		expect(cardImagePath(base, "center")).toBe(
+			`/e/abc123/og.png?v=${cardVersion(base)}&shape=center`,
+		);
+	});
 });

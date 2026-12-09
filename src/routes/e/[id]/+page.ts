@@ -16,10 +16,16 @@ export const load: PageLoad = async ({ fetch, params, setHeaders }) => {
 		event,
 		// この会の落書きの壁（Graffiti が読む。無ければ共有の地面）
 		wall: event.wall,
+		// og:image（Misskey など）には、フライヤーを中央に置いた版。画像の中央だけを切り出されても、フライヤーが欠けない
 		ogImage: !reach(event.visibility).share
 			? undefined
 			: event.status === "draft"
 				? event.flyerUrl
-				: cardImagePath(event),
+				: cardImagePath(event, "center"),
+		// twitter:image（X）には、左にフライヤー・右に題と日時の横長の版
+		xImage:
+			reach(event.visibility).share && event.status !== "draft"
+				? cardImagePath(event)
+				: undefined,
 	};
 };

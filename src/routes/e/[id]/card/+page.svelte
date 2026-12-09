@@ -5,8 +5,10 @@ import { flyerStyle } from "#lib/flyer.ts";
 import { eventPlace } from "#lib/share.ts";
 import type { PageProps } from "./$types";
 
-// X で共有したときのカード画像の元（1200×630）。/e/{id}/og.png がこのページを撮る。
+// 共有したときのカード画像の元（1200×630）。/e/{id}/og.png がこのページを撮る。
 // 左にフライヤーを切らずに置き、右に題・日時・場所。
+// ?center では、フライヤーだけを中央に置く。Misskey などは画像の中央の正方形ほどしか出さないので、
+// そこにフライヤーが丸ごと入るようにする（題と日時は、リンクカードの字として別に出る）
 let { data }: PageProps = $props();
 const event = $derived(data.event);
 const place = $derived(eventPlace(event));
@@ -19,7 +21,7 @@ const host = $derived(event.hosts[0]?.name ?? null);
 </svelte:head>
 
 <!-- ヘッダーやフッターごと覆う（撮る窓は 1200×630） -->
-<div class="card">
+<div class="card" class:center={data.center}>
 	<div class="card-flyer">
 		<div class="flyer-pin" style="--tilt: {flyerStyle(event.id).tilt / 2}deg">
 			{#if event.flyerUrl}
@@ -29,6 +31,9 @@ const host = $derived(event.hosts[0]?.name ?? null);
 			{/if}
 		</div>
 	</div>
+	{#if data.center}
+		<p class="site">◱ magari.cc</p>
+	{:else}
 	<div class="card-text">
 		<p class="when">{formatWhen(event)}</p>
 		<p class="title" class:long={event.title.length > 24}>{#if event.status === 'cancelled'}<span class="cancelled">中止</span>{/if}{event.title}</p>
@@ -36,6 +41,7 @@ const host = $derived(event.hosts[0]?.name ?? null);
 		{#if host && host !== place}<p class="host">{host}</p>{/if}
 		<p class="site">◱ magari.cc</p>
 	</div>
+	{/if}
 </div>
 
 <style>
@@ -63,6 +69,20 @@ const host = $derived(event.hosts[0]?.name ?? null);
 	}
 	.auto {
 		width: 380px;
+	}
+	/* フライヤーだけを中央に。切り出される中央の正方形（630）に収まる大きさまで */
+	.card.center {
+		grid-template-columns: 1fr;
+	}
+	.center .card-flyer {
+		padding-left: 0;
+	}
+	.center .card-flyer img {
+		max-width: 520px;
+		max-height: 560px;
+	}
+	.center .site {
+		margin: 0;
 	}
 	.card-text {
 		display: flex;
