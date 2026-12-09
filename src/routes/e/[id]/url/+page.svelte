@@ -13,11 +13,11 @@ let { data, form }: PageProps = $props();
 	<p class="label"><a href="/e/{data.id}" class="hover:text-accent-ink">‹ {data.title}</a></p>
 	<h1 class="mt-2 text-2xl">告知の URL を差し替える</h1>
 	<p class="mt-3 text-sm text-muted">
-		この会の「主催の告知」のリンク先です。予定表からは説明の最初のリンクを拾っているので、主催の告知でないことがあります。X のポストか Misskey のノートにすると、会のページにそのポストが埋め込まれます。
+		この会の「主催の告知」のリンク先です。予定表からは説明の最初のリンクを拾っているので、主催の告知でないことがあります。X のポストか Misskey のノートにすると、会のページにそのポストが埋め込まれ、画像が付いていればフライヤーになります。
 	</p>
 	<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
 		<li>入れるのは、<strong>主催本人が、この会について出している告知</strong>だけにしてください。</li>
-		<li>主催から外してほしいと言われたら、すぐ戻してください。</li>
+		<li>主催から外してほしいと言われたら、すぐ戻してください（空にして保存すると、フライヤーも外れます）。</li>
 	</ul>
 	{#if data.imported}<p class="mt-3 break-all text-xs text-dim">予定表から拾った URL: {data.imported}</p>{/if}
 

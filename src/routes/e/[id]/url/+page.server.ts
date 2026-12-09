@@ -1,8 +1,11 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
+import { warmCard } from "#lib/server/card.ts";
 import { events } from "#lib/server/db/schema.ts";
 import { listManagedActorIds, requireActor } from "#lib/server/me.ts";
+import { deleteMedia } from "#lib/server/media.ts";
+import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 写した会の告知の URL を差し替えられるのは、その会のハコの管理者と運営者だけ。
@@ -16,12 +19,14 @@ async function replaceable(locals: App.Locals, id: string) {
 			spaceActorId: events.spaceActorId,
 			url: events.url,
 			urlOverride: events.urlOverride,
+			coverKey: events.coverKey,
 		})
 		.from(events)
 		.where(eq(events.id, id))
 		.limit(1);
 	// 本人の会とハコが載せた会の告知の URL は、編集画面で書く
-	if (!ev?.source) error(404, "その間は見つからないか、差し替えられません");
+	const source = ev?.source;
+	if (!ev || !source) error(404, "その間は見つからないか、差し替えられません");
 	const operator = !!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE;
 	if (!operator) {
 		const managed = await listManagedActorIds(
@@ -32,7 +37,7 @@ async function replaceable(locals: App.Locals, id: string) {
 		if (!ev.spaceActorId || !managed.includes(ev.spaceActorId))
 			error(404, "その間は見つからないか、差し替えられません");
 	}
-	return ev;
+	return { ...ev, source };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -48,18 +53,28 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 export const actions: Actions = {
 	// 空で保存すると、予定表から拾った URL に戻る
-	default: async ({ request, locals, params }) => {
-		await replaceable(locals, params.id);
+	default: async ({ request, locals, params, url: here }) => {
+		const ev = await replaceable(locals, params.id);
 		const url = String((await request.formData()).get("url") ?? "").trim();
 		if (url && !/^https?:\/\/\S+$/.test(url))
 			return fail(400, {
 				url,
 				error: "告知の URL は http(s):// から始めてください",
 			});
+		// 差し替えた告知がポストなら、付いている画像をフライヤーにする。写した会のフライヤーは、いつも差し替えた告知のもの:
+		// 替えれば替わり、戻せば外れる（主催に外してほしいと言われたら、告知の URL を戻せば画像も消える）。
+		// 運営者が手で載せた会（/manual）のフライヤーは sources.ts のものなので、触らない
+		const manual = ev.source.endsWith("/manual");
+		const coverKey = manual
+			? ev.coverKey
+			: await putPostFlyer(env.MEDIA, env.IMAGES, params.id, url || null);
 		await locals.db
 			.update(events)
-			.set({ urlOverride: url || null })
+			.set({ urlOverride: url || null, coverKey })
 			.where(eq(events.id, params.id));
+		if (ev.coverKey && ev.coverKey !== coverKey)
+			await deleteMedia(env.MEDIA, ev.coverKey);
+		warmCard(locals.db, params.id, here.origin);
 		redirect(303, `/e/${params.id}`);
 	},
 };
