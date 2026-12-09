@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { deleteMedia, imageSize } from "./media";
 
 describe("deleteMedia", () => {
-	it("元の画像と一緒に、縮小版も消す", async () => {
+	it("元の画像と一緒に、縮小版と JPEG に直した版も消す", async () => {
 		const del = vi.fn(async () => {});
 		await deleteMedia({ delete: del } as unknown as R2Bucket, "flyers/a/x.jpg");
 		expect(del).toHaveBeenCalledWith([
@@ -10,6 +10,7 @@ describe("deleteMedia", () => {
 			"variants/flyers/a/x.jpg@480.avif",
 			"variants/flyers/a/x.jpg@960.avif",
 			"variants/flyers/a/x.jpg@1600.avif",
+			"variants/flyers/a/x.jpg.jpg",
 		]);
 	});
 });

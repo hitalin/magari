@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+	jpegKey,
 	parseVariantWidth,
+	saveSrc,
 	sizedName,
 	sizeOf,
 	srcsetOf,
@@ -30,6 +32,7 @@ describe("variantKey", () => {
 			"variants/flyers/abc/x.jpg@480.avif",
 			"variants/flyers/abc/x.jpg@960.avif",
 			"variants/flyers/abc/x.jpg@1600.avif",
+			"variants/flyers/abc/x.jpg.jpg",
 		]);
 	});
 });
@@ -67,5 +70,27 @@ describe("画像の大きさ", () => {
 		expect(sizeOf("/i/flyers/abc/k3m9.jpg")).toBeNull();
 		expect(sizeOf("/i/headers/abc/src-1a2b3c")).toBeNull();
 		expect(sizeOf(null)).toBeNull();
+	});
+});
+
+describe("保存用の画像", () => {
+	it("JPEG と PNG は、上げた元の画像をそのまま保存させる", () => {
+		expect(saveSrc("/i/flyers/abc/x-960x1354.jpg")).toBe(
+			"/i/flyers/abc/x-960x1354.jpg",
+		);
+		expect(saveSrc("/i/flyers/abc/x.png")).toBe("/i/flyers/abc/x.png");
+	});
+	it("WebP は、JPEG に直した版を保存させる", () => {
+		expect(saveSrc("/i/flyers/abc/x-1280x720.webp")).toBe(
+			"/i/flyers/abc/x-1280x720.webp?as=jpeg",
+		);
+		expect(jpegKey("flyers/abc/x-1280x720.webp")).toBe(
+			"variants/flyers/abc/x-1280x720.webp.jpg",
+		);
+	});
+	it("R2 の画像でなければ、そのまま", () => {
+		expect(saveSrc("https://pbs.twimg.com/a.webp")).toBe(
+			"https://pbs.twimg.com/a.webp",
+		);
 	});
 });

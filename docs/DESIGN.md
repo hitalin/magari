@@ -96,7 +96,7 @@ UI/UX の型は「意識が低すぎる、しょぼい Luma」。Luma から借�
 | DB | D1（primary = apac、読み取りレプリカ + Sessions API）+ Drizzle |
 | 認証 | better-auth。X（OAuth 2.0）と Misskey（MiAuth を自作プラグイン `src/lib/server/miauth.ts` で）。パスキーは 2 回目以降用 |
 | メール | 使わない |
-| 画像 | R2 + Images 変換。OGP 画像は Browser Run でカード用のページを撮って R2 に保存（Worker で satori は 10ms を超える） |
+| 画像 | R2 + Images 変換。画面には縮めた AVIF を出すが、右クリック（長押し）で保存するときは、上げた元の JPEG / PNG に差し替える（元が WebP なら JPEG に直した版 `/i/{key}?as=jpeg`。`Picture.svelte`、`saveSrc`）。AVIF は開けないアプリや貼れない場所がまだ多い。OGP 画像は Browser Run でカード用のページを撮って R2 に保存（Worker で satori は 10ms を超える） |
 | 通知 | Web Push（VAPID、Workers 上で署名） |
 | 定期処理 | Cron Triggers（Series の展開、前日通知） |
 | 検索 | D1 FTS5（要検証） |

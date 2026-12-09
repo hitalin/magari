@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { error } from "@sveltejs/kit";
-import { parseVariantWidth, variantKey } from "#lib/media.ts";
+import { jpegKey, parseVariantWidth, variantKey } from "#lib/media.ts";
 import type { RequestHandler } from "./$types";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
@@ -22,8 +22,39 @@ export const GET: RequestHandler = async ({ params, url }) => {
 		const made = await env.MEDIA.get(variantKey(params.key, width));
 		if (made) return served(made, IMMUTABLE);
 	}
+	// 保存用に JPEG へ直した版（src/lib/media.ts の saveSrc）。縮小版と同じく、1 度だけ作って R2 に置く
+	const asJpeg = !width && url.searchParams.get("as") === "jpeg";
+	if (asJpeg) {
+		const made = await env.MEDIA.get(jpegKey(params.key));
+		if (made) return served(made, IMMUTABLE);
+	}
 	const obj = await env.MEDIA.get(params.key);
 	if (!obj) error(404, "見つかりません");
+	if (asJpeg) {
+		const [toTransform, original] = obj.body.tee();
+		try {
+			const output = await env.IMAGES.input(toTransform).output({
+				format: "image/jpeg",
+				quality: 90,
+			});
+			const type = output.contentType();
+			const bytes = await new Response(output.image()).arrayBuffer();
+			await original.cancel();
+			await env.MEDIA.put(jpegKey(params.key), bytes, {
+				httpMetadata: { contentType: type },
+			});
+			return new Response(bytes, {
+				headers: { "content-type": type, "cache-control": IMMUTABLE },
+			});
+		} catch (e) {
+			// 直せなかったら元の画像を返し、しばらくしてからまた試す
+			console.error("image jpeg failed", params.key, e);
+			const headers = new Headers();
+			obj.writeHttpMetadata(headers);
+			headers.set("cache-control", "public, max-age=3600");
+			return new Response(original, { headers });
+		}
+	}
 	if (!width) return served(obj, IMMUTABLE);
 
 	// 元と縮小版に同じ本文を流すので、分けておく

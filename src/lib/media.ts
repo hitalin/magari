@@ -16,9 +16,22 @@ export function variantKey(key: string, width: VariantWidth): string {
 	return `variants/${key}@${width}.avif`;
 }
 
+// JPEG に直した版の R2 のキー（WebP の画像を保存する人向け。初めて求められたときに作る）
+export function jpegKey(key: string): string {
+	return `variants/${key}.jpg`;
+}
+
 // 元の画像を消すときに、一緒に消すキー
 export function variantKeys(key: string): string[] {
-	return VARIANT_WIDTHS.map((w) => variantKey(key, w));
+	return [...VARIANT_WIDTHS.map((w) => variantKey(key, w)), jpegKey(key)];
+}
+
+// 「名前を付けて画像を保存」で渡す画像。画面に出している AVIF は、開けないアプリや貼れない場所がまだ多い。
+// 上げた元が JPEG か PNG ならそれを、WebP なら JPEG に直した版（/i/{key}?as=jpeg）を保存させる
+export function saveSrc(src: string): string {
+	return src.startsWith("/i/") && src.endsWith(".webp")
+		? `${src}?as=jpeg`
+		: src;
 }
 
 // <source type="image/avif"> の srcset。R2 の画像でなければ null（そのまま <img> で出す）
