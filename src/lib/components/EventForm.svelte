@@ -186,7 +186,7 @@ function clearFile() {
 			<input name="url" bind:value={v.url} required={!urlOptional} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />
 		</Field>
 	{:else}
-		<Field label="告知ページの URL" hint="X のポスト、こくちーず、自分のサイトなど"><input name="url" bind:value={v.url} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>
+		<Field label="告知ページの URL" hint="こくちーず、自分のサイトなど。X のポストか Misskey のノートなら、会のページに埋め込みます"><input name="url" bind:value={v.url} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>
 	{/if}
 {/snippet}
 

@@ -39,6 +39,8 @@ export default defineConfig({
 					"img-src": ["self", "data:", "blob:", "https:"],
 					// 計測の送り先
 					"connect-src": ["self", "https://cloudflareinsights.com"],
+					// 会のページに埋め込む告知（X のポストと、任意の Misskey サーバーのノート）
+					"frame-src": ["https:"],
 					"object-src": ["none"],
 					"base-uri": ["self"],
 					"frame-ancestors": ["none"],

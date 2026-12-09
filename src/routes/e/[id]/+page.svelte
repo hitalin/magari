@@ -3,9 +3,11 @@ import { tick } from "svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
+import PostEmbed from "#lib/components/PostEmbed.svelte";
 import { formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
+import { postEmbed } from "#lib/post-embed.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
 	eventPlace,
@@ -44,6 +46,11 @@ const canEdit = $derived(
 			: event.postedBySpace
 				? !!event.space && viewer.managed.includes(event.space.handle)
 				: event.hosts.some((h) => viewer.managed.includes(h.handle))),
+);
+// 主催が自分で載せた会の告知が、X のポストか Misskey のノートなら埋め込む。
+// 写した会とハコが載せた会では出さない（本人でない人が、本人のポストを載せることになる）
+const embed = $derived(
+	event.source || event.postedBySpace ? null : postEmbed(event.url),
 );
 // 写した会の告知が X のアカウントなら、その本人が引き取れる
 const claimX = $derived(eventClaimX(event));
@@ -198,6 +205,7 @@ async function printFlyer() {
 			{#if event.description}
 				<div class="mt-8 whitespace-pre-line text-[1.05rem] leading-[2]">{event.description}</div>
 			{/if}
+			{#if embed}<PostEmbed {embed} />{/if}
 			<!-- まがりは載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">
 				{#if event.source?.endsWith('/manual')}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の告知をもとに、まがりが載せた情報です（ご本人が載せたものではありません）。{:else if event.source}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}が公開している予定表から、まがりが写した情報です（ご本人が載せたものではありません）。{:else if event.byOperator}{event.space?.name ?? 'ハコ'}の許しを得て、まがりが載せた情報です。{:else if event.postedBySpace}{event.space?.name ?? 'ハコ'}が載せた情報です。{:else}載せた人が書いた内容です。{/if}日時や場所は変わることがあるので、行く前に{#if event.url}<a href={event.url} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">主催の告知</a>{:else}主催の告知{/if}で確かめてください。
