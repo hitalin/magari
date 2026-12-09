@@ -8,7 +8,6 @@ import type { EventFormValues } from "#lib/event-form.ts";
 import type { Room } from "#lib/floor-plan.ts";
 import { type FlyerLook, flyerStyle } from "#lib/flyer.ts";
 import { REPEATS, type Repeat, repeatRule, ruleLabel } from "#lib/repeat.ts";
-import type { Visibility } from "#lib/visibility.ts";
 import { page } from "$app/state";
 
 let {
@@ -87,12 +86,6 @@ function pickOthers(on: boolean) {
 	others = on;
 	visibility = on ? "home" : "public";
 }
-const VISIBILITY_HINT: Record<Visibility, string> = {
-	public: "一覧・カレンダー・壁に出て、だれでも共有できる",
-	home: "一覧・カレンダー・壁には出さず、主催とハコのページ（と iCal）にだけ載せる",
-	unlisted:
-		"どこにも載せず、URL を渡した人だけが見られる。共有ボタンとリンクカードも出さない",
-};
 // 要るのは「ひとこと・日時・場所」と、どこまで広げるか（誰に見せるか）。
 // 残りの補足は畳んでおき、何か書いてあるとき（編集・複製）だけ開く
 const more = $derived(
@@ -190,7 +183,7 @@ function clearFile() {
 <!-- 載る所と共有の可否を決めるので畳まず、SNS の投稿と同じく「開ける」の手前に出す -->
 {#snippet visibilityField()}
 	<div class="grid gap-4 sm:grid-cols-2">
-		<Field label="誰に見せるか" hint={VISIBILITY_HINT[visibility]}>
+		<Field label="誰に見せるか">
 			<select name="visibility" bind:value={visibility} class="input">
 				<option value="public">公開（一覧に出る）</option>
 				<option value="home">ページだけ</option>
@@ -203,21 +196,21 @@ function clearFile() {
 {#snippet fields()}
 	{#if error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{error}</p>{/if}
 
-	<Field label="ひとこと" hint="これだけ書けば開けられます">
+	<Field label="ひとこと">
 		<input name="title" bind:value={v.title} required maxlength="200" class="input font-serif text-[1.4rem] font-bold" placeholder="18時から店にいます" />
 	</Field>
 
 	<div class="grid grid-cols-2 gap-4">
 		<Field label="日付"><input type="date" name="date" bind:value={v.date} required class="input" /></Field>
-		<Field label="終わりの日" hint="何日も続くときだけ。空欄ならその日だけ"><input type="date" name="endDate" bind:value={v.endDate} min={v.date} class="input" /></Field>
+		<Field label="終わりの日"><input type="date" name="endDate" bind:value={v.endDate} min={v.date} class="input" /></Field>
 		<Field label="開始"><input type="time" name="startTime" bind:value={v.startTime} class="input" disabled={v.allDay} /></Field>
-		<Field label="終了" hint="空欄でも可。開始より前なら翌日扱い"><input type="time" name="endTime" bind:value={v.endTime} class="input" disabled={v.allDay} /></Field>
+		<Field label="終了"><input type="time" name="endTime" bind:value={v.endTime} class="input" disabled={v.allDay} /></Field>
 	</div>
 	<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="allDay" bind:checked={v.allDay} class="accent-accent" /> 終日（時刻を決めない）</label>
 
 	{#if repeatable}
 		<div class="grid gap-4 sm:grid-cols-2">
-			<Field label="繰り返し" hint="選ぶと、先の回もまとめて開ける。回ごとに直したり中止にしたりできる">
+			<Field label="繰り返し">
 				<select name="repeat" bind:value={repeatKind} class="input">
 					<option value="">この日だけ</option>
 					{#each repeats as r (r.kind)}<option value={r.kind}>{r.label}</option>{/each}
@@ -225,7 +218,7 @@ function clearFile() {
 			</Field>
 			<!-- 終わりの日は、繰り返すときだけ要る -->
 			{#if repeatKind}
-				<Field label="いつまで" hint="繰り返しの終わりの日。空欄なら、やめるまで続く">
+				<Field label="いつまで">
 					<input type="date" name="repeatUntil" value={repeatUntil} class="input" />
 				</Field>
 			{/if}
@@ -233,8 +226,8 @@ function clearFile() {
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-2">
-		{#if !posting}<Field label="場所" hint="店名、公園、誰かの家など。決まっていなければ空欄で"><input name="locationName" bind:value={v.locationName} class="input" /></Field>{/if}
-		<Field label="ハコ" hint="まがりに登録された場なら @ID。その場のページにも載る">
+		{#if !posting}<Field label="場所"><input name="locationName" bind:value={v.locationName} class="input" /></Field>{/if}
+		<Field label="ハコ">
 			<!-- ほかの人の会は、載せたハコから移さない -->
 			<div class="flex items-center gap-1"><span class="text-muted">@</span><input name="space" bind:value={v.space} oninput={(e) => { if (proxySpaces?.includes(e.currentTarget.value.replace(/^@/, '').toLowerCase())) pickOthers(true); }} readonly={posting && spaces === null} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="curry_shop" /></div>
 		</Field>
@@ -292,30 +285,57 @@ function clearFile() {
 
 {#if flyerId}
 	{@const flyer = { id: v.id, title: v.title || 'ひとこと', startsAt, endsAt, allDay: v.allDay, place, host: posting ? null : host, url: `${page.url.origin}/e/${v.id}` }}
-	<!-- 会のページと同じ 2 列。左のビラは打つそばから刷り上がり、保存後もこの見た目のまま -->
-	<form method="POST" action="?/save" enctype="multipart/form-data" class="detail-cols">
+	<!-- 会のページと同じ組み。左のビラは打つそばから刷り上がり、保存後もこの見た目のまま。
+	     打つ欄を 1 画面に収めたいので、ビラの列は会のページ（25rem）より細くする -->
+	<form method="POST" action="?/save" enctype="multipart/form-data" class="detail-cols md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
 		<input type="hidden" name="id" value={v.id} />
 		<div class="detail-flyer">
 			{#if preview && !posting}
-				<div class="flyer-pin mx-auto mb-8 w-full max-w-[20rem] md:max-w-none"><img src={preview} alt="選んだフライヤー" /></div>
+				<div class="flyer-pin mx-auto mb-5 w-full max-w-[20rem] md:max-w-none"><img src={preview} alt="選んだフライヤー" /></div>
 			{:else}
 				<!-- スマホでは大きいビラを出さず、型の見本だけにして、打つ欄を最初の画面に入れる -->
-				<div class="flyer-pin mx-auto mb-8 hidden w-full md:block">
+				<div class="flyer-pin mx-auto mb-5 hidden w-full md:block">
 					<Flyer {...flyer} look={chosen} />
 				</div>
 			{/if}
 			<!-- 画像を選んでも型と差し色は送る（あとで自動のビラに戻したときに使う） -->
 			<div hidden={!!preview && !posting}><FlyerPicker bind:look={chosen} {...flyer} /></div>
 			<!-- ほかの人の会は、主催の画像を載せないので自動のビラだけ。選んだ画像は送らずに持っておく -->
-			<div class="mt-6" hidden={posting}>
+			<div class="mt-4" hidden={posting}>
 				<div class="flex items-center gap-2">
 					<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" bind:this={fileInput} onchange={pickFile} disabled={posting} class="input min-w-0 flex-1 text-sm" />
 					{#if preview}<button type="button" class="btn shrink-0 px-4 py-1.5 text-sm" onclick={clearFile}>やめる</button>{/if}
 				</div>
 			</div>
 		</div>
-		<div class="min-w-0 space-y-6">{@render fields()}</div>
+		<div class="tight min-w-0 space-y-4">{@render fields()}</div>
 	</form>
 {:else}
 	<form method="POST" action="?/save" class="space-y-6">{@render fields()}</form>
 {/if}
+
+<style>
+	/* 新しく開ける画面は、打つ欄を 1 画面に収めたいので詰めて組む */
+	.tight :global(.label) {
+		display: block;
+		line-height: 1.2;
+	}
+	.tight :global(.input) {
+		padding: 0.42rem 0.7rem;
+	}
+	.tight > :global(.grid) {
+		row-gap: 0.75rem;
+	}
+	.tight :global(.btn) {
+		padding: 0.5rem 1.2rem;
+	}
+	.tight :global(input[name="title"]) {
+		font-size: 1.2rem;
+	}
+	/* 字を小さくするのは広い画面だけ。スマホで 16px を切ると、iOS が欄に触れたとき拡大する */
+	@media (min-width: 48rem) {
+		.tight :global(.input) {
+			font-size: 0.9rem;
+		}
+	}
+</style>
