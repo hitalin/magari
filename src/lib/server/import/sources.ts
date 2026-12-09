@@ -215,6 +215,26 @@ export const SOURCES: Source[] = [
 				"https://eventbareden.com/wp-content/uploads/2026/07/koube-100.jpg",
 			xHandle: "ebe_kobe",
 			icon: "https://pbs.twimg.com/profile_images/2068261297737936896/uVv8jPHb_400x400.jpg",
+			// 店のサイトの店内の模型（580×366cm の平面図の寸法）から起こした。1 升は約 29×30cm。左が入口の壁、上が客席側の壁。
+			// 右奥へ斜めに折れるカウンターは階段状に、奥の作業台と右上の造り付け台はカウンター（■）で書いた。ベンチは 1 台 2 席と置いた
+			floorPlan: `入 入 A A T T T T T T A◎ A● A◎ A A◎ A● A◎ A A■ A■
+入 入 A A T T T T T T A□ A□ A□ A A□ A□ A□ A A■ A■
+入 入 A A T T T T T T A A A A A A A A A A
+A A A A A A A A A A A A A A A A A A A A
+A A A A A A A A A A A A A A A A A A A A
+A A A A A A A A A A A A A A A A A A A A
+A A A A A A A○ A A○ A○ A○ A A○ A○ A A A A A A
+S S S S A A B■ B■ B■ B■ B■ B■ B■ B■ B■ A A○ A A A
+S S S S A A B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ A A○ A
+K K K K B B B B B B B B B B B B■ B■ B■ B■ B■
+K K K K B B B B B B B B B B B B B B■ B■ B■
+K K K K B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ B■ B B B
+入 = 入口
+A = ホール
+T = トイレ
+S = 清掃用具置場
+K = 調理場
+B = バー`,
 		},
 		role: "space",
 		calendar: "https://freecalend.com/open/mem317765",
