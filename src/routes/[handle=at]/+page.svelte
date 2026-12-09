@@ -222,8 +222,8 @@ async function printPoster() {
 			運営者がまだいない非公式のページです。運営者の方は、いつでも<a href="/claim/{actor.handle}" class="underline underline-offset-2 hover:text-accent-ink">ページの引き取り</a>と<a href="/contact?kind=takedown&about=@{actor.handle}" class="underline underline-offset-2 hover:text-accent-ink">掲載の取り下げ</a>ができます（<a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>）。
 		</p>
 	{/if}
-	<div class="pills mt-5">
-		<!-- 住所があれば、下のアクセスの表に地図へのリンクと並べて出す -->
+	<div class="pills mt-5 [&:not(:has(*))]:hidden">
+		<!-- 住所があれば、下のアクセスの表に地図・口コミへのリンクと並べて出す -->
 		{#if !actor.address && actor.region}<span class="chip chip-plain">{actor.region}</span>{/if}
 		{#if actor.url}<a href={actor.url} class="chip" rel="noopener">{actor.url.replace(/^https?:\/\//, '')}</a>{/if}
 		{#each social.sns as s (s.url)}
@@ -232,7 +232,7 @@ async function printPoster() {
 				{s.label}
 			</a>
 		{/each}
-		{#if actor.kind === 'space'}<a href={reviewsUrl} class="chip" rel="noopener">Google マップの口コミ ›</a>{/if}
+		{#if actor.kind === 'space' && !actor.address}<a href={reviewsUrl} class="chip" rel="noopener">Google マップの口コミ ›</a>{/if}
 	</div>
 	{#if actor.facilities.length}
 		<div class="pills mt-3">
@@ -244,7 +244,7 @@ async function printPoster() {
 		<dl class="defs mt-5 text-sm [&>*:nth-last-child(-n+2)]:border-b-0">
 			{#if actor.address}
 				<dt>住所</dt>
-				<dd><span class="mr-3 inline-block">{address}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}</dd>
+				<dd><span class="mr-3 inline-block">{address}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd>
 			{/if}
 			{#if actor.access}<dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd>{/if}
 			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
