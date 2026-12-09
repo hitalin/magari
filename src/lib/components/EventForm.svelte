@@ -24,7 +24,7 @@ let {
 	series = null,
 	rooms = [],
 	spaces = null,
-	urlOptional = false,
+	proxySpaces = null,
 }: {
 	values: EventFormValues;
 	error?: string;
@@ -46,9 +46,11 @@ let {
 	// 作るときだけ渡す、管理しているハコの handle。ここを「ハコ」に書くと、ほかの人の会として載せられる。
 	// 直すときは null（ほかの人の会かどうかは、作ったときのまま）
 	spaces?: string[] | null;
-	// ほかの人の会でも、元の告知の URL を空けられる（運営者が店の許しを得て代わりに載せるとき）
-	urlOptional?: boolean;
+	// 運営者にだけ渡す、管理者のいないハコの handle（直すときは空）。店の許しを得て代わりに載せるので、
+	// ここを「ハコ」に書いたら「ほかの人の会」に印を付けておき、元の告知の URL は空けられる
+	proxySpaces?: string[] | null;
 } = $props();
+const urlOptional = $derived(proxySpaces !== null);
 function pickLook(id: string): FlyerLook {
 	const { variant, color } = flyerStyle(id);
 	return { variant, color };
@@ -234,7 +236,7 @@ function clearFile() {
 		{#if !posting}<Field label="場所" hint="店名、公園、誰かの家など。決まっていなければ空欄で"><input name="locationName" bind:value={v.locationName} class="input" /></Field>{/if}
 		<Field label="ハコ" hint="まがりに登録された場なら @ID。その場のページにも載る">
 			<!-- ほかの人の会は、載せたハコから移さない -->
-			<div class="flex items-center gap-1"><span class="text-muted">@</span><input name="space" bind:value={v.space} readonly={posting && spaces === null} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="curry_shop" /></div>
+			<div class="flex items-center gap-1"><span class="text-muted">@</span><input name="space" bind:value={v.space} oninput={(e) => { if (proxySpaces?.includes(e.currentTarget.value.replace(/^@/, '').toLowerCase())) pickOthers(true); }} readonly={posting && spaces === null} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="curry_shop" /></div>
 		</Field>
 	</div>
 	{#if canChoose}

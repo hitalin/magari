@@ -403,6 +403,46 @@ export async function setEventStatus(
 		.where(eq(events.id, id));
 }
 
+// 本人の会を、ハコが載せたほかの人の会に変える（戻せない）。主催を外し、ほかの人の会が持たない中身
+// （場所・説明・料金・フライヤーの画像・壁）を落とす。繰り返しの中の回なら、その繰り返しの回すべて
+// （回は同じ中身という決まり）。変えた回の、落とす前のフライヤーを返す
+export async function makePostedBySpace(
+	db: Db,
+	ev: { id: string; seriesId: string | null },
+): Promise<{ id: string; coverKey: string | null }[]> {
+	const target = ev.seriesId
+		? eq(events.seriesId, ev.seriesId)
+		: eq(events.id, ev.id);
+	const rows = await db
+		.select({ id: events.id, coverKey: events.coverKey })
+		.from(events)
+		.where(target);
+	await db
+		.delete(eventHosts)
+		.where(
+			inArray(
+				eventHosts.eventId,
+				db.select({ id: events.id }).from(events).where(target),
+			),
+		);
+	await db
+		.update(events)
+		.set({
+			postedBySpace: true,
+			locationName: null,
+			locationAddress: null,
+			locationVisibility: "public",
+			onlineUrl: null,
+			description: null,
+			feeText: null,
+			coverKey: null,
+			wallOpen: false,
+			updatedAt: new Date(),
+		})
+		.where(target);
+	return rows;
+}
+
 export async function deleteEvent(db: Db, id: string): Promise<void> {
 	await db.delete(events).where(eq(events.id, id));
 }

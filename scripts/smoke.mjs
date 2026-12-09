@@ -498,6 +498,44 @@ check(
 		);
 		assert.equal(saved.status, 303);
 		assert.equal((await json(`/api/events/${id}`)).title, "空き家の会（改）");
+		// ハコのページから来たら、はじめから「ほかの人の会」に印が付いている（付け忘れると運営者が主催になる）
+		const fresh = await (
+			await get("/new?space=smoke_vacant", { cookie: ADMIN })
+		).text();
+		assert.match(fresh, /name="postedBySpace"[^>]*checked/);
+		const own = await (await get("/new?space=smoke_house")).text();
+		assert.doesNotMatch(own, /name="postedBySpace"[^>]*checked/);
+		// 印を付け忘れて運営者が主催になった会は、あとからほかの人の会に変えられる
+		const { postedBySpace, ...mine } = proxy;
+		const wrong = await post(
+			"/new?/save",
+			{ ...mine, description: "説明", locationName: "奥の部屋" },
+			{ cookie: ADMIN },
+		);
+		const wrongId = /^\/e\/([a-z0-9]+)/.exec(
+			wrong.headers.get("location"),
+		)?.[1];
+		assert.equal((await json(`/api/events/${wrongId}`)).hosts.length, 1);
+		const made = await post(
+			`/e/${wrongId}/edit?/makeOthers`,
+			{},
+			{ cookie: ADMIN },
+		);
+		assert.equal(made.status, 200);
+		const fixed = await json(`/api/events/${wrongId}`);
+		assert.deepEqual(fixed.hosts, []);
+		assert.equal(fixed.byOperator, true);
+		assert.equal(fixed.description, null);
+		assert.equal(fixed.locationName, null);
+		// 管理していないハコで開く自分の会は、変えられない
+		const theirs = await post("/new?/save", { ...mine, visibility: "public" });
+		const theirsId = /^\/e\/([a-z0-9]+)/.exec(
+			theirs.headers.get("location"),
+		)?.[1];
+		const refused = await post(`/e/${theirsId}/edit?/makeOthers`, {});
+		assert.equal(refused.status, 400);
+		assert.equal((await json(`/api/events/${theirsId}`)).hosts.length, 1);
+		await post(`/e/${theirsId}/edit?/delete`, {});
 		// 店の許しを得て載せるので、元の告知の URL が無くてもよい
 		const { url, ...noUrl } = proxy;
 		const bare = await post("/new?/save", noUrl, { cookie: ADMIN });

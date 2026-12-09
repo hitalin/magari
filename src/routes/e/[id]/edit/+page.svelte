@@ -79,7 +79,7 @@ const others = $derived(data.postedBySpace);
 			{#if data.status === 'cancelled'}
 				<p class="mb-6 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">中止にした間です。内容を直して保存しても、中止のままです。</p>
 			{/if}
-			<EventForm urlOptional={data.operator} values={form?.values ?? data.values} error={form?.error} submitLabel={data.status === 'cancelled' ? '保存する' : '保存して公開'} series={data.series} repeatable={!data.series && data.status !== 'cancelled'} repeat={form && 'repeat' in form ? form.repeat : null} repeatUntil={form && 'repeatUntil' in form ? form.repeatUntil : ''} rooms={data.rooms} />
+			<EventForm proxySpaces={data.operator ? [] : null} values={form?.values ?? data.values} error={form?.error} submitLabel={data.status === 'cancelled' ? '保存する' : '保存して公開'} series={data.series} repeatable={!data.series && data.status !== 'cancelled'} repeat={form && 'repeat' in form ? form.repeat : null} repeatUntil={form && 'repeatUntil' in form ? form.repeatUntil : ''} rooms={data.rooms} />
 
 	{#if data.series}
 		<section class="mt-12 border-t border-line pt-6">
@@ -126,6 +126,18 @@ const others = $derived(data.postedBySpace);
 	<section class="mt-12 border-t border-line pt-6">
 		<h2 class="section-title mb-4 text-[1.25rem]">壁</h2>
 		<WallControl open={data.wallOpen} painted={form !== null && 'painted' in form} what="この間のページ" />
+	</section>
+	{/if}
+
+	{#if form && 'othersMade' in form}<p class="mt-12 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">ほかの人の会にしました。主催を外しています。</p>{/if}
+	{#if data.canMakeOthers}
+	<section class="mt-12 border-t border-line pt-6">
+		<h2 class="section-title text-[1.25rem]">ほかの人の会にする</h2>
+		<p class="mt-4 mb-4 text-sm text-muted">主催は自分ではないのに、自分が主催として載ってしまったときに。主催をすべて外して、ハコが載せた会にします。場所・説明・料金・フライヤーの画像・壁は消え、題・日時・区画と元の告知へのリンクだけが残ります{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
+		{#if form && 'othersError' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.othersError}</p>{/if}
+		<form method="POST" action="?/makeOthers" onsubmit={(e) => { if (!confirm('主催を外して、ほかの人の会にしますか？元に戻せません。')) e.preventDefault(); }}>
+			<button type="submit" class="btn">ほかの人の会にする</button>
+		</form>
 	</section>
 	{/if}
 

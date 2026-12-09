@@ -40,6 +40,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		...EMPTY_EVENT_FORM,
 		space: url.searchParams.get("space") ?? "",
 	};
+	// 運営者にだけ、管理者のいないハコ。そこへは店の許しを得て代わりに載せるので、はじめから「ほかの人の会」にしておく
+	// （印を付け忘れると、運営者が主催の会になる）
+	const proxySpaces = isOperator(actor)
+		? (await listUnmanagedSpaces(locals.db)).map((s) => s.handle)
+		: null;
+	if (proxySpaces?.includes(values.space.toLowerCase()))
+		values = { ...values, postedBySpace: true, visibility: "home" };
 	let look: FlyerLook | null = null;
 	if (from) {
 		const actorIds = await listManagedActorIds(
@@ -74,12 +81,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		rooms,
 		// 管理しているハコ（運営者は、管理者のいないハコも）。ここを「ハコ」に書いたときだけ、ほかの人の会として載せられる
 		spaces: [
-			...(await listManagedActors(locals.db, session.user.id)).filter(
-				(a) => a.kind === "space",
-			),
-			...(isOperator(actor) ? await listUnmanagedSpaces(locals.db) : []),
-		].map((a) => a.handle),
-		operator: isOperator(actor),
+			...(await listManagedActors(locals.db, session.user.id))
+				.filter((a) => a.kind === "space")
+				.map((a) => a.handle),
+			...(proxySpaces ?? []),
+		],
+		proxySpaces,
 	};
 };
 

@@ -28,6 +28,7 @@ import {
 	getEditableEvent,
 	listEventHosts,
 	listManagedActorIds,
+	makePostedBySpace,
 	removeEventHost,
 	requireActor,
 	setEventStatus,
@@ -66,6 +67,24 @@ async function editable(locals: App.Locals, id: string) {
 	const ev = await getEditableEvent(locals.db, id, session.user.id, actorIds);
 	if (!ev) error(404, "その間は見つからないか、編集できません");
 	return ev;
+}
+
+// 本人の会を、ほかの人の会に変えられるか。作るときと同じで、自分が管理しているハコ
+// （運営者は、管理者のいないハコも）で開く会だけ
+async function canMakeOthers(
+	locals: App.Locals,
+	ev: { postedBySpace: boolean; spaceActorId: string | null },
+) {
+	const { session, actor } = requireActor(locals);
+	const actorIds = await listManagedActorIds(
+		locals.db,
+		session.user.id,
+		actor,
+		env.ADMIN_HANDLE,
+	);
+	return (
+		!ev.postedBySpace && !!ev.spaceActorId && actorIds.includes(ev.spaceActorId)
+	);
 }
 
 // フライヤーやビラの型を替える先。繰り返しの中の回は、「この先の回にも」の印があればこの回から先の回すべて、
@@ -108,6 +127,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		status: ev.status,
 		// ハコが載せたほかの人の会。フライヤーの画像・主催・壁は持たない
 		postedBySpace: ev.postedBySpace,
+		// 主催を間違えて自分で載せた会を、ほかの人の会に変えられるか
+		canMakeOthers: await canMakeOthers(locals, ev),
 		wallOpen: ev.wallOpen,
 		// 繰り返しの中の回なら、その決まりの言い方（「毎週火曜」）
 		series: series ? ruleLabel(series.rrule, ev.startsAt) : null,
@@ -206,6 +227,25 @@ export const actions: Actions = {
 		const result = await addEventHost(locals.db, params.id, handle);
 		if ("error" in result) return fail(400, { hostError: result.error });
 		return { hostAdded: true };
+	},
+	// 本人の会を、ほかの人の会に変える（印を付け忘れて、載せた人が主催になった会を直す）。戻せない
+	makeOthers: async ({ locals, params, url }) => {
+		const ev = await editable(locals, params.id);
+		if (!(await canMakeOthers(locals, ev)))
+			return fail(400, {
+				othersError:
+					"ほかの人の会にできるのは、自分が管理しているハコで開く会だけです",
+			});
+		// 作るときと同じ決まり（運営者が店の許しを得て載せる会は、無くてもよい）
+		if (!ev.url && !isOperator(locals))
+			return fail(400, {
+				othersError: "先に、元の告知の URL を入れて保存してください",
+			});
+		const changed = await makePostedBySpace(locals.db, ev);
+		for (const old of new Set(changed.map((c) => c.coverKey)))
+			await dropFlyer(locals, old);
+		warmCard(locals.db, ev.id, url.origin);
+		return { othersMade: true };
 	},
 	removeHost: async ({ request, locals, params }) => {
 		await editable(locals, params.id);
