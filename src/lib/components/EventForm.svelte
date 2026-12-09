@@ -179,7 +179,7 @@ function clearFile() {
 
 {#snippet urlField()}
 	{#if posting}
-		<Field label="元の告知の URL" hint={urlOptional ? '無ければ空欄で' : '主催の X のポストやサイトなど。載せられるのは、もう告知が出ている会だけです'}>
+		<Field label="元の告知の URL" hint={urlOptional ? '無ければ空欄で' : 'もう告知が出ている会だけ載せられます'}>
 			<input name="url" bind:value={v.url} required={!urlOptional} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />
 		</Field>
 	{:else}
@@ -242,10 +242,10 @@ function clearFile() {
 	{#if canChoose}
 		<div>
 			<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="postedBySpace" checked={others} onchange={(e) => pickOthers(e.currentTarget.checked)} class="mt-1 accent-accent" /><span>ほかの人の会として載せる（主催は自分ではない）</span></label>
-			{#if others && urlOptional}<p class="mt-2 text-xs leading-relaxed text-dim">主催なしで載せます。載るのは題・日時・区画・告知のリンクだけです。</p>{:else if others}<p class="mt-2 text-xs leading-relaxed text-dim">主催を空けて、@{v.space.replace(/^@/, '')} が載せた会として出します。載せるのは題・日時・区画と元の告知へのリンクだけで、説明やフライヤーの画像は載せません。最初は「ページだけ」にしてあります。主催の方が自分で載せたら、こちらは消してください。</p>{/if}
+			{#if others}<p class="mt-2 text-xs leading-relaxed text-dim">主催なしで載せます。載るのは題・日時・区画・告知のリンクだけです。</p>{/if}
 		</div>
 	{:else if posting}
-		<p class="text-xs leading-relaxed text-dim">{#if urlOptional}主催なしで載せた会です。載るのは題・日時・区画・告知のリンクだけです。{:else}ハコが載せた、ほかの人の会です。載せるのは題・日時・区画と元の告知へのリンクだけです。主催の方が自分で載せたら、こちらは消してください。{/if}</p>
+		<p class="text-xs leading-relaxed text-dim">主催なしで載せた会です。載るのは題・日時・区画・告知のリンクだけです。</p>
 	{/if}
 	<!-- 区画は、ハコが間取りを分けているときだけ要る。候補が分かっていれば上に、無ければ「もっと書く」の中に置く -->
 	{#if roomUp || posting}{@render roomField()}{/if}
