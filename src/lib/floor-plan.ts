@@ -21,7 +21,7 @@
 //   机 302,46 397,86 / 長椅子 302,3 397,38 席2 / 椅子 194,203 236,203（1 点が 1 脚）
 //   外形 0,0 600,0 600,300 300,300 300,600 0,600     四角でないハコの外枠（無ければ 0,0〜横,縦 の四角）
 //
-// 高さ（「高さ70」）は書けるが、いまの図では浮いた台を棚にする所にしか使わない。「#」の行は読み飛ばす。
+// 高さ（「高さ70」）は、平面図では浮いた台を棚にする所にだけ使い、立体（FloorModel.svelte）で家具の背丈になる。「#」の行は読み飛ばす。
 
 // 升に置いた家具。位置は升
 export type PlanItem = {
@@ -36,11 +36,13 @@ export type Box = { x: number; y: number; w: number; h: number };
 // 実寸の図の点。図の単位（PLAN.unit cm）に直した値。升目の 1 升と同じ大きさに描く
 export type Pt = [x: number, y: number];
 
-// 実寸の図の家具。pts は外まわり（椅子は真ん中の 1 点）。seats は長椅子の席の数。shelf は浮いた台（吊り戸棚）
+// 実寸の図の家具。pts は外まわり（椅子は真ん中の 1 点）。seats は長椅子の席の数。shelf は浮いた台（吊り戸棚）。
+// z は床からの高さの範囲（cm）で、書いたときだけ持つ（立体に描くときに使う）
 export type Solid = {
 	kind: "seat" | "table" | "sofa" | "counter" | "shelf";
 	pts: Pt[];
 	seats?: number;
+	z?: [bottom: number, top: number];
 };
 
 // 実寸の図ぜんたいの大きさと、外枠・仕切りの線（SVG の path。扉の所は切ってある）
@@ -95,7 +97,7 @@ const SOLIDS: Record<string, Solid["kind"]> = {
 // 椅子の丸の半径（図の単位）
 export const SEAT_R = 0.6;
 
-const inPoly = ([x, y]: Pt, poly: Pt[]) => {
+export const inPoly = ([x, y]: Pt, poly: Pt[]) => {
 	let inside = false;
 	for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
 		const [xi, yi] = poly[i];
@@ -168,7 +170,7 @@ function parseReal(lines: string[], w: number, h: number): Parsed {
 		const name: string[] = [];
 		const pts: Pt[] = [];
 		let seats: number | undefined;
-		let floating = false;
+		let z: [number, number] | undefined;
 		let flat = false;
 		for (const tok of rest) {
 			const pt = /^(\d+),(\d+)$/.exec(tok);
@@ -180,7 +182,7 @@ function parseReal(lines: string[], w: number, h: number): Parsed {
 				pts.push([x / U, y / U]);
 			} else if (head === "区画" && !pts.length) name.push(tok);
 			else if (height && head !== "区画" && head !== "外形" && head !== "扉") {
-				floating = !!height[2] && +height[1] > 0;
+				z = height[2] ? [+height[1], +height[2]] : [0, +height[1]];
 				flat = !height[2] && +height[1] === 0;
 			} else if (seat && head === "長椅子") seats = +seat[1];
 			else return fail(`${n} 行目が読めません（「${tok}」）`);
@@ -220,7 +222,11 @@ function parseReal(lines: string[], w: number, h: number): Parsed {
 		} else if (kind === "seat") {
 			bad = need(pts.length >= 1, "1 つ以上の点");
 			for (const p of pts)
-				solids.push({ solid: { kind, pts: [p] }, line: n, head });
+				solids.push({
+					solid: { kind, pts: [p], ...(z ? { z } : {}) },
+					line: n,
+					head,
+				});
 		} else if (kind) {
 			bad = need(
 				kind === "counter" ? pts.length >= 2 : pts.length === 2,
@@ -228,9 +234,10 @@ function parseReal(lines: string[], w: number, h: number): Parsed {
 			);
 			solids.push({
 				solid: {
-					kind: floating ? "shelf" : kind,
+					kind: z && z[0] > 0 ? "shelf" : kind,
 					pts: pts.length === 2 ? rect(pts) : pts,
 					...(seats ? { seats } : {}),
+					...(z ? { z } : {}),
 				},
 				line: n,
 				head,

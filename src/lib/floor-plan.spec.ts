@@ -263,6 +263,18 @@ describe("parsePlan（実寸）", () => {
 		]);
 		expect(kinds("トイレ")).toBeUndefined();
 	});
+	it("高さを書いた家具は、床からの範囲（cm）を持つ。書かなければ持たない", () => {
+		const rs = rooms(KOBE);
+		const bar = rs.find((r) => r.name === "バー");
+		expect(bar?.solids?.map((s) => s.z)).toEqual([
+			[0, 106],
+			[0, 94],
+			[155, 235],
+		]);
+		const hall = rs.find((r) => r.name === "ホール");
+		expect(hall?.solids?.[0].z).toEqual([0, 70]);
+		expect(hall?.solids?.[8].z).toBeUndefined();
+	});
 	it("席数は、椅子の数と長椅子の「席N」の合計", () => {
 		expect(planSeats(rooms(KOBE))).toBe(12);
 	});

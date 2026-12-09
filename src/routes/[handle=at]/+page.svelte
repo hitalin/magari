@@ -115,6 +115,8 @@ const sections = $derived(
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
 const seats = $derived(planSeats(actor.rooms));
+// 間取りを立体で見ているか
+let solid = $state(false);
 const description = $derived(actor.catch ?? actor.summary ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
@@ -229,7 +231,17 @@ async function printPoster() {
 			<h2 class="section-title">間取り</h2>
 			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
 		</div>
-		<FloorPlan rooms={actor.rooms} />
+		{#if solid}
+			{#await import('#lib/components/FloorModel.svelte') then { default: FloorModel }}
+				<FloorModel rooms={actor.rooms} onfail={() => (solid = false)} />
+			{/await}
+		{:else}
+			<FloorPlan rooms={actor.rooms} />
+		{/if}
+		<!-- 立体は、寸法を測って書いた間取り（実寸）にだけ出す。押したときに初めて three.js を読む -->
+		{#if actor.rooms[0].site}
+			<button type="button" class="btn mt-3 text-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
+		{/if}
 	</section>
 {:else if canEdit && actor.kind === 'space'}
 	<!-- 見取り図は任意だが、管理者には載せるよう促す -->

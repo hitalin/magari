@@ -37,6 +37,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.3.0",
 		"@types/node": "^26",
+		"@types/three": "^0.187.0",
 		"drizzle-kit": "^0.31.10",
 		"drizzle-orm": "^0.45.2",
 		"svelte": "^5.57.2",
@@ -51,6 +52,7 @@
 		"@better-auth/passkey": "^1.7.16",
 		"better-auth": "^1.7.16",
 		"rrule": "^2.8.1",
+		"three": "0.187.0",
 		"uqr": "^0.1.3"
 	}
 }
