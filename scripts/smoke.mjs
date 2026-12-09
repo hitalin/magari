@@ -19,6 +19,7 @@ const STATE = ".wrangler/smoke";
 const TOKEN = "smoke-session-token";
 const GUEST_TOKEN = "smoke-guest-token";
 const ADMIN_TOKEN = "smoke-admin-token";
+const KEEPER_TOKEN = "smoke-keeper-token";
 
 if (!existsSync(".svelte-kit/cloudflare"))
 	throw new Error("先に pnpm build を走らせてください");
@@ -54,6 +55,12 @@ INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES (
 INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a3','hitalin','person','u3','運営','[]','[]',${now},${now});
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a4','smoke_vacant','space','空き家','[]','[]',${now},${now});
 INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmxxxxx','写した会',${now + 86400},'published','a4','https://x.com/smoke_x/status/1','smoke/main','x1',${now},${now});
+INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u4','店主','keeper@example.invalid',0,${now}000,${now}000);
+INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s4','${KEEPER_TOKEN}','u4',${now + 3600}000,${now}000,${now}000);
+INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a5','smoke_keeper','person','u4','店主','[]','[]',${now},${now});
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a6','smoke_kept','space','引き取った店','[]','[]',${now},${now});
+INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a6','u4','owner',${now});
+INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmzzzzz','引き取った店の写した会',${now + 86400},'published','a6','https://example.invalid/','kept/main','x3',${now},${now});
 INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmyyyyy','告知のない会',${now + 86400},'published','a4','https://example.invalid/','smoke/main','x2',${now},${now});`,
 );
 wrangler(
@@ -81,6 +88,8 @@ const SESSION = sessionCookie(TOKEN);
 const GUEST = sessionCookie(GUEST_TOKEN);
 // 運営者（wrangler.jsonc の ADMIN_HANDLE の本人）
 const ADMIN = sessionCookie(ADMIN_TOKEN);
+// 引き取った店（smoke_kept）の管理者
+const KEEPER = sessionCookie(KEEPER_TOKEN);
 
 const server = spawn(
 	"pnpm",
@@ -747,6 +756,41 @@ check("写した会は、告知に書かれた X の本人だけが引き取れ�
 		404,
 	);
 });
+
+check(
+	"写した会の告知の URL は、そのハコの管理者と運営者だけが差し替えられる",
+	async () => {
+		const note = "https://misskey.invalid/notes/abcdefgh12";
+		const replace = (id, url, cookie) =>
+			post(`/e/${id}/url`, { url }, { cookie });
+		const urlOf = async (id) => (await json(`/api/events/${id}`)).url;
+		// 関係のない人と、よその店の管理者は替えられない
+		assert.equal(
+			(await get("/e/smkcmzzzzz/url", { cookie: GUEST })).status,
+			404,
+		);
+		assert.equal((await replace("smkcmzzzzz", note, GUEST)).status, 404);
+		assert.equal((await replace("smkcmxxxxx", note, KEEPER)).status, 404);
+		// その店の管理者は替えられる。URL でないものは断る
+		assert.equal(
+			(await replace("smkcmzzzzz", "うちの告知", KEEPER)).status,
+			400,
+		);
+		assert.equal((await replace("smkcmzzzzz", note, KEEPER)).status, 303);
+		assert.equal(await urlOf("smkcmzzzzz"), note);
+		// 運営者は、管理者のいない店の会も替えられる
+		const tweet = "https://x.com/smoke_y/status/1";
+		assert.equal((await replace("smkcmyyyyy", tweet, ADMIN)).status, 303);
+		assert.equal(await urlOf("smkcmyyyyy"), tweet);
+		// 替えた先が X のアカウントなら、その本人が引き取れるようになる
+		assert.match(await (await get("/e/smkcmyyyyy/claim")).text(), /@smoke_y/);
+		// 空にすると、予定表から拾った URL に戻る
+		assert.equal((await replace("smkcmzzzzz", "", KEEPER)).status, 303);
+		assert.equal(await urlOf("smkcmzzzzz"), "https://example.invalid/");
+		// 本人の会は、編集画面で書く
+		assert.equal((await get(`/e/${first}/url`, { cookie: ADMIN })).status, 404);
+	},
+);
 
 check(
 	"ログインしていない人の POST は、書き込みと数えず /login へ送る",

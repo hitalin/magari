@@ -8,6 +8,7 @@ import {
 	isNull,
 	notInArray,
 	or,
+	sql,
 } from "drizzle-orm";
 import { eventArea } from "#lib/area.ts";
 import { type ParsedEvent, pickRoom } from "#lib/event-form.ts";
@@ -521,7 +522,13 @@ export async function claimEvent(
 			.onConflictDoNothing(),
 		db
 			.update(events)
-			.set({ source: null, updatedAt: new Date() })
+			// 差し替えてあった告知の URL は、本人の会の告知の URL として引き継ぐ
+			.set({
+				source: null,
+				url: sql`coalesce(${events.urlOverride}, ${events.url})`,
+				urlOverride: null,
+				updatedAt: new Date(),
+			})
 			.where(eq(events.id, eventId)),
 	]);
 }

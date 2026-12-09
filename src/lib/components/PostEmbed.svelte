@@ -1,7 +1,9 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import type { PostEmbed } from "#lib/post-embed.ts";
 
-let { embed }: { embed: PostEmbed } = $props();
+// children: 埋め込みの下に添える但し書き。埋め込みが出たときだけ出す
+let { embed, children }: { embed: PostEmbed; children?: Snippet } = $props();
 
 let frame = $state<HTMLIFrameElement>();
 // 聞く用意ができてから iframe を出す（先に出すと、中からの最初の知らせを聞き逃す）
@@ -50,4 +52,5 @@ $effect(() => {
 		style:height="{height}px"
 		style:color-scheme="dark"
 	></iframe>
+	{#if height > 0}{@render children?.()}{/if}
 {/if}

@@ -55,7 +55,8 @@ function selectEvents(db: Db) {
 			endsAt: events.endsAt,
 			allDay: events.allDay,
 			area: events.area,
-			url: events.url,
+			// 写した会の告知の URL は、差し替えがあればそちら
+			url: sql<string | null>`coalesce(${events.urlOverride}, ${events.url})`,
 			source: events.source,
 			status: events.status,
 			visibility: events.visibility,

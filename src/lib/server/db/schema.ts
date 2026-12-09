@@ -144,6 +144,9 @@ export const events = sqliteTable(
 		onlineUrl: text("online_url"),
 		// 外部の告知ページ（こくちーず、X のポストなど）
 		url: text("url"),
+		// 写した会の告知の URL を、ハコの管理者か運営者が差し替えたもの。入っていれば url の代わりに出す。
+		// 取り込みは触らない（url は予定表の説明から拾うので、毎時書き戻される）
+		urlOverride: text("url_override"),
 		feeText: text("fee_text"),
 		coverKey: text("cover_key"),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる

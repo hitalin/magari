@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `url_override` text;

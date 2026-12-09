@@ -47,10 +47,13 @@ const canEdit = $derived(
 				? !!event.space && viewer.managed.includes(event.space.handle)
 				: event.hosts.some((h) => viewer.managed.includes(h.handle))),
 );
-// 主催が自分で載せた会の告知が、X のポストか Misskey のノートなら埋め込む。
-// 写した会とハコが載せた会では出さない（本人でない人が、本人のポストを載せることになる）
-const embed = $derived(
-	event.source || event.postedBySpace ? null : postEmbed(event.url),
+// 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
+const embed = $derived(postEmbed(event.url));
+// 写した会の告知の URL を差し替えられる人（その会のハコの管理者と運営者）
+const canReplaceUrl = $derived(
+	!!event.source &&
+		(!!viewer.admin ||
+			(!!event.space && viewer.managed.includes(event.space.handle))),
 );
 // 写した会の告知が X のアカウントなら、その本人が引き取れる
 const claimX = $derived(eventClaimX(event));
@@ -244,7 +247,15 @@ async function printFlyer() {
 			{#if event.description}
 				<div class="mt-8 whitespace-pre-line text-[1.05rem] leading-[2]">{event.description}</div>
 			{/if}
-			{#if embed}<PostEmbed {embed} />{/if}
+			{#if embed}
+				<PostEmbed {embed}>
+					<!-- 本人が載せた会でなければ、そう書く -->
+					{#if event.source || event.postedBySpace}
+						<p class="mt-2 text-xs leading-relaxed text-dim">主催の告知として載っているポストです（ご本人が載せたものではありません）。違っているときや、外してほしいときは<a href="/contact?kind=takedown&about=/e/{event.id}" class="underline underline-offset-2 hover:text-accent-ink">運営に連絡</a>してください。</p>
+					{/if}
+				</PostEmbed>
+			{/if}
+			{#if canReplaceUrl}<p class="mt-4 text-sm"><a href="/e/{event.id}/url" class="underline underline-offset-2 hover:text-accent-ink">告知の URL を差し替える</a></p>{/if}
 			<!-- まがりは載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">
 				{#if event.source?.endsWith('/manual')}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の告知をもとに、まがりが載せた情報です（ご本人が載せたものではありません）。{:else if event.source}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}が公開している予定表から、まがりが写した情報です（ご本人が載せたものではありません）。{:else if event.byOperator}{event.space?.name ?? 'ハコ'}の許しを得て、まがりが載せた情報です。{:else if event.postedBySpace}{event.space?.name ?? 'ハコ'}が載せた情報です。{:else}載せた人が書いた内容です。{/if}日時や場所は変わることがあるので、行く前に{#if event.url}<a href={event.url} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">主催の告知</a>{:else}主催の告知{/if}で確かめてください。
