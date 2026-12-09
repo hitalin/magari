@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { fullAddress } from "#lib/area.ts";
+import { wallView } from "#lib/area-filter.svelte.ts";
 import {
 	gridRange,
 	monthGrid,
@@ -16,12 +17,14 @@ import Blocks from "#lib/components/Blocks.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
+import FlyerFilter from "#lib/components/FlyerFilter.svelte";
 import FlyerWall from "#lib/components/FlyerWall.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey, eventDays } from "#lib/date.ts";
 import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
+import { firstOfRepeats } from "#lib/group.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
@@ -41,6 +44,11 @@ const upcoming = $derived.by(() => {
 			new Date(e.startsAt).getTime() >= now - 86_400_000 ||
 			(eventDays(e).at(-1) as string) >= today,
 	);
+});
+// フライヤーのタブに貼る会。見せ方は壁のページと同じものを使う
+const flyers = $derived.by(() => {
+	const list = upcoming.filter((e) => !wallView.uploaded || e.flyerUrl);
+	return wallView.once ? firstOfRepeats(list) : list;
 });
 // 下の一覧に出ている日（カレンダーの升から飛べる日）
 const anchorDays = $derived(
@@ -270,11 +278,14 @@ async function printPoster() {
 {/if}
 
 <!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->
-<nav class="views mb-6 max-w-full overflow-x-auto whitespace-nowrap" aria-label="見せ方">
-	{#each tabs as t (t.id)}
-		<a href="?tab={t.id}" class="max-sm:px-[0.6rem]" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
-	{/each}
-</nav>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+	<nav class="views max-w-full overflow-x-auto whitespace-nowrap" aria-label="見せ方">
+		{#each tabs as t (t.id)}
+			<a href="?tab={t.id}" class="max-sm:px-[0.6rem]" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
+		{/each}
+	</nav>
+	{#if tab === 'wall'}<FlyerFilter />{/if}
+</div>
 
 {#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
@@ -316,10 +327,10 @@ async function printPoster() {
 	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->
 	<section class="mb-12 pt-4">
 		<h2 class="sr-only">フライヤー</h2>
-		{#if upcoming.length === 0}
-			<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
+		{#if flyers.length === 0}
+			<Empty title={wallView.uploaded && upcoming.length ? '画像のフライヤーを上げた間は、まだありません。' : 'これからの間はまだありません。'} />
 		{:else}
-			<FlyerWall events={upcoming} collapse={false} />
+			<FlyerWall events={flyers} columns={wallView.cols} collapse={false} />
 		{/if}
 	</section>
 {:else}
