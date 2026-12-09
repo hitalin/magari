@@ -16,6 +16,7 @@ import Blocks from "#lib/components/Blocks.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
+import FlyerWall from "#lib/components/FlyerWall.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey, eventDays } from "#lib/date.ts";
@@ -131,13 +132,14 @@ const reviewsUrl = $derived(
 		[actor.name, address].filter(Boolean).join(" "),
 	)}`,
 );
-// 間取り・カレンダー・タイムラインは、同じ場所で切り替えて見せる（縦に並べると長い）。
+// 間取り・カレンダー・タイムライン・フライヤーは、同じ場所で切り替えて見せる（縦に並べると長い）。
 // いまの見せ方は URL の ?tab= に持つ。指定が無ければ、間取りのあるページは間取り、無ければタイムライン
 const tabs = $derived(
 	[
 		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
 		{ id: "calendar", label: "カレンダー" },
 		{ id: "timeline", label: "タイムライン" },
+		{ id: "wall", label: "フライヤー" },
 	].filter((t): t is { id: string; label: string } => !!t),
 );
 const tab = $derived(
@@ -267,10 +269,10 @@ async function printPoster() {
 	<p class="mb-8 rounded-sm bg-accent-soft px-4 py-3 text-sm text-accent-ink">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit" class="underline underline-offset-2">見取り図を描きましょう ›</a></p>
 {/if}
 
-<!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない -->
-<nav class="views mb-6" aria-label="見せ方">
+<!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->
+<nav class="views mb-6 max-w-full overflow-x-auto whitespace-nowrap" aria-label="見せ方">
 	{#each tabs as t (t.id)}
-		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
+		<a href="?tab={t.id}" class="max-sm:px-[0.6rem]" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
 	{/each}
 </nav>
 
@@ -309,6 +311,16 @@ async function printPoster() {
 			</nav>
 		</div>
 		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled />
+	</section>
+{:else if tab === 'wall'}
+	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->
+	<section class="mb-12 pt-4">
+		<h2 class="sr-only">フライヤー</h2>
+		{#if upcoming.length === 0}
+			<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
+		{:else}
+			<FlyerWall events={upcoming} collapse={false} />
+		{/if}
 	</section>
 {:else}
 	<section class="mb-12">
