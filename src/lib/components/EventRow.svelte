@@ -10,6 +10,9 @@ let { event, page, day }: { event: EventSummary; page?: string; day?: string } =
 	$props();
 const time = $derived(formatRowTime(event, day));
 const own = $derived(ownedBy(event, page));
+// ハコのページでも、主催のいない会にはハコの顔を出す（名前は繰り返さない）。
+// 顔を省くと、ほかの人がそこで開く会（顔つき）と並んだときに、行の頭が揃わない
+const faced = $derived(!own || event.hosts.length === 0);
 const hostNames = $derived(event.hosts.map((h) => h.name));
 // 顔と @ は先頭の主催（無ければ場）のもの。主催に画像が無ければハコのアイコンを出す
 const actor = $derived(primaryActor(event));
@@ -29,8 +32,8 @@ const place = $derived.by(() => {
 
 <!-- つぶやきの形。左に顔、上の行に「誰が」と @ と時刻、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
 <a href="/e/{event.id}" class="row group">
-	<span class="relative block min-w-0 {own ? '' : 'min-h-9 pl-12'}">
-		{#if !own}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
+	<span class="relative block min-w-0 {faced ? 'min-h-9 pl-12' : ''}">
+		{#if faced}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
 		<span class="flex flex-wrap items-baseline gap-x-1.5 text-sm leading-snug text-muted">
 			{#if actor && !own}
 				<span class="min-w-0 font-bold text-text">{who}</span>
