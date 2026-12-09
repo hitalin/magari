@@ -53,7 +53,12 @@ import type { Actions, PageServerLoad } from "./$types";
 
 async function editable(locals: App.Locals, id: string) {
 	const { session, actor } = requireActor(locals);
-	const actorIds = await listManagedActorIds(locals.db, session.user.id, actor);
+	const actorIds = await listManagedActorIds(
+		locals.db,
+		session.user.id,
+		actor,
+		env.ADMIN_HANDLE,
+	);
 	const ev = await getEditableEvent(locals.db, id, session.user.id, actorIds);
 	if (!ev) error(404, "その間は見つからないか、編集できません");
 	return ev;

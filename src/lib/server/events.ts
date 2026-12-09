@@ -78,6 +78,7 @@ function selectEvents(db: Db) {
 			spaceName: actors.name,
 			spaceKind: actors.kind,
 			spaceAvatarUrl: actors.avatarUrl,
+			spaceManaged: sql<number>`exists (select 1 from ${actorMembers} where ${actorMembers.actorId} = ${actors.id})`,
 		})
 		.from(events)
 		.leftJoin(actors, eq(events.spaceActorId, actors.id))
@@ -201,6 +202,7 @@ function toDetail(
 		status: row.status,
 		visibility: row.visibility,
 		postedBySpace: row.postedBySpace,
+		byOperator: row.postedBySpace && !row.spaceManaged,
 		hidden: row.hiddenAt !== null,
 		wall: row.wallOpen ? wallKey("event", row.id) : null,
 		room: row.room,

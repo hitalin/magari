@@ -10,12 +10,20 @@ export type Viewer = {
 	me: { handle: string; name: string; avatarUrl: string | null } | null;
 	// 編集できるページの handle（本人 + 管理しているハコ・団体）
 	managed: string[];
+	// 運営者（ADMIN_HANDLE の本人）。運営が代わりに載せた会に「編集」を出す
+	admin?: true;
 };
 
 export const ANONYMOUS: Viewer = { loggedIn: false, me: null, managed: [] };
 
 export function encodeViewer(v: Viewer): string {
-	return encodeURIComponent(JSON.stringify({ me: v.me, managed: v.managed }));
+	return encodeURIComponent(
+		JSON.stringify({
+			me: v.me,
+			managed: v.managed,
+			...(v.admin ? { admin: true } : {}),
+		}),
+	);
 }
 
 const str = (v: unknown): v is string => typeof v === "string";
@@ -42,6 +50,7 @@ export function parseViewer(cookie: string): Viewer {
 						}
 					: null,
 			managed: Array.isArray(v.managed) ? v.managed.filter(str) : [],
+			...(v.admin === true ? { admin: true as const } : {}),
 		};
 	} catch {
 		return ANONYMOUS;

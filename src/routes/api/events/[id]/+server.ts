@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { error, json } from "@sveltejs/kit";
 import { CACHE_PUBLIC } from "#lib/server/cache.ts";
 import { getEvent, getEventForUser } from "#lib/server/events.ts";
@@ -13,6 +14,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 			locals.db,
 			locals.session.user.id,
 			locals.actor,
+			env.ADMIN_HANDLE,
 		);
 		const mine = await getEventForUser(
 			locals.db,

@@ -17,6 +17,7 @@ import {
 	createEvent,
 	getEditableEvent,
 	listManagedActorIds,
+	listUnmanagedSpaces,
 	requireActor,
 	setEventFlyer,
 	toEventValues,
@@ -41,6 +42,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			locals.db,
 			session.user.id,
 			actor,
+			env.ADMIN_HANDLE,
 		);
 		const src = await getEditableEvent(
 			locals.db,
@@ -66,10 +68,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		id: shortId(),
 		host: actor.name,
 		rooms,
-		// 管理しているハコ。ここを「ハコ」に書いたときだけ、ほかの人の会として載せられる
-		spaces: (await listManagedActors(locals.db, session.user.id))
-			.filter((a) => a.kind === "space")
-			.map((a) => a.handle),
+		// 管理しているハコ（運営者は、管理者のいないハコも）。ここを「ハコ」に書いたときだけ、ほかの人の会として載せられる
+		spaces: [
+			...(await listManagedActors(locals.db, session.user.id)).filter(
+				(a) => a.kind === "space",
+			),
+			...(env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE
+				? await listUnmanagedSpaces(locals.db)
+				: []),
+		].map((a) => a.handle),
 	};
 };
 
@@ -107,7 +114,12 @@ export const actions: Actions = {
 		if ("error" in ev) return fail(400, { error: ev.error, ...again });
 		// ほかの人の会を載せられるのは、自分が管理しているハコにだけ
 		const actorIds = others
-			? await listManagedActorIds(locals.db, session.user.id, actor)
+			? await listManagedActorIds(
+					locals.db,
+					session.user.id,
+					actor,
+					env.ADMIN_HANDLE,
+				)
 			: [];
 		if (others && !(ev.spaceActorId && actorIds.includes(ev.spaceActorId)))
 			return fail(400, {

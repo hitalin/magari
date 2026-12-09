@@ -32,6 +32,17 @@ describe("表示専用の Cookie", () => {
 			),
 		).toEqual({ loggedIn: true, me: null, managed: [] });
 	});
+	it("運営者の印は、付いているときだけ読み戻す", () => {
+		const admin = { ...taro, admin: true as const };
+		expect(parseViewer(`${VIEWER_COOKIE}=${encodeViewer(admin)}`)).toEqual(
+			admin,
+		);
+		expect(
+			parseViewer(
+				`${VIEWER_COOKIE}=${encodeURIComponent('{"me":null,"managed":[],"admin":"yes"}')}`,
+			),
+		).toEqual({ loggedIn: true, me: null, managed: [] });
+	});
 	it("ページをまだ作っていない人も、ログインはしている", () => {
 		const fresh = { loggedIn: true, me: null, managed: [] };
 		expect(parseViewer(`${VIEWER_COOKIE}=${encodeViewer(fresh)}`)).toEqual(

@@ -18,6 +18,7 @@ const BASE = `http://localhost:${PORT}`;
 const STATE = ".wrangler/smoke";
 const TOKEN = "smoke-session-token";
 const GUEST_TOKEN = "smoke-guest-token";
+const ADMIN_TOKEN = "smoke-admin-token";
 
 if (!existsSync(".svelte-kit/cloudflare"))
 	throw new Error("先に pnpm build を走らせてください");
@@ -47,7 +48,11 @@ INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES (
 INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a1','smoke_test','person','u1','煙','[]','[]',${now},${now});
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u2','客','guest@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s2','${GUEST_TOKEN}','u2',${now + 3600}000,${now}000,${now}000);
-INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a2','smoke_guest','person','u2','客','[]','[]',${now},${now});`,
+INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a2','smoke_guest','person','u2','客','[]','[]',${now},${now});
+INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u3','運営','admin@example.invalid',0,${now}000,${now}000);
+INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s3','${ADMIN_TOKEN}','u3',${now + 3600}000,${now}000,${now}000);
+INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a3','hitalin','person','u3','運営','[]','[]',${now},${now});
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a4','smoke_vacant','space','空き家','[]','[]',${now},${now});`,
 );
 wrangler(
 	"d1",
@@ -72,6 +77,8 @@ const sessionCookie = (token) =>
 const SESSION = sessionCookie(TOKEN);
 // 会を主催したことのない、ログインしただけの人
 const GUEST = sessionCookie(GUEST_TOKEN);
+// 運営者（wrangler.jsonc の ADMIN_HANDLE の本人）
+const ADMIN = sessionCookie(ADMIN_TOKEN);
 
 const server = spawn(
 	"pnpm",
@@ -463,6 +470,40 @@ check("ほかの人の会は、ハコの管理者だけが直し、主催は足�
 	const listed = await json("/api/events");
 	assert(listed.some((e) => e.id === lentId && e.hosts.length === 0));
 });
+check(
+	"運営者は、管理者のいないハコに、ほかの人の会を代わりに載せて直せる",
+	async () => {
+		const proxy = { ...lent, title: "空き家の会", space: "smoke_vacant" };
+		// 運営者でなければ載せられない
+		assert.equal((await post("/new?/save", proxy)).status, 400);
+		// 管理者のいるハコには、運営者でも載せられない
+		const managed = await post("/new?/save", lent, { cookie: ADMIN });
+		assert.equal(managed.status, 400);
+		const res = await post("/new?/save", proxy, { cookie: ADMIN });
+		assert.equal(res.status, 303);
+		const id = /^\/e\/([a-z0-9]+)/.exec(res.headers.get("location"))?.[1];
+		const event = await json(`/api/events/${id}`);
+		assert.equal(event.byOperator, true);
+		assert.deepEqual(event.hosts, []);
+		assert.equal((await json(`/api/events/${lentId}`)).byOperator, false);
+		const html = await (await get(`/e/${id}`)).text();
+		assert.match(html, /空き家の許しを得て、その告知をもとにまがりが載せた/);
+		const edit = `/e/${id}/edit`;
+		assert.equal((await get(edit, { cookie: SESSION })).status, 404);
+		assert.equal((await get(edit, { cookie: ADMIN })).status, 200);
+		const saved = await post(
+			`${edit}?/save`,
+			{ ...proxy, title: "空き家の会（改）" },
+			{ cookie: ADMIN },
+		);
+		assert.equal(saved.status, 303);
+		assert.equal((await json(`/api/events/${id}`)).title, "空き家の会（改）");
+		assert.match(
+			await (await get("/me", { cookie: ADMIN })).text(),
+			/空き家の会/,
+		);
+	},
+);
 
 const ng = { kind: "ng", a: "@smoke_house", b: "@smoke_test" };
 check("主催どうしの関係のメモは、ページの管理者にだけ見える", async () => {

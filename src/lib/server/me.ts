@@ -1,5 +1,14 @@
 import { redirect } from "@sveltejs/kit";
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	inArray,
+	isNull,
+	notInArray,
+	or,
+} from "drizzle-orm";
 import { eventArea } from "#lib/area.ts";
 import { type ParsedEvent, pickRoom } from "#lib/event-form.ts";
 import { withNext } from "#lib/next.ts";
@@ -151,17 +160,47 @@ export async function createPersonActor(
 	return row;
 }
 
-// ユーザーが代表できる Actor（本人 + 管理している場・団体）
+// 管理者のいないハコ（非公式のページ）
+export async function listUnmanagedSpaces(
+	db: Db,
+): Promise<{ id: string; handle: string }[]> {
+	return db
+		.select({ id: actors.id, handle: actors.handle })
+		.from(actors)
+		.where(
+			and(
+				eq(actors.kind, "space"),
+				isNull(actors.userId),
+				notInArray(
+					actors.id,
+					db.select({ id: actorMembers.actorId }).from(actorMembers),
+				),
+			),
+		);
+}
+
+// ユーザーが代表できる Actor（本人 + 管理している場・団体）。
+// 運営者（adminHandle の本人）は、管理者のいないハコにも、店の許しを得てほかの人の会を代わりに載せられる。
+// 引き取られたハコは外れ、載せた会はそのハコの管理者に渡る
 export async function listManagedActorIds(
 	db: Db,
 	userId: string,
 	self: MyActor | null,
+	adminHandle?: string,
 ): Promise<string[]> {
 	const rows = await db
 		.select({ actorId: actorMembers.actorId })
 		.from(actorMembers)
 		.where(eq(actorMembers.userId, userId));
-	return [...(self ? [self.id] : []), ...rows.map((r) => r.actorId)];
+	const unmanaged =
+		adminHandle && self?.handle === adminHandle
+			? await listUnmanagedSpaces(db)
+			: [];
+	return [
+		...(self ? [self.id] : []),
+		...rows.map((r) => r.actorId),
+		...unmanaged.map((s) => s.id),
+	];
 }
 
 // next: ログイン（と初回登録）のあとに戻る先。ページの load が自分の URL を渡す

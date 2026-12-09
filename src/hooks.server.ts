@@ -68,6 +68,9 @@ async function viewerCookie(
 			...(actor ? [actor.handle] : []),
 			...(await listManagedActors(db, session.user.id)).map((a) => a.handle),
 		],
+		...(env.ADMIN_HANDLE && actor?.handle === env.ADMIN_HANDLE
+			? { admin: true as const }
+			: {}),
 	});
 	if (wanted === current) return null;
 	// ブラウザの JS が読むので HttpOnly にしない

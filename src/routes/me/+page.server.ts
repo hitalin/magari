@@ -19,7 +19,7 @@ const PROVIDER_LABEL: Record<string, string> = {
 export const load: PageServerLoad = async ({ locals, request, url }) => {
 	const { session, actor } = requireActor(locals);
 	const [actorIds, accounts, managed] = await Promise.all([
-		listManagedActorIds(locals.db, session.user.id, actor),
+		listManagedActorIds(locals.db, session.user.id, actor, env.ADMIN_HANDLE),
 		locals.auth.api.listUserAccounts({ headers: request.headers }),
 		listManagedActors(locals.db, session.user.id),
 	]);
