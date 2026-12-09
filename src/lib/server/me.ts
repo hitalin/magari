@@ -507,6 +507,25 @@ export async function addEventHost(
 	return { name: actor.name };
 }
 
+// 写した会を、主催が引き取る。本人を主催にして source を外すと、本人が載せた会と同じになる
+// （直せる、検索に載る、取り込みは書き換えない）。引き取れる会かは呼ぶ側が確かめる（eventClaimX）
+export async function claimEvent(
+	db: Db,
+	eventId: string,
+	actorId: string,
+): Promise<void> {
+	await db.batch([
+		db
+			.insert(eventHosts)
+			.values({ eventId, actorId, role: "host" })
+			.onConflictDoNothing(),
+		db
+			.update(events)
+			.set({ source: null, updatedAt: new Date() })
+			.where(eq(events.id, eventId)),
+	]);
+}
+
 // 主催を外す。最後の 1 人は外せない（外せたら true）
 export async function removeEventHost(
 	db: Db,

@@ -4,6 +4,7 @@ import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { formatDay, formatWhen } from "#lib/date.ts";
+import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
@@ -44,6 +45,8 @@ const canEdit = $derived(
 				? !!event.space && viewer.managed.includes(event.space.handle)
 				: event.hosts.some((h) => viewer.managed.includes(h.handle))),
 );
+// 写した会の告知が X のアカウントなら、その本人が引き取れる
+const claimX = $derived(eventClaimX(event));
 // 開けた直後（/new からの ?opened）。あとは貼るだけ、を先頭に出す
 const opened = $derived(
 	page.url.searchParams.has("opened") && event.status === "published",
@@ -199,6 +202,7 @@ async function printFlyer() {
 			<p class="mt-8 text-xs leading-relaxed text-dim">
 				{#if event.source?.endsWith('/manual')}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の告知をもとに、まがりが載せた情報です（ご本人が載せたものではありません）。{:else if event.source}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}が公開している予定表から、まがりが写した情報です（ご本人が載せたものではありません）。{:else if event.byOperator}{event.space?.name ?? 'ハコ'}の許しを得て、まがりが載せた情報です。{:else if event.postedBySpace}{event.space?.name ?? 'ハコ'}が載せた情報です。{:else}載せた人が書いた内容です。{/if}日時や場所は変わることがあるので、行く前に{#if event.url}<a href={event.url} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">主催の告知</a>{:else}主催の告知{/if}で確かめてください。
 				この掲載に問題があれば<a href="/contact?kind=takedown&about=/e/{event.id}" class="underline underline-offset-2 hover:text-accent-ink">運営に連絡</a>できます。
+				{#if claimX}X の @{claimX} の方は、この会を<a href="/e/{event.id}/claim" class="underline underline-offset-2 hover:text-accent-ink">引き取れます</a>。{/if}
 				{#if event.source}<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a> · <a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>{:else if event.postedBySpace}<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a>{/if}
 			</p>
 			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->

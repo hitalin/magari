@@ -331,6 +331,9 @@ async function importCalendar(
 						url: r.url,
 						updatedAt: now,
 					},
+					// 主催が引き取った会（source を外してある）は本人のものなので、書き換えない。
+					// 同じ ID のまま残るので、写し直して二つ並ぶこともない
+					setWhere: isNotNull(events.source),
 				}),
 		);
 		await db.batch(stmts as [(typeof stmts)[number], ...typeof stmts]);

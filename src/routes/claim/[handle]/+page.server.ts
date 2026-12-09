@@ -1,5 +1,5 @@
 import { error, fail, redirect } from "@sveltejs/kit";
-import { claimX, sameX } from "#lib/server/claim.ts";
+import { checkX, claimX } from "#lib/server/claim.ts";
 import { getActorByHandle } from "#lib/server/events.ts";
 import { requireActor } from "#lib/server/me.ts";
 import { addMember } from "#lib/server/spaces.ts";
@@ -27,36 +27,8 @@ export const actions: Actions = {
 		const { handle } = params;
 		const { actor: me } = requireActor(locals, `/claim/${handle}`);
 		const { x } = await claimable(locals, handle);
-		const accounts = await locals.auth.api.listUserAccounts({
-			headers: request.headers,
-		});
-		const twitter = accounts.find((a) => a.providerId === "twitter");
-		if (!twitter)
-			return fail(403, {
-				error: `X をつないでいません。「自分」のページで @${x} をつなぐか、@${x} でログインし直してください。`,
-			});
-		// ユーザーに覚えてある X の ID は本人が書き換えられるので、いまの ID を X に聞く
-		let username: unknown;
-		try {
-			const info = await locals.auth.api.accountInfo({
-				query: { accountId: twitter.id },
-				headers: request.headers,
-			});
-			username = (info?.data as { data?: { username?: unknown } })?.data
-				?.username;
-		} catch (e) {
-			// X が応えない・トークンが切れている。下の「確かめられませんでした」へ
-			console.error("claim: X に確かめられなかった", e);
-		}
-		if (typeof username !== "string")
-			return fail(502, {
-				error:
-					"X に確かめられませんでした。X でログインし直してから、もう一度試してください。",
-			});
-		if (!sameX(x, username))
-			return fail(403, {
-				error: `いまつないでいる X は @${username} です。@${x} でログインし直してください。`,
-			});
+		const no = await checkX(locals, request, x);
+		if (no) return fail(no.status, { error: no.error });
 		const added = await addMember(locals.db, handle, me.handle);
 		if ("error" in added) return fail(400, { error: added.error });
 		redirect(303, `/@${handle}/edit`);

@@ -1,0 +1,42 @@
+import { fail, redirect } from "@sveltejs/kit";
+import { and, eq, isNull } from "drizzle-orm";
+import { eventClaimX } from "#lib/event-claim.ts";
+import { checkX } from "#lib/server/claim.ts";
+import { eventHosts, events } from "#lib/server/db/schema.ts";
+import { claimEvent, requireActor } from "#lib/server/me.ts";
+import type { Actions, PageServerLoad } from "./$types";
+
+// 引き取れるのは、店の予定表から写した、主催のいない会で、告知が X のアカウントのもの。
+// ほかの会は会のページへ戻す（無い会はそこで 404）
+async function claimable(locals: App.Locals, id: string) {
+	const [event] = await locals.db
+		.select({ title: events.title, source: events.source, url: events.url })
+		.from(events)
+		.where(and(eq(events.id, id), isNull(events.hiddenAt)))
+		.limit(1);
+	const hosts = await locals.db
+		.select({ actorId: eventHosts.actorId })
+		.from(eventHosts)
+		.where(eq(eventHosts.eventId, id));
+	const x = event && eventClaimX({ ...event, hosts });
+	if (!x) redirect(303, `/e/${id}`);
+	return { x, title: event.title };
+}
+
+export const load: PageServerLoad = async ({ locals, params }) => ({
+	...(await claimable(locals, params.id)),
+	id: params.id,
+	loggedIn: !!locals.session,
+});
+
+export const actions: Actions = {
+	default: async ({ locals, params, request }) => {
+		const { id } = params;
+		const { actor: me } = requireActor(locals, `/e/${id}/claim`);
+		const { x } = await claimable(locals, id);
+		const no = await checkX(locals, request, x);
+		if (no) return fail(no.status, { error: no.error });
+		await claimEvent(locals.db, id, me.id);
+		redirect(303, `/e/${id}/edit`);
+	},
+};

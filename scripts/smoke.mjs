@@ -52,7 +52,9 @@ INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,upda
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u3','運営','admin@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s3','${ADMIN_TOKEN}','u3',${now + 3600}000,${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a3','hitalin','person','u3','運営','[]','[]',${now},${now});
-INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a4','smoke_vacant','space','空き家','[]','[]',${now},${now});`,
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a4','smoke_vacant','space','空き家','[]','[]',${now},${now});
+INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmxxxxx','写した会',${now + 86400},'published','a4','https://x.com/smoke_x/status/1','smoke/main','x1',${now},${now});
+INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmyyyyy','告知のない会',${now + 86400},'published','a4','https://example.invalid/','smoke/main','x2',${now},${now});`,
 );
 wrangler(
 	"d1",
@@ -727,6 +729,23 @@ check("ハコの予定表は、読めるものだけつなげる", async () => {
 		assert.equal(res.status, 200);
 		assert.match(await res.text(), /この先の [1-9]\d* 件の会を写しました/);
 	}
+});
+
+check("写した会は、告知に書かれた X の本人だけが引き取れる", async () => {
+	// 告知が X のアカウントの会にだけ、入口が出る
+	const page = await (await get("/e/smkcmxxxxx")).text();
+	assert.match(page, /\/e\/smkcmxxxxx\/claim/);
+	assert.match(await (await get("/e/smkcmxxxxx/claim")).text(), /@smoke_x/);
+	assert.doesNotMatch(await (await get("/e/smkcmyyyyy")).text(), /\/claim"/);
+	const other = await get("/e/smkcmyyyyy/claim");
+	assert.equal(other.status, 303);
+	assert.equal(other.headers.get("location"), "/e/smkcmyyyyy");
+	// その X をつないでいない人は断る。会は写した会のまま（直せない）
+	assert.equal((await post("/e/smkcmxxxxx/claim", {})).status, 403);
+	assert.equal(
+		(await get("/e/smkcmxxxxx/edit", { cookie: SESSION })).status,
+		404,
+	);
 });
 
 check(

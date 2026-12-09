@@ -14,3 +14,45 @@ export function sameX(xHandle: string, username: unknown): boolean {
 		username.toLowerCase() === xHandle.toLowerCase()
 	);
 }
+
+// ログイン中の人がいまつないでいる X が @x かを、X に聞いて確かめる。通れば null、通らなければ画面に出す断り。
+// ユーザーに覚えてある X の ID は本人が書き換えられるので使わない
+export async function checkX(
+	locals: App.Locals,
+	request: Request,
+	x: string,
+): Promise<{ status: number; error: string } | null> {
+	const accounts = await locals.auth.api.listUserAccounts({
+		headers: request.headers,
+	});
+	const twitter = accounts.find((a) => a.providerId === "twitter");
+	if (!twitter)
+		return {
+			status: 403,
+			error: `X をつないでいません。「自分」のページで @${x} をつなぐか、@${x} でログインし直してください。`,
+		};
+	let username: unknown;
+	try {
+		const info = await locals.auth.api.accountInfo({
+			query: { accountId: twitter.id },
+			headers: request.headers,
+		});
+		username = (info?.data as { data?: { username?: unknown } })?.data
+			?.username;
+	} catch (e) {
+		// X が応えない・トークンが切れている。下の「確かめられませんでした」へ
+		console.error("claim: X に確かめられなかった", e);
+	}
+	if (typeof username !== "string")
+		return {
+			status: 502,
+			error:
+				"X に確かめられませんでした。X でログインし直してから、もう一度試してください。",
+		};
+	if (!sameX(x, username))
+		return {
+			status: 403,
+			error: `いまつないでいる X は @${username} です。@${x} でログインし直してください。`,
+		};
+	return null;
+}
