@@ -158,27 +158,26 @@ async function printPoster() {
 <!-- ハコ（箱）のページは段ボールの看板。ポスターがあれば、看板の右に貼る（狭い画面では看板の下のほう） -->
 <header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8 {actor.posterUrl ? 'md:flex md:items-start md:gap-8' : ''}">
 <div class="min-w-0 flex-1">
-	<!-- 左上に顔、同じ行の真ん中に編集とモデレーション、その下に名前・@ID・ひとこと・リンク。
-	     両脇を同じ幅の列にして真ん中に置く。幅が足りなければ右の列から縮み、ボタンは顔の隣へ寄る -->
-	<!-- 顔の列は、顔の幅より狭くしない（ボタンは読み込みのあとから出るので、出た拍子に顔がつぶれて動く） -->
-	<div class="grid grid-cols-[minmax(5rem,1fr)_auto_minmax(0,1fr)] items-start gap-1.5 sm:grid-cols-[minmax(6rem,1fr)_auto_minmax(0,1fr)] sm:gap-2">
+	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。その下にひとこと・リンク -->
+	<div class="flex items-center gap-4 sm:gap-5">
 		{#if icon}
 			<Picture src={icon} alt="" sizes="6rem" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
 		{:else}
 			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...actor.name][0]}</span>
 		{/if}
-		{#if canEdit}
-			<!-- ごく狭い画面（幅 360px ほど）だけ、はみ出さないよう折り返す -->
-			<div class="flex flex-wrap justify-center gap-2">
-				<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
-				<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
-			</div>
-		{/if}
+		<div class="min-w-0 flex-1">
+			<h1 class="text-[clamp(1.5rem,3vw,2rem)] leading-tight">{actor.name}</h1>
+			<p class="mt-1 text-sm text-muted">
+				@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
+			</p>
+			{#if canEdit}
+				<div class="mt-2 flex flex-wrap gap-2">
+					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
+					<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
+				</div>
+			{/if}
+		</div>
 	</div>
-	<h1 class="mt-3 text-[clamp(1.5rem,3vw,2rem)] leading-tight">{actor.name}</h1>
-	<p class="mt-1 text-sm text-muted">
-		@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
-	</p>
 	{#if actor.catch}<p class="mt-3 font-serif text-lg text-accent-ink">{actor.catch}</p>{/if}
 	{#if actor.summary}<p class="mt-3 max-w-[34em] whitespace-pre-line">{actor.summary}</p>{/if}
 	{#if unofficial}
