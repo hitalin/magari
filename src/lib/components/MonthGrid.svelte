@@ -21,6 +21,7 @@ let {
 	compact = false,
 	week = false,
 	anchorDays,
+	anchorHref = "",
 	onmove,
 }: {
 	year: number;
@@ -32,6 +33,8 @@ let {
 	week?: boolean;
 	// 同じページの一覧（DayList）に出ている日。狭い画面では、その日の升を押すと一覧のその日へ飛ぶ
 	anchorDays?: Set<string>;
+	// 一覧が別のタブにあるとき、そのタブへの行き先（ハコのページの "?tab=timeline"）
+	anchorHref?: string;
 	// 渡すと、月の移動でページを替えずに、その場で月だけを替える（ハコのページ）。null は今月。
 	// 渡さなければ、みんなのカレンダー（/calendar）の月へ飛ぶ
 	onmove?: (to: { year: number; month: number } | null) => void;
@@ -121,7 +124,7 @@ $effect(() => {
 					<!-- 狭い画面の升には題が 2〜3 文字しか入らないので、件数だけを出す。押すと下の一覧のその日へ -->
 					{#if count > 0}
 						{#if inMonth && anchorDays?.has(day)}
-							<a href="#d-{day}" class="day-tap" aria-label="{Number(day.slice(5, 7))}月{Number(day.slice(-2))}日の間 {count} 件"><span>{count}</span></a>
+							<a href="{anchorHref}#d-{day}" class="day-tap" aria-label="{Number(day.slice(5, 7))}月{Number(day.slice(-2))}日の間 {count} 件"><span>{count}</span></a>
 						{:else}
 							<span class="day-tap"><span>{count}</span><span class="sr-only">件</span></span>
 						{/if}
@@ -142,7 +145,7 @@ $effect(() => {
 							</a>
 						{:else}
 							<a
-								href="/@{item.actor.handle}#d-{day}"
+								href="/@{item.actor.handle}?tab=timeline#d-{day}"
 								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
 								title="{item.actor.name} の間 {item.events.length} 件"
 							>

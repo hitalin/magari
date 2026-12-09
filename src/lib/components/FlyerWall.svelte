@@ -50,7 +50,7 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 		{:else}
 			{@const first = item.events[0]}
 			{@const gid = `${key}-${item.actor.handle}`}
-			<a href="/@{item.actor.handle}#d-{key}" class="flyer-pin" style="--tilt: {flyerStyle(gid).tilt}deg" aria-label="{item.actor.name}（{formatDay(first.startsAt)}の間 {item.events.length} 件）">
+			<a href="/@{item.actor.handle}?tab=timeline#d-{key}" class="flyer-pin" style="--tilt: {flyerStyle(gid).tilt}deg" aria-label="{item.actor.name}（{formatDay(first.startsAt)}の間 {item.events.length} 件）">
 				<Flyer id={gid} title={item.actor.name} startsAt={first.startsAt} endsAt={null} allDay count={item.events.length} />
 			</a>
 		{/if}

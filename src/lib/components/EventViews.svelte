@@ -24,32 +24,3 @@ const views = [
 </nav>
 {@render children?.()}
 </div>
-
-<style>
-	.views {
-		display: flex;
-		width: fit-content;
-		gap: 2px;
-		padding: 3px;
-		border: 1px solid var(--color-line);
-		border-radius: calc(var(--radius-md) + 3px);
-		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-		font-size: 0.8125rem;
-		font-weight: 600;
-	}
-	.views > a {
-		padding: 0.3rem 0.9rem;
-		border-radius: var(--radius-md);
-		color: var(--color-muted);
-		transition:
-			color 0.15s,
-			background-color 0.15s;
-	}
-	.views > a:hover,
-	.views > a[aria-current] {
-		color: var(--color-text);
-	}
-	.views > a[aria-current] {
-		background: var(--color-surface-2);
-	}
-</style>

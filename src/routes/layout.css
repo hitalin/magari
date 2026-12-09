@@ -230,6 +230,33 @@ h4 {
 	.more:hover {
 		text-decoration-color: currentColor;
 	}
+	/* 見せ方の切り替え（イベントの一覧、ハコのページのタブ）。ひとつの枠に並べ、いまいる所だけ面を一段明るくする */
+	.views {
+		display: flex;
+		width: fit-content;
+		gap: 2px;
+		padding: 3px;
+		border: 1px solid var(--color-line);
+		border-radius: calc(var(--radius-md) + 3px);
+		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.views > a {
+		padding: 0.3rem 0.9rem;
+		border-radius: var(--radius-md);
+		color: var(--color-muted);
+		transition:
+			color 0.15s,
+			background-color 0.15s;
+	}
+	.views > a:hover,
+	.views > a[aria-current] {
+		color: var(--color-text);
+	}
+	.views > a[aria-current] {
+		background: var(--color-surface-2);
+	}
 
 	/* 日ごとの並び（タイムライン）: 日ごとに縦の点線を一本引き、日付のところに点を打つ。会のカードは線の右に並べる。
 	   広い画面では日付を線の左の列に出す。狭い画面では線の右、カードの上 */

@@ -103,12 +103,23 @@ const reviewsUrl = $derived(
 		[actor.name, address].filter(Boolean).join(" "),
 	)}`,
 );
-const sections = $derived(
+// 間取り・カレンダー・タイムラインは、同じ場所で切り替えて見せる（縦に並べると長い）。
+// いまの見せ方は URL の ?tab= に持つ。指定が無ければ、間取りのあるページは間取り、無ければタイムライン
+const tabs = $derived(
 	[
 		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
+		{ id: "calendar", label: "カレンダー" },
+		{ id: "timeline", label: "タイムライン" },
+	].filter((t): t is { id: string; label: string } => !!t),
+);
+const tab = $derived(
+	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ??
+		(actor.rooms.length ? "plan" : "timeline"),
+);
+// タブの下に続く節への目次
+const sections = $derived(
+	[
 		actor.body && { id: "about", label: "紹介" },
-		{ id: "events", label: "これからの間" },
-		data.past.length > 0 && { id: "past", label: "これまでの間" },
 		hasAccess && { id: "access", label: "アクセス" },
 	].filter((s): s is { id: string; label: string } => !!s),
 );
@@ -202,7 +213,7 @@ async function printPoster() {
 		</div>
 	{/if}
 	<!-- ページ内の目次は、長くなるハコ・団体のページだけ。人のページは短いので出さない -->
-	{#if actor.kind !== 'person' && sections.length > 1}
+	{#if actor.kind !== 'person' && sections.length}
 		<nav class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="このページ">
 			{#each sections as s (s.id)}<a href="#{s.id}" class="hover:text-accent-ink">{s.label} ›</a>{/each}
 		</nav>
@@ -224,9 +235,21 @@ async function printPoster() {
 {/if}
 </header>
 
-{#if actor.rooms.length}
+{#if canEdit && actor.kind === 'space' && !actor.rooms.length}
+	<!-- 見取り図は任意だが、管理者には載せるよう促す -->
+	<p class="mb-8 rounded-sm bg-accent-soft px-4 py-3 text-sm text-accent-ink">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit" class="underline underline-offset-2">見取り図を描きましょう ›</a></p>
+{/if}
+
+<!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない -->
+<nav class="views mb-6" aria-label="見せ方">
+	{#each tabs as t (t.id)}
+		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
+	{/each}
+</nav>
+
+{#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
-	<section id="plan" class="mb-12 scroll-mt-20">
+	<section class="mb-12">
 		<div class="section-head">
 			<h2 class="section-title">間取り</h2>
 			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
@@ -243,9 +266,37 @@ async function printPoster() {
 			<button type="button" class="btn mt-3 text-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
 		{/if}
 	</section>
-{:else if canEdit && actor.kind === 'space'}
-	<!-- 見取り図は任意だが、管理者には載せるよう促す -->
-	<p class="mb-12 rounded-sm bg-accent-soft px-4 py-3 text-sm text-accent-ink">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit" class="underline underline-offset-2">見取り図を描きましょう ›</a></p>
+{:else if tab === 'calendar'}
+	<!-- 升を押すと、タイムラインのその日へ -->
+	<section class="mb-12">
+		<MonthGrid year={calendar.year} month={calendar.month} grid={calendar.grid} events={shown && isPastMonth(shown.year, shown.month) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact onmove={moveMonth} />
+	</section>
+{:else}
+	<section class="mb-12">
+	<div class="section-head">
+		<h2 class="section-title">これからの間</h2>
+		<span class="flex items-center gap-3">
+			<a href="webcal://{page.url.host}/@{actor.handle}/feed.ics" class="more text-sm">カレンダーで購読</a>
+			<span class="chip">{upcoming.length} 間</span>
+		</span>
+	</div>
+
+	{#if upcoming.length === 0}
+		<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
+	{/if}
+	<DayList events={upcoming} collapse={false} page={actor.handle} from={today} />
+	</section>
+
+	<!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->
+	{#if data.past.length}
+		<section class="mb-12">
+			<div class="section-head">
+				<h2 class="section-title">これまでの間</h2>
+				{#if data.morePast}<a href="/@{actor.handle}/past" class="btn">すべて見る ›</a>{/if}
+			</div>
+			<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
+		</section>
+	{/if}
 {/if}
 
 {#if actor.body}
@@ -255,38 +306,8 @@ async function printPoster() {
 	</section>
 {/if}
 
-<!-- 狭い画面では一覧が先（月の升目は 1 画面ぶんあり、今日の間が遠くなる）。広い画面では月の升目が先 -->
-<section id="events" class="flex scroll-mt-20 flex-col">
-<div class="section-head">
-	<h2 class="section-title">これからの間</h2>
-	<span class="flex items-center gap-3">
-		<a href="webcal://{page.url.host}/@{actor.handle}/feed.ics" class="more text-sm">カレンダーで購読</a>
-		<span class="chip">{upcoming.length} 間</span>
-	</span>
-</div>
-
-{#if upcoming.length === 0}
-	<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
-{/if}
-<DayList events={upcoming} collapse={false} page={actor.handle} from={today} />
-<div class="mb-12 sm:order-first">
-	<MonthGrid year={calendar.year} month={calendar.month} grid={calendar.grid} events={shown && isPastMonth(shown.year, shown.month) ? shown.past : data.events} {anchorDays} compact onmove={moveMonth} />
-</div>
-</section>
-
-<!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->
-{#if data.past.length}
-	<section id="past" class="mt-12 scroll-mt-20">
-		<div class="section-head">
-			<h2 class="section-title">これまでの間</h2>
-			{#if data.morePast}<a href="/@{actor.handle}/past" class="btn">すべて見る ›</a>{/if}
-		</div>
-		<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
-	</section>
-{/if}
-
 {#if hasAccess}
-	<section id="access" class="mt-12 mb-12 scroll-mt-20">
+	<section id="access" class="mb-12 scroll-mt-20">
 		<div class="section-head"><h2 class="section-title">アクセス</h2></div>
 		<dl class="defs">
 			{#if actor.address}

@@ -12,7 +12,7 @@ let {
 const preview = $derived(events.slice(0, 3).map((e) => e.title));
 </script>
 
-<a href="/@{actor.handle}#d-{day}" class="row group">
+<a href="/@{actor.handle}?tab=timeline#d-{day}" class="row group">
 	<span class="relative block min-h-9 min-w-0 pl-12">
 		<ActorFace {actor} />
 		<span class="flex flex-wrap items-baseline gap-x-1.5 text-sm leading-snug text-muted">
