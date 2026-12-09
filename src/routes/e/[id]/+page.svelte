@@ -69,6 +69,38 @@ async function copyLink() {
 	await navigator.clipboard.writeText(cleanUrl);
 	copied = true;
 }
+// フライヤーの画像を添えて、端末の共有シートで共有する（X や Misskey の共有画面は、文とリンクしか受け取れない）。
+// 画像ファイルを渡せる端末（主にスマホ）でだけボタンを出す
+let canShareFlyer = $state(false);
+let flyerFile: File | null = null;
+// 画像を取るのに時間がかかり、端末に「押した直後ではない」と断られた。画像は取れているので、もう一度押せば開く
+let shareAgain = $state(false);
+$effect(() => {
+	canShareFlyer = !!navigator.canShare?.({
+		files: [new File([], "f.jpg", { type: "image/jpeg" })],
+	});
+});
+async function shareFlyer() {
+	if (!event.flyerUrl) return;
+	warmCard();
+	try {
+		if (!flyerFile) {
+			const blob = await (await fetch(event.flyerUrl)).blob();
+			flyerFile = new File([blob], `flyer.${blob.type.split("/")[1]}`, {
+				type: blob.type,
+			});
+		}
+		// 画像を添えるとリンクを落とす共有先があるので、リンクは文に入れる
+		await navigator.share({
+			files: [flyerFile],
+			text: `${eventShareText(event)}\n${cleanUrl}`,
+		});
+		shareAgain = false;
+	} catch (e) {
+		// 共有シートを閉じただけ（AbortError）なら何もしない
+		shareAgain = e instanceof DOMException && e.name === "NotAllowedError";
+	}
+}
 // 公開範囲で、共有（RN に当たる）と検索に出すかが決まる
 const r = $derived(reach(event.visibility));
 // 中止は題の頭に出す（X のカードや検索結果でも分かるように）。
@@ -115,6 +147,12 @@ async function printFlyer() {
 	{#if event.source || event.postedBySpace || !r.index}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
+{#snippet flyerShare()}
+	{#if canShareFlyer && event.flyerUrl}
+		<button type="button" class="btn" onclick={shareFlyer}>{shareAgain ? 'もう一度押して共有' : '画像つきで共有'}</button>
+	{/if}
+{/snippet}
+
 <article class="mt-4">
 	{#if opened}
 		<div class="panel mt-4 p-5">
@@ -123,6 +161,7 @@ async function printFlyer() {
 				{#if r.share}
 					<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X に貼る"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>に貼る</a>
 					<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey に貼る"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>に貼る</a>
+					{@render flyerShare()}
 				{/if}
 				<button type="button" class={r.share ? 'btn' : 'btn btn-primary'} onclick={copyLink}>{copied ? 'コピーしました' : 'リンクをコピー'}</button>
 			</div>
@@ -219,6 +258,7 @@ async function printFlyer() {
 					{#if r.share}
 						<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
 						<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
+						{@render flyerShare()}
 					{/if}
 					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn" download>カレンダーに入れる</a>{/if}
 				</div>
