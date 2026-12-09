@@ -30,16 +30,17 @@ export function parsePost(url: string | null): Post | null {
 	return id ? { kind: "misskey", host: u.host, id } : null;
 }
 
+// まがりは暗い画面だけなので、埋め込みも暗いテーマで開く
 export function postEmbed(url: string | null): PostEmbed | null {
 	const post = parsePost(url);
 	if (!post) return null;
 	return post.kind === "x"
 		? {
 				kind: "x",
-				src: `https://platform.twitter.com/embed/Tweet.html?id=${post.id}&dnt=true&lang=ja`,
+				src: `https://platform.twitter.com/embed/Tweet.html?id=${post.id}&dnt=true&lang=ja&theme=dark`,
 			}
 		: {
 				kind: "misskey",
-				src: `https://${post.host}/embed/notes/${post.id}`,
+				src: `https://${post.host}/embed/notes/${post.id}?colorMode=dark`,
 			};
 }

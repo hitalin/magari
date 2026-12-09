@@ -7,7 +7,7 @@ describe("postEmbed", () => {
 			postEmbed("https://x.com/naze6622/status/2118268509369323912?s=20"),
 		).toEqual({
 			kind: "x",
-			src: "https://platform.twitter.com/embed/Tweet.html?id=2118268509369323912&dnt=true&lang=ja",
+			src: "https://platform.twitter.com/embed/Tweet.html?id=2118268509369323912&dnt=true&lang=ja&theme=dark",
 		});
 		expect(postEmbed("https://mobile.twitter.com/jack/status/20")?.kind).toBe(
 			"x",
@@ -16,7 +16,7 @@ describe("postEmbed", () => {
 	it("Misskey のノートは、そのサーバーの埋め込み用のページにする", () => {
 		expect(postEmbed("https://misskey.design/notes/auka2cl1oeaf3x90")).toEqual({
 			kind: "misskey",
-			src: "https://misskey.design/embed/notes/auka2cl1oeaf3x90",
+			src: "https://misskey.design/embed/notes/auka2cl1oeaf3x90?colorMode=dark",
 		});
 	});
 	it("ポストでない URL（プロフィール、ほかのサイト、http）は埋め込まない", () => {

@@ -48,6 +48,6 @@ $effect(() => {
 		class="block w-full max-w-[550px] rounded-xl border-0"
 		class:mt-8={height > 0}
 		style:height="{height}px"
-		style:color-scheme="light"
+		style:color-scheme="dark"
 	></iframe>
 {/if}
