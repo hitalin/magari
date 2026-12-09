@@ -6,22 +6,21 @@ import {
 	encodeStrokes,
 	MAX_POINTS,
 	MAX_STROKES,
-	markerHalf,
 	ORIGIN_X,
 	OVERPAINT,
-	outline,
 	parseStrokes,
 	type Scribble,
 	SIZES,
 	type Stroke,
-	sprayDrips,
-	sprayHalf,
 	type Tool,
 	VISIBLE,
 	WALL_H,
 	WALL_W,
 } from "#lib/graffiti.ts";
+import { drawStroke, shapes, TOOLS, WIDTH } from "#lib/graffiti-draw.ts";
+import { hand } from "#lib/graffiti-hand.svelte.ts";
 import { page } from "$app/state";
+import GraffitiTools from "./GraffitiTools.svelte";
 
 // 地面（アスファルト）の落書き。どのページでも同じ 1 枚の地面で、ページの中身はその上に載っている。
 // ページ（ハコ・団体・人）と会は、持ち主が壁を開けていればそこだけの壁になり（ページの load が返す wall が、その壁の鍵）、
@@ -30,28 +29,6 @@ import { page } from "$app/state";
 // 線は中身の後ろ（z-index: -1 の canvas）に描く。チョークを持っている間だけ、中身の前へ出す。canvas は画面とその上下ぶんの大きさでページの中に置き、
 // スクロールで端が近づいたら置き直す（スクロールのたびに描き直すと、ブラウザの流れに 1 コマ遅れて絵が揺れる）。
 
-// 道具ごとの太さ（px。太さ「中」のとき）
-const WIDTH: Record<Tool, number> = {
-	chalk: 3,
-	crayon: 8,
-	marker: 10,
-	paint: 18,
-	spray: 15,
-	eraser: 28,
-};
-// 道具箱に並べる順。3 つ目は絵（24px の線画）
-const TOOLS: [Tool, string, string][] = [
-	["chalk", "チョーク", "M5 19h3L19 8l-3-3L5 16z"],
-	[
-		"crayon",
-		"クレヨン",
-		"M4 20l1-4.6L16.4 4.1l3.5 3.6L8.6 19zM8.6 11.8l3.5 3.6M12.8 7.6l3.6 3.6",
-	],
-	["marker", "マーカー", "M4 20h5l2-2-5-5-2 2zM8 11l7-7 5 5-7 7"],
-	["paint", "ペンキ", "M4 4h13v5H4zM17 6.5h3V12h-8v3M10.5 15h3v6h-3z"],
-	["spray", "スプレー", "M9 10h7v11H9zM11 10V7h3v3M5 4h.01M5 8h.01M7.5 6h.01"],
-	["eraser", "消しゴム", "M8 19l-4-4L14 5l6 6-8 8zM9 10l6 6M8 19h12"],
-];
 // canvas は画面より上下に PAD 倍ずつ広く描いて、ページの中に置く（スクロールはブラウザが滑らかに流す）
 const PAD = 0.5;
 const MAX_PIXELS = 12_000_000;
@@ -65,10 +42,11 @@ const ROLLER = 130;
 
 let canvas: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D | null = null;
-let holding = $state(false);
-let tool = $state<Tool>("chalk");
-let color = $state(0);
-let size = $state(1);
+// 持っている道具は、フライヤーの紙（FlyerDraw）からも読む
+const holding = $derived(hand.holding);
+const tool = $derived(hand.tool);
+const color = $derived(hand.color);
+const size = $derived(hand.size);
 let dpr = 1;
 // いま canvas を置いている所（ページの上端から）
 let base = 0;
@@ -78,6 +56,10 @@ const shown = (): string | null =>
 let wall = shown();
 // 壁の無いページ（落書きできない）
 const closed = $derived(page.data.wall === null);
+// 壁の無いページでチョークを持てるのは、フライヤーの紙がある間だけ
+$effect(() => {
+	if (closed && !hand.papers) hand.holding = false;
+});
 let scribbles = $state.raw<Scribble[]>([]);
 // まだ残していない線
 let pending = $state.raw<Stroke[]>([]);
@@ -116,159 +98,6 @@ const visible = $derived(
 		];
 	}),
 );
-
-type Point = [number, number];
-// 1 本の線を、塗る形の重なりにしたもの。width があれば線として引き、無ければ中を塗る
-type Shape = { path: Path2D; alpha: number; width?: number };
-// 残した線は変わらないので、形は 1 度だけ作る（スクロールのたびに全部描き直すため）
-const shapes = new WeakMap<Stroke, Shape[]>();
-
-// 点と点の中間を通る曲線でつなぎ、角を丸める
-function curve(path: Path2D, points: Point[], closed: boolean) {
-	const n = points.length;
-	const mid = (a: Point, b: Point): Point => [
-		(a[0] + b[0]) / 2,
-		(a[1] + b[1]) / 2,
-	];
-	if (closed) {
-		path.moveTo(...mid(points[n - 1], points[0]));
-		for (let i = 0; i < n; i++)
-			path.quadraticCurveTo(
-				...points[i],
-				...mid(points[i], points[(i + 1) % n]),
-			);
-		path.closePath();
-		return;
-	}
-	path.moveTo(...points[0]);
-	for (let i = 1; i < n - 1; i++)
-		path.quadraticCurveTo(...points[i], ...mid(points[i], points[i + 1]));
-	path.lineTo(...points[n - 1]);
-}
-
-function shape({ tool, size, points }: Stroke): Shape[] {
-	const w = WIDTH[tool] * SIZES[size];
-	const path = new Path2D();
-	if (tool === "marker") {
-		curve(path, outline(points, markerHalf(points, w)), true);
-		return [{ path, alpha: 1 }];
-	}
-	if (tool !== "spray") {
-		curve(path, points, false);
-		return [{ path, alpha: tool === "chalk" ? 0.9 : 1, width: w }];
-	}
-	// スプレー: 芯の外に薄い霧を重ね、まわりに飛沫を散らし、止めていた所から垂らす
-	const pts = points.filter(
-		(p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1],
-	);
-	const half = sprayHalf(pts, w);
-	const widened = (by: number) => {
-		const mist = new Path2D();
-		curve(
-			mist,
-			outline(
-				pts,
-				half.map((h) => h + w * by),
-			),
-			true,
-		);
-		return mist;
-	};
-	curve(path, outline(pts, half), true);
-	for (const { x, y, length } of sprayDrips(points, w)) {
-		const r = Math.max(1.2, w * 0.1);
-		curve(
-			path,
-			outline(
-				[
-					[x, y],
-					[x, y + length / 2],
-					[x, y + length],
-				],
-				[r, r * 0.7, r * 1.15],
-			),
-			true,
-		);
-	}
-	const specks = new Path2D();
-	for (const [i, [x, y]] of pts.entries()) {
-		// 同じ絵はいつも同じ所に飛沫が出る
-		const rnd = (k: number) =>
-			Math.abs(Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453) %
-			1;
-		const a = rnd(1) * Math.PI * 2;
-		const d = half[i] + w * (0.2 + rnd(2) * 0.9);
-		const sx = x + Math.cos(a) * d;
-		const sy = y + Math.sin(a) * d;
-		specks.moveTo(sx, sy);
-		specks.arc(sx, sy, 0.5 + rnd(3) * 0.9, 0, Math.PI * 2);
-	}
-	return [
-		{ path: widened(0.62), alpha: 0.05 },
-		{ path: widened(0.42), alpha: 0.09 },
-		{ path: widened(0.26), alpha: 0.14 },
-		{ path: widened(0.12), alpha: 0.22 },
-		{ path: specks, alpha: 0.6 },
-		{ path, alpha: 0.95 },
-	];
-}
-
-// チョークは粉なので、色を粒の模様にして引く（マーカーやペンキは地面の目を埋めるので、べた塗り）。
-// クレヨンは蝋なので、粒が大きく、乗った所は濃い（地面の目の低い所には乗らず、そこだけ抜ける）
-const grains = new Map<string, CanvasPattern | null>();
-function grain(c: CanvasRenderingContext2D, color: number, crayon: boolean) {
-	const key = `${crayon ? "k" : "c"}${color}`;
-	let pattern = grains.get(key);
-	if (pattern === undefined) {
-		const tile = document.createElement("canvas");
-		tile.width = tile.height = 96;
-		const t = tile.getContext("2d");
-		if (t) {
-			t.fillStyle = COLORS[color];
-			const cell = crayon ? 2 : 1;
-			for (let y = 0; y < 96; y += cell)
-				for (let x = 0; x < 96; x += cell) {
-					const r = Math.random();
-					if (r < (crayon ? 0.3 : 0.45)) continue;
-					t.globalAlpha = crayon ? 0.8 + r * 0.2 : r;
-					t.fillRect(x, y, cell, cell);
-				}
-		}
-		pattern = c.createPattern(tile, "repeat");
-		grains.set(key, pattern);
-	}
-	return pattern ?? COLORS[color];
-}
-
-// fade: 古さによる薄さ（1 がそのまま）。live: いま引いている線（点が増えるので、形を毎回作る）
-function drawStroke(
-	c: CanvasRenderingContext2D,
-	stroke: Stroke,
-	fade = 1,
-	live = false,
-) {
-	let parts = live ? undefined : shapes.get(stroke);
-	if (!parts) {
-		parts = shape(stroke);
-		if (!live) shapes.set(stroke, parts);
-	}
-	// 消しゴムは色を塗らず、それまでに描いた線を抜く（古さで薄くはしない）
-	const erasing = stroke.tool === "eraser";
-	c.globalCompositeOperation = erasing ? "destination-out" : "source-over";
-	const style =
-		stroke.tool === "chalk" || stroke.tool === "crayon"
-			? grain(c, stroke.color, stroke.tool === "crayon")
-			: COLORS[stroke.color];
-	c.strokeStyle = style;
-	c.fillStyle = style;
-	for (const { path, alpha, width } of parts) {
-		c.globalAlpha = erasing ? 1 : alpha * fade;
-		if (width) {
-			c.lineWidth = width;
-			c.stroke(path);
-		} else c.fill(path);
-	}
-}
 
 // 画面とその上下（画面の高さの PAD 倍ずつ）を描き直す
 function paint() {
@@ -426,7 +255,7 @@ $effect(() => {
 	untrack(() => {
 		save(true);
 		wall = next;
-		if (next === null) holding = false;
+		if (next === null) hand.holding = false;
 		pending = [];
 		scribbles = [];
 		remote.clear();
@@ -505,6 +334,8 @@ function down(e: PointerEvent) {
 		schedule();
 		return;
 	}
+	// 壁の無いページでは、地面には描けない（描けるのはフライヤーの紙だけ）
+	if (closed) return;
 	clearTimeout(saveTimer);
 	notice = "";
 	current = { tool, color, size, points: [at(e)] };
@@ -597,7 +428,7 @@ async function save(leaving = false) {
 }
 
 function toggle() {
-	holding = !holding;
+	hand.holding = !hand.holding;
 	notice = "";
 	fingers.clear();
 	if (!holding) save();
@@ -627,35 +458,12 @@ function toggle() {
 	{/if}
 {/if}
 
-{#if !closed}
+{#if !closed || hand.papers}
 <div class="hand">
 	{#if holding}
-		<!-- 道具箱。上から道具・色・太さ、いちばん下に一言（お絵描きアプリの並び） -->
-		<div class="tools" role="toolbar" aria-label="落書きの道具">
-			<div class="tool-row" role="group" aria-label="道具">
-				{#each TOOLS as [t, label, icon] (t)}
-					<button type="button" class:on={tool === t} aria-pressed={tool === t} aria-label={label} title={label} onclick={() => (tool = t)}>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
-					</button>
-				{/each}
-			</div>
-			<div class="color-row" class:off={tool === 'eraser'}>
-				<span class="now" style="background: {COLORS[color]}" aria-hidden="true"></span>
-				<div class="colors" role="group" aria-label="色">
-					{#each COLORS as c, i (c)}
-						<button type="button" class:on={color === i} style="background: {c}" aria-pressed={color === i} aria-label={COLOR_NAMES[i]} title={COLOR_NAMES[i]} onclick={() => (color = i)}></button>
-					{/each}
-				</div>
-			</div>
-			<div class="sizes" role="group" aria-label="太さ">
-				{#each ['細い', '中くらい', '太い'] as label, i (label)}
-					<button type="button" class:on={size === i} aria-pressed={size === i} aria-label={label} title={label} onclick={() => (size = i)}>
-						<span style="height: {3 + i * 5}px; background: {tool === 'eraser' ? 'var(--color-dim)' : COLORS[color]}"></span>
-					</button>
-				{/each}
-			</div>
-			<p class="status {notice ? 'text-accent-ink' : 'text-muted'}" role="status">{notice || `${toolLabel}。描いた線はそのまま残ります。`}{#if !notice}<span class="touch">指 2 本で地面を動かせます。</span>{/if}</p>
-		</div>
+		<GraffitiTools bind:tool={hand.tool} bind:color={hand.color} bind:size={hand.size}>
+			<p class="status {notice ? 'text-accent-ink' : 'text-muted'}" role="status">{notice || (closed ? `${toolLabel}。フライヤーの紙に描けます。` : `${toolLabel}。描いた線はそのまま残ります。`)}{#if !notice}<span class="touch">指 2 本で地面を動かせます。</span>{/if}</p>
+		</GraffitiTools>
 	{/if}
 	<button type="button" class="chalk" class:holding aria-pressed={holding} aria-label={holding ? 'チョークを置く' : '落書きする'} title={holding ? 'チョークを置く' : '落書きする'} onclick={toggle}>
 		<!-- 白墨と、引いた線。持つと白墨が立って、いまの色になる -->
@@ -733,97 +541,6 @@ function toggle() {
 		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
 		transform: translate(-50%, -50%);
 		pointer-events: none;
-	}
-	.tools {
-		display: grid;
-		width: min(15rem, calc(100vw - 5.5rem));
-		border: 1px solid var(--color-line);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-	}
-	.tools > * {
-		padding: 0.5rem 0.6rem;
-	}
-	.tools > * + * {
-		border-top: 1px solid var(--color-line);
-	}
-	.tool-row {
-		display: grid;
-		grid-template-columns: repeat(6, 1fr);
-		gap: 0.25rem;
-	}
-	.tool-row button {
-		display: grid;
-		place-items: center;
-		aspect-ratio: 1;
-		border-radius: 4px;
-		color: var(--color-muted);
-	}
-	.tool-row button:hover {
-		background: var(--color-surface-2);
-		color: var(--color-text);
-	}
-	.tool-row button.on {
-		background: var(--color-accent);
-		color: #1a1206;
-	}
-	.tool-row svg {
-		width: 1.35rem;
-		height: 1.35rem;
-	}
-	.color-row {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-	.color-row.off {
-		opacity: 0.35;
-	}
-	/* いまの色 */
-	.now {
-		flex: none;
-		width: 2.6rem;
-		height: 2.6rem;
-		border: 2px solid var(--color-text);
-		border-radius: 4px;
-	}
-	.colors {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 0.25rem;
-		flex: 1;
-	}
-	.colors button {
-		height: 1.2rem;
-		border-radius: 2px;
-		/* 黒の缶も、道具箱の地から見分けられるように */
-		box-shadow: inset 0 0 0 1px var(--color-line);
-	}
-	.colors button.on {
-		outline: 2px solid var(--color-text);
-		outline-offset: 1px;
-	}
-	.sizes {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 0.25rem;
-	}
-	.sizes button {
-		display: grid;
-		align-items: center;
-		height: 1.9rem;
-		padding-inline: 0.5rem;
-		border-radius: 4px;
-	}
-	.sizes button:hover {
-		background: var(--color-surface-2);
-	}
-	.sizes button.on {
-		background: var(--color-surface-2);
-		outline: 1px solid var(--color-text);
-	}
-	.sizes span {
-		border-radius: 9999px;
 	}
 	.status {
 		font-size: 0.7rem;

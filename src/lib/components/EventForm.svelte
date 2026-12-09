@@ -2,11 +2,13 @@
 import Field from "#lib/components/Field.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
+import FlyerDraw from "#lib/components/FlyerDraw.svelte";
 import FlyerPicker from "#lib/components/FlyerPicker.svelte";
 import { dayKey } from "#lib/date.ts";
 import type { EventFormValues } from "#lib/event-form.ts";
 import type { Room } from "#lib/floor-plan.ts";
 import { type FlyerLook, flyerStyle } from "#lib/flyer.ts";
+import { hand } from "#lib/graffiti-hand.svelte.ts";
 import { REPEATS, type Repeat, repeatRule, ruleLabel } from "#lib/repeat.ts";
 import { page } from "$app/state";
 
@@ -143,6 +145,14 @@ function pickFile() {
 	if (preview) URL.revokeObjectURL(preview);
 	const file = fileInput?.files?.[0];
 	preview = file ? URL.createObjectURL(file) : null;
+}
+// 描いた絵は、選んだ画像と同じ欄に入れる
+function drawn(file: File) {
+	if (!fileInput) return;
+	const files = new DataTransfer();
+	files.items.add(file);
+	fileInput.files = files.files;
+	pickFile();
 }
 function clearFile() {
 	if (fileInput) fileInput.value = "";
@@ -290,14 +300,16 @@ function clearFile() {
 	<form method="POST" action="?/save" enctype="multipart/form-data" class="detail-cols md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
 		<input type="hidden" name="id" value={v.id} />
 		<div class="detail-flyer">
-			{#if preview && !posting}
-				<div class="flyer-pin mx-auto mb-5 w-full max-w-[20rem] md:max-w-none"><img src={preview} alt="選んだフライヤー" /></div>
-			{:else}
-				<!-- スマホでは大きいビラを出さず、型の見本だけにして、打つ欄を最初の画面に入れる -->
-				<div class="flyer-pin mx-auto mb-5 hidden w-full md:block">
-					<Flyer {...flyer} look={chosen} />
-				</div>
-			{/if}
+			<!-- スマホでは大きいビラを出さず、型の見本だけにして、打つ欄を最初の画面に入れる（選んだ画像と、描いている紙は出す） -->
+			<div class="flyer-pin mx-auto mb-5 w-full {(preview && !posting) || hand.holding ? 'max-w-[20rem] md:max-w-none' : 'hidden md:block'}">
+				<FlyerDraw ondone={drawn}>
+					{#if preview && !posting}
+						<img src={preview} alt="選んだフライヤー" />
+					{:else}
+						<Flyer {...flyer} look={chosen} />
+					{/if}
+				</FlyerDraw>
+			</div>
 			<!-- 画像を選んでも型と差し色は送る（あとで自動のビラに戻したときに使う） -->
 			<div hidden={!!preview && !posting}><FlyerPicker bind:look={chosen} {...flyer} /></div>
 			<!-- ほかの人の会は、主催の画像を載せないので自動のビラだけ。選んだ画像は送らずに持っておく -->

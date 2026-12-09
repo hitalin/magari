@@ -1,6 +1,7 @@
 <script lang="ts">
 import EventForm from "#lib/components/EventForm.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
+import FlyerDraw from "#lib/components/FlyerDraw.svelte";
 import FlyerPicker from "#lib/components/FlyerPicker.svelte";
 import WallControl from "#lib/components/WallControl.svelte";
 import { flyerStyle } from "#lib/flyer.ts";
@@ -22,6 +23,15 @@ const flyer = $derived({
 });
 // ハコが載せたほかの人の会は、フライヤーの画像・主催・壁を持たない
 const others = $derived(data.postedBySpace);
+// 描いた絵は、選んだ画像と同じ口から上げる
+let fileInput = $state<HTMLInputElement>();
+function drawn(file: File) {
+	if (!fileInput?.form) return;
+	const files = new DataTransfer();
+	files.items.add(file);
+	fileInput.files = files.files;
+	fileInput.form.requestSubmit();
+}
 </script>
 
 <svelte:head><title>間を編集 | ◱</title></svelte:head>
@@ -38,11 +48,13 @@ const others = $derived(data.postedBySpace);
 	<div class="detail-cols mt-8">
 		<div class="detail-flyer">
 			<div class="flyer-pin mx-auto w-full max-w-[20rem] md:max-w-none" style="--tilt: {flyerStyle(data.id).tilt / 2}deg">
-				{#if data.flyer.url}
-					<img src={data.flyer.url} alt="今のフライヤー" />
-				{:else}
-					<Flyer {...flyer} {look} />
-				{/if}
+				<FlyerDraw ondone={drawn}>
+					{#if data.flyer.url}
+						<img src={data.flyer.url} alt="今のフライヤー" />
+					{:else}
+						<Flyer {...flyer} {look} />
+					{/if}
+				</FlyerDraw>
 			</div>
 			{#if form && 'flyerError' in form}<p class="mt-6 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{form.flyerError}</p>{/if}
 			{#if !data.flyer.url}
@@ -56,7 +68,7 @@ const others = $derived(data.postedBySpace);
 			<div class="mt-6">
 				<form method="POST" action="?/flyer" enctype="multipart/form-data">
 					<div class="flex items-center gap-2">
-						<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" required class="input min-w-0 flex-1 text-sm" />
+						<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" required bind:this={fileInput} class="input min-w-0 flex-1 text-sm" />
 						<button type="submit" class="btn shrink-0 px-4 py-1.5 text-sm">{data.flyer.url ? '差し替える' : '上げる'}</button>
 					</div>
 					{@render following()}
