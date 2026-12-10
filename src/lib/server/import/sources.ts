@@ -463,6 +463,7 @@ export const SOURCES: Source[] = [
 			address: "大阪府大阪市港区波除3-1-16 スイングプラザ弁天4階",
 			summary:
 				"本、酒、レコード、電子音楽。1930年代の工場と前衛文化をモチーフにした大阪・弁天町のBar",
+			url: "https://oktoberklub.momon-ga.online/",
 			// 店の X のヘッダー画像とアイコン
 			photo: "/sources/oktoberklub.jpg",
 			xHandle: "oktoberklub_bar",
