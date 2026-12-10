@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
-import { fullAddress } from "#lib/area.ts";
+import { ADDRESS_HIDDEN, fullAddress } from "#lib/area.ts";
 import { wallView } from "#lib/area-filter.svelte.ts";
 import {
 	gridRange,
@@ -224,7 +224,7 @@ async function printPoster() {
 	{/if}
 	<div class="pills mt-5 [&:not(:has(*))]:hidden">
 		<!-- 住所があれば、下のアクセスの表に地図・口コミへのリンクと並べて出す -->
-		{#if !actor.address && actor.region}<span class="chip chip-plain">{actor.region}</span>{/if}
+		{#if !address && actor.region}<span class="chip chip-plain">{actor.region}</span>{/if}
 		{#if actor.url}<a href={actor.url} class="chip" rel="noopener">{actor.url.replace(/^https?:\/\//, '')}</a>{/if}
 		{#each social.sns as s (s.url)}
 			<a href={s.url} class="chip gap-1.5" rel="noopener" aria-label="{SNS_NAME[s.kind]} {s.label}" title={SNS_NAME[s.kind]}>
@@ -244,7 +244,7 @@ async function printPoster() {
 		<dl class="defs mt-5 text-sm [&>*:nth-last-child(-n+2)]:border-b-0">
 			{#if actor.address}
 				<dt>住所</dt>
-				<dd><span class="mr-3 inline-block">{address}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd>
+				<dd><span class="mr-3 inline-block">{address ?? ADDRESS_HIDDEN}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd>
 			{/if}
 			{#if actor.access}<dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd>{/if}
 			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}

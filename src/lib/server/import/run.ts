@@ -119,6 +119,7 @@ async function upsertActor(
 			xHandle: a.xHandle ?? null,
 			instagram: a.instagram ?? null,
 			floorPlan: a.floorPlan ?? null,
+			address: a.address ?? null,
 			region: src.area ?? null,
 			calendarUrl: src.calendar ?? null,
 		})
@@ -132,6 +133,7 @@ async function upsertActor(
 				xHandle: a.xHandle ?? null,
 				instagram: a.instagram ?? null,
 				floorPlan: a.floorPlan ?? null,
+				address: a.address ?? null,
 				region: src.area ?? null,
 				calendarUrl: src.calendar ?? null,
 				updatedAt: new Date(),

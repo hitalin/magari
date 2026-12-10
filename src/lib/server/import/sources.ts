@@ -15,6 +15,8 @@ export type SourceActor = {
 	xHandle?: string;
 	// Instagram のユーザー名
 	instagram?: string;
+	// 住所。エリアの都道府県から書く（公式ページにあるもの）。場所を公開していない店は「非公開」（ADDRESS_HIDDEN）
+	address?: string;
 	// 間取り（floor-plan.ts の記法）。店が公開している見取り図から起こす
 	floorPlan?: string;
 	// ハコ一覧のバナー（公式ページの og:image など）。取り込みのときに R2 へ写す。
@@ -69,6 +71,7 @@ export const SOURCES: Source[] = [
 			handle: "eden",
 			kind: "space",
 			name: "イベントバーエデン本店",
+			address: "東京都豊島区千早2-18-4 富有マンション1階",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/toshima/",
 			photo:
@@ -87,6 +90,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_kanda",
 			kind: "space",
 			name: "イベントバーエデン神田",
+			address: "東京都千代田区神田多町2-11 第19岡崎ビルB1",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/kanda/",
 			photo:
@@ -105,6 +109,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_nippori",
 			kind: "space",
 			name: "イベントバーエデン日暮里",
+			address: "東京都文京区千駄木3-44-9 パレ・ドール千駄木Ⅱ B102",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://velvety-smakager-4f84d7.netlify.app/",
 			links: [
@@ -129,6 +134,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_yokohama",
 			kind: "space",
 			name: "イベントバーエデン横浜",
+			address: "神奈川県横浜市西区浅間町5-388-10 ケンモチビル2 二階",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/yokohama/",
 			photo:
@@ -147,6 +153,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_nagoya",
 			kind: "space",
 			name: "イベントバーエデン名古屋",
+			address: "愛知県名古屋市中区大須2-31-15 大大須ビルヂング3F",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/nagoya/",
 			photo:
@@ -165,6 +172,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_kyoto",
 			kind: "space",
 			name: "イベントバーエデン京都",
+			address: "京都府京都市東山区祇園町北側347-152 加納ビル2階",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/kyoto/",
 			photo:
@@ -185,6 +193,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_namba",
 			kind: "space",
 			name: "イベントバーエデン難波",
+			address: "大阪府大阪市中央区西心斎橋2丁目4-8 大㐂ビル5階ヒダリ",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/namba/",
 			photo:
@@ -203,6 +212,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_kobe",
 			kind: "space",
 			name: "イベントバーエデン神戸",
+			address: "兵庫県神戸市中央区加納町4丁目9-29 神戸真亜ビル505号",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://mougou.co.jp/edenkobe/",
 			links: [
@@ -250,6 +260,7 @@ export const SOURCES: Source[] = [
 			handle: "eden_fukuoka",
 			kind: "space",
 			name: "イベントバーエデン福岡",
+			address: "福岡県福岡市博多区南本町1-3-11 松隈ビル2F",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/fukuoka/",
 			photo:
@@ -325,6 +336,7 @@ export const SOURCES: Source[] = [
 			handle: "waseda_akane",
 			kind: "space",
 			name: "早稲田あかね",
+			address: "東京都新宿区西早稲田2-1-17 酒井ビル1F",
 			summary: "みんなで自主営業している、早稲田の非営利の交流バー。",
 			url: "https://waseda-akane.jimdosite.com/",
 			photo: "/sources/waseda-akane.webp",
@@ -346,6 +358,7 @@ export const SOURCES: Source[] = [
 			handle: "kyobashi_ura",
 			kind: "space",
 			name: "京橋URA",
+			address: "非公開",
 			summary:
 				"京橋駅から歩いて行ける多目的オルタナスペース。ボドゲ会、上映会、コワーク、ワークショップなど。",
 			xHandle: "URA_Kyobashi",
@@ -365,6 +378,7 @@ export const SOURCES: Source[] = [
 			handle: "relation_house",
 			kind: "space",
 			name: "とよなかリレーションハウス",
+			address: "大阪府豊中市曽根西町2丁目17−7",
 			summary: "NPO法人ウィークタイが運営する居場所・イベント・宿泊の拠点。",
 			url: "https://weaktie.org/relation-house.html",
 			// 公式サイトのトップにある、建物の前で撮った写真
@@ -388,6 +402,7 @@ export const SOURCES: Source[] = [
 			handle: "abeer_hamamatsucho",
 			kind: "space",
 			name: "イベントバーABEER 浜松町店",
+			address: "東京都港区芝公園2-3-7 ソリューション玉川ビル5F",
 			summary: "浜松町・大門・芝公園駅から行ける、芝公園のイベントバー。",
 			url: "https://lit.link/eventbarabeer",
 			photo: "/sources/abeer-header.jpg",
@@ -406,6 +421,7 @@ export const SOURCES: Source[] = [
 			handle: "abeer_meguro",
 			kind: "space",
 			name: "イベントバーABEER 目黒店",
+			address: "東京都目黒区三田1-9-16 ビサンテ恵比寿B1",
 			summary: "目黒・恵比寿駅から行ける、目黒区三田のイベントバー。",
 			url: "https://lit.link/eventbarabeer",
 			photo: "/sources/abeer-header.jpg",
@@ -424,6 +440,7 @@ export const SOURCES: Source[] = [
 			handle: "abeer_roppongi",
 			kind: "space",
 			name: "イベントバーABEER 六本木店",
+			address: "東京都港区六本木4-12-11 秀栄ビル6F",
 			summary: "六本木・乃木坂駅から行ける、六本木のイベントバー。",
 			url: "https://lit.link/eventbarabeer",
 			photo: "/sources/abeer-header.jpg",
@@ -443,6 +460,7 @@ export const SOURCES: Source[] = [
 			handle: "oktoberklub",
 			kind: "space",
 			name: "Oktoberklub",
+			address: "大阪府大阪市港区波除3-1-16 スイングプラザ弁天4階",
 			summary:
 				"本、酒、レコード、電子音楽。1930年代の工場と前衛文化をモチーフにした大阪・弁天町のBar",
 			// 店の X のヘッダー画像とアイコン
