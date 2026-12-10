@@ -208,6 +208,17 @@ async function printFlyer() {
 			{#if canEdit}
 				<a href="/e/{event.id}/edit" class="btn mt-5 px-4 py-1.5 text-sm">この間を編集</a>
 			{/if}
+			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->
+			{#if !opened}
+				<div class="mt-5 flex flex-wrap gap-3">
+					{#if r.share}
+						<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
+						<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
+						{@render flyerShare()}
+					{/if}
+					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn" download>カレンダーに入れる</a>{/if}
+				</div>
+			{/if}
 			<dl class="defs mt-8">
 				{#if event.hosts.length}
 					<dt>主催</dt>
@@ -270,17 +281,6 @@ async function printFlyer() {
 				{#if claimX}X の @{claimX} の方は、この会を<a href="/e/{event.id}/claim" class="underline underline-offset-2 hover:text-accent-ink">引き取れます</a>。{/if}
 				{#if event.source}<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a> · <a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>{:else if event.postedBySpace}<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a>{/if}
 			</p>
-			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->
-			{#if !opened}
-				<div class="mt-4 flex flex-wrap gap-3">
-					{#if r.share}
-						<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
-						<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
-						{@render flyerShare()}
-					{/if}
-					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn" download>カレンダーに入れる</a>{/if}
-				</div>
-			{/if}
 		</div>
 	</div>
 </article>
