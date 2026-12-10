@@ -25,6 +25,7 @@ const KIND_WORD: Record<string, string> = {
 	<div>
 		<p class="label">{KIND_WORD[data.kind]}のページを編集 · @{data.handle}</p>
 		<h1 class="mt-2 text-2xl">{data.values.name}</h1>
+		{#if data.asOperator}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
 		{#if data.hidden}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1 underline">運営に連絡</a>してください。</p>{/if}
 	</div>
 	<a href="/@{data.handle}" class="btn">ページを見る ›</a>
@@ -145,7 +146,7 @@ const KIND_WORD: Record<string, string> = {
 	</form>
 </section>
 
-{#if data.kind === 'space'}
+{#if data.kind === 'space' && !data.asOperator}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">予定表</h2></div>
 		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、まがりが 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
@@ -161,12 +162,14 @@ const KIND_WORD: Record<string, string> = {
 	</section>
 {/if}
 
-<section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">壁</h2></div>
-	<WallControl open={data.wallOpen} painted={form?.section === 'wall' && 'painted' in form} what="このページ" />
-</section>
+{#if !data.asOperator}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">壁</h2></div>
+		<WallControl open={data.wallOpen} painted={form?.section === 'wall' && 'painted' in form} what="このページ" />
+	</section>
+{/if}
 
-{#if data.kind !== 'person'}
+{#if data.kind !== 'person' && !data.asOperator}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">管理者</h2></div>
 		<p class="mb-4 text-sm text-muted">管理者は全員、このページを編集できます。</p>

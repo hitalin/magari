@@ -31,6 +31,7 @@
 		<li>予定は、いまの予定表から写し続けます。写す予定表は、編集画面で差し替えたり、止めたりできます。</li>
 	</ul>
 	<p>店の X を使えないときは、<a href="/contact?kind=claim">運営への連絡</a>から知らせてください。</p>
+	<p>引き取ったあと、編集画面を触る時間が無いときは、<a href="/contact?kind=other">運営への連絡</a>か X で一言ください。運営者が代わりに直します。頼まれていないのに直すのは、住所やリンクの明らかな誤りだけです。</p>
 
 	<p class="doc-foot"><a href="/eventers">会を開く方へ</a> · <a href="/policy">掲載と削除の方針</a> · <a href="/privacy">プライバシーポリシー</a> · <a href="/contact">運営への連絡</a></p>
 </article>

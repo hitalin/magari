@@ -865,6 +865,45 @@ check("ログアウトで、表示専用の Cookie が消える", async () => {
 	assert.match(res.headers.get("set-cookie") ?? "", /me=; .*Max-Age=0/);
 });
 
+check(
+	"運営者は、引き取られたページの中身を直せる（管理者・予定表・壁は触れない）",
+	async () => {
+		const opts = { cookie: ADMIN };
+		const page = await get("/@smoke_kept/edit", opts);
+		assert.equal(page.status, 200);
+		const html = await page.text();
+		assert.match(html, /運営者として/);
+		assert.doesNotMatch(html, /\?\/addMember|\?\/calendar|\?\/wall/);
+		const saved = await post(
+			"/@smoke_kept/edit?/profile",
+			{ name: "引き取った店", url: "https://example.invalid/kept" },
+			opts,
+		);
+		assert.equal(saved.status, 303);
+		const { actor } = await json("/api/actors/smoke_kept");
+		assert.equal(actor.url, "https://example.invalid/kept");
+		for (const [action, fields] of [
+			["addMember", { person: "smoke_guest" }],
+			["removeMember", { userId: "u4" }],
+			["calendar", { calendar: "" }],
+			["wall", { open: "1" }],
+			["paint", {}],
+		])
+			assert.equal(
+				(await post(`/@smoke_kept/edit?/${action}`, fields, opts)).status,
+				404,
+				action,
+			);
+		// 管理者のいないページ（取り込みが書き戻す）と人のページは、運営者にも開かない。ほかの人には、引き取られたページも開かない
+		assert.equal((await get("/@smoke_vacant/edit", opts)).status, 404);
+		assert.equal((await get("/@smoke_guest/edit", opts)).status, 404);
+		assert.equal(
+			(await get("/@smoke_kept/edit", { cookie: GUEST })).status,
+			404,
+		);
+	},
+);
+
 let failed = 0;
 try {
 	for (let i = 0; ; i++) {

@@ -1,5 +1,15 @@
 // 場（ハコ）・団体のページ: 作成、管理者判定、プロフィールの読み書き。
-import { and, asc, count, eq, gte, inArray, isNull, min } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	min,
+	ne,
+} from "drizzle-orm";
 import { nameOnlyIfUnmanaged } from "#lib/actor.ts";
 import { compareArea, detectArea } from "#lib/area.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
@@ -127,6 +137,21 @@ export async function getManagedActor(
 		)
 		.limit(1);
 	return member ? actor : null;
+}
+
+// 運営者が中身を直せるページ: 引き取られた（管理者がいる）ハコ・団体。
+// 管理者のいないページは取り込みが毎時書き戻すので、sources.ts で直す
+export async function getClaimedActor(
+	db: Db,
+	handle: string,
+): Promise<ManagedActor | null> {
+	const [row] = await db
+		.select({ actor: actors })
+		.from(actors)
+		.innerJoin(actorMembers, eq(actorMembers.actorId, actors.id))
+		.where(and(eq(actors.handle, handle), ne(actors.kind, "person")))
+		.limit(1);
+	return row?.actor ?? null;
 }
 
 export async function createManagedActor(
