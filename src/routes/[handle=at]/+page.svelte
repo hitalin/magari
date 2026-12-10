@@ -302,9 +302,13 @@ async function printPoster() {
 
 {#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
-	<section class="mb-12">
+	<section class="mb-12" aria-label="間取り">
+		<!-- 見出しは置かない（上のタブが「間取り」）。その位置に、立体への切り替えを置く。
+		     立体は、寸法を測って書いた間取り（実寸）にだけ出す。押したときに初めて three.js を読む -->
 		<div class="section-head">
-			<h2 class="section-title">間取り</h2>
+			{#if actor.rooms[0].site}
+				<button type="button" class="btn text-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
+			{:else}<span></span>{/if}
 			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
 		</div>
 		{#if solid}
@@ -313,10 +317,6 @@ async function printPoster() {
 			{/await}
 		{:else}
 			<FloorPlan rooms={actor.rooms} />
-		{/if}
-		<!-- 立体は、寸法を測って書いた間取り（実寸）にだけ出す。押したときに初めて three.js を読む -->
-		{#if actor.rooms[0].site}
-			<button type="button" class="btn mt-3 text-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
 		{/if}
 	</section>
 {:else if tab === 'calendar'}
