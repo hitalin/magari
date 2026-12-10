@@ -253,8 +253,8 @@ async function printPoster() {
 		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}
-		<!-- 料金表より先に、誰に声をかければいいか -->
-		<div class="mt-5 border-t border-line pt-4">
+		<!-- 料金表より先に、誰に声をかければいいか。上がアクセスの表なら、表の最後の行の余白で足りるので空けない -->
+		<div class="{hasAccess ? '' : 'mt-5'} border-t border-line pt-4">
 			<p class="text-sm font-semibold">ここで開けたい人は、まず声をかけてみてください。</p>
 			<div class="pills mt-3">
 				{#if actor.xHandle}<a href="https://x.com/{actor.xHandle}" class="chip chip-tape gap-1.5" rel="noopener" aria-label="X で @{actor.xHandle} に声をかける"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で @{actor.xHandle} に声をかける ›</a>{/if}
