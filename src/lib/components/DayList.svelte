@@ -44,6 +44,8 @@ const days = $derived.by(() => {
 	);
 	return entries.map(([key, list]) => ({
 		key,
+		// 「12月11日」と「金」。区切りでは曜日を小さく添える
+		label: formatDay(`${key}T00:00:00+09:00`).match(/^(.+)\((.)\)$/),
 		list,
 		items: collapse
 			? collapseByActor(list)
@@ -54,7 +56,7 @@ const days = $derived.by(() => {
 
 {#each days as day (day.key)}
 	<section class="day mb-10" id="d-{day.key}">
-		<h3 class="day-rule mb-3">{todayLabel && day.key === today ? todayLabel : formatDay(`${day.key}T00:00:00+09:00`)}</h3>
+		<h3 class="day-rule mb-3">{#if todayLabel && day.key === today}{todayLabel}{:else}{day.label?.[1]}<span class="day-week">{day.label?.[2]}曜日</span>{/if}</h3>
 		<div class="rule-list times">
 			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 				{#if item.kind === 'event'}

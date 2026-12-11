@@ -4,7 +4,7 @@ import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import PostEmbed from "#lib/components/PostEmbed.svelte";
-import { formatDay, formatWhen } from "#lib/date.ts";
+import { eventDays, formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { postEmbed } from "#lib/post-embed.ts";
@@ -133,6 +133,32 @@ const cardDescription = $derived(
 				.join(" — "),
 );
 
+// 題の下の「いつ・どこ」。左に小さな札、右に 2 行。
+// いつ: 1 日の会は上に日付、下に時刻。複数日にまたがる会は 1 行にまとめて出す
+const when = $derived.by(() => {
+	const all = formatWhen(event);
+	const day = formatDay(event.startsAt);
+	const [, month, date] = day.match(/^(\d+)月(\d+)日/) ?? [];
+	return eventDays(event).length > 1
+		? { month, date, main: all, sub: null }
+		: { month, date, main: day, sub: all.slice(day.length + 1) };
+});
+// どこ: 上にハコ（無ければ場所の名前）、下に区画と住所。詳しい場所を伏せている会は、住所の代わりにそう書く
+const where = $derived.by(() => {
+	const hush = event.locationVisibility === "attendees";
+	const name =
+		event.space?.name ??
+		event.locationName ??
+		(event.onlineUrl ? "オンライン" : hush ? "場所" : null);
+	if (!name) return null;
+	const sub = [
+		event.space && event.room,
+		event.space && event.locationName,
+		hush ? "詳しい場所は主催に聞いてください" : event.locationAddress,
+	].filter(Boolean);
+	return { name, sub: sub.join(" · ") || null };
+});
+
 // フライヤーだけを紙 1 枚に刷る
 let sheet = $state<HTMLElement>();
 let printing = $state(false);
@@ -203,14 +229,26 @@ async function printFlyer() {
 			<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>
 		</div>
 		<div class="min-w-0">
-			<p class="font-serif text-lg text-muted">{formatWhen(event)}</p>
-			<h1 class="mt-2 text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>
+			<h1 class="text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>
+			<div class="facts mt-5">
+				<div class="fact">
+					<span class="fact-tile fact-cal" aria-hidden="true"><span>{when.month}月</span><span>{when.date}</span></span>
+					<p><span class="fact-main">{when.main}</span>{#if when.sub}<span class="fact-sub tabular-nums">{when.sub}</span>{/if}</p>
+				</div>
+				{#if where}
+					<div class="fact">
+						<span class="fact-tile" aria-hidden="true"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6" /></svg></span>
+						<p>{#if event.space}<a href="/@{event.space.handle}" class="fact-main hover:text-accent-ink">{where.name}</a>{:else}<span class="fact-main">{where.name}</span>{/if}{#if where.sub}<span class="fact-sub">{where.sub}</span>{/if}</p>
+					</div>
+				{/if}
+			</div>
 			{#if canEdit}
 				<a href="/e/{event.id}/edit" class="btn mt-5 px-4 py-1.5 text-sm">この間を編集</a>
 			{/if}
 			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->
 			{#if !opened}
-				<div class="mt-5 flex flex-wrap gap-3">
+				<!-- 押すものは小さくして 1 行に収める（主役は上の「いつ・どこ」） -->
+				<div class="mt-6 flex flex-wrap gap-2 [&>.btn]:px-4 [&>.btn]:py-2 [&>.btn]:text-sm">
 					{#if r.share}
 						<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
 						<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
@@ -238,16 +276,10 @@ async function printFlyer() {
 						{/if}
 					</dd>
 				{/if}
-				{#if event.space}
-					<dt>ハコ</dt>
-					<dd><a href="/@{event.space.handle}" class="font-serif font-bold hover:text-accent-ink">{event.space.name}</a>{#if event.room}<span class="ml-2 text-sm text-muted">{event.room}</span>{/if}{#if event.plan.length}<div class="mt-3"><FloorPlan rooms={event.plan} highlight={event.room} /></div>{/if}</dd>
-				{/if}
-				{#if event.locationVisibility === 'attendees'}
-					<dt>場所</dt>
-					<dd>{event.locationName ?? ''}<span class="ml-2 text-sm text-muted">詳しい場所は主催に聞いてください</span></dd>
-				{:else if event.locationName || event.locationAddress}
-					<dt>場所</dt>
-					<dd>{event.locationName}{#if event.locationAddress}<span class="ml-2 text-sm text-muted">{event.locationAddress}</span>{/if}</dd>
+				<!-- ハコと場所は、題の下の「どこ」に出してある。ここには間取りだけ -->
+				{#if event.space && event.plan.length}
+					<dt>間取り</dt>
+					<dd><FloorPlan rooms={event.plan} highlight={event.room} /></dd>
 				{/if}
 				{#if event.url}
 					<dt>告知</dt>

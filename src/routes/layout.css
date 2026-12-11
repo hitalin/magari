@@ -357,6 +357,22 @@ h4 {
 		}
 	}
 
+	/* 日付の区切りの曜日。日付より一段小さく、muted のゴシックで添える。広い画面では日付の下の行 */
+	.day-week {
+		margin-left: 0.5em;
+		font-family: var(--font-sans);
+		font-size: 0.8rem;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+		color: var(--color-muted);
+	}
+	@media (min-width: 48rem) {
+		.day-week {
+			display: block;
+			margin-left: 0;
+		}
+	}
+
 	/* 罫線リスト: カードではなく上下 1px の罫線 */
 	.rule-list {
 		border-top: 1px solid var(--color-line);
@@ -1042,6 +1058,64 @@ h4 {
 		.detail-cols .defs {
 			grid-template-columns: 4.5rem minmax(0, 1fr);
 		}
+	}
+
+	/* 会のページの「いつ・どこ」。左に小さな札（日めくりの升、場所の印）、右に 2 行。上の行が主、下の行は muted */
+	.facts {
+		display: grid;
+		gap: 0.85rem;
+	}
+	.fact {
+		display: grid;
+		grid-template-columns: 2.75rem minmax(0, 1fr);
+		gap: 0.9rem;
+		align-items: center;
+	}
+	.fact-tile {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		overflow: hidden;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+		color: var(--color-muted);
+	}
+	/* 日めくりの升: 上の帯に月、下に明朝の日 */
+	.fact-cal {
+		grid-template-rows: auto 1fr;
+		place-items: stretch;
+		text-align: center;
+	}
+	.fact-cal > :first-child {
+		background: var(--color-surface-2);
+		font-size: 0.62rem;
+		font-weight: 700;
+		line-height: 1.55;
+		letter-spacing: 0.08em;
+	}
+	.fact-cal > :last-child {
+		align-self: center;
+		font-family: var(--font-serif);
+		font-size: 1.2rem;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--color-text);
+	}
+	.fact-main {
+		display: block;
+		font-family: var(--font-serif);
+		font-size: 1.05rem;
+		font-weight: 700;
+		line-height: 1.4;
+		transition: color 0.15s;
+	}
+	.fact-sub {
+		display: block;
+		font-size: 0.875rem;
+		line-height: 1.5;
+		color: var(--color-muted);
 	}
 
 	/* フォーム部品 */
