@@ -2,7 +2,11 @@ import { env } from "cloudflare:workers";
 import { error, fail } from "@sveltejs/kit";
 import { parseHandleInput } from "#lib/id.ts";
 import { parseModerationTarget } from "#lib/report-form.ts";
-import { overpaint, overpaintTarget } from "#lib/server/graffiti.ts";
+import {
+	overpaint,
+	overpaintTarget,
+	setTargetWallOpen,
+} from "#lib/server/graffiti.ts";
 import { purgeHostModerations } from "#lib/server/host-moderations.ts";
 import {
 	blockHandle,
@@ -119,6 +123,18 @@ export const actions: Actions = {
 		if (!(await overpaintTarget(locals.db, target)))
 			return fail(400, { paintError: "その対象は見つかりません" });
 		return { paintDone: "その壁を上塗りしました。" };
+	},
+	// 落書きの壁を閉じる・開け直す（管理者のいないページの壁は、ここでしか閉じられない）。open の印があれば開ける
+	wall: async ({ request, locals }) => {
+		requireAdmin(locals);
+		const form = await request.formData();
+		const open = form.get("open") !== null;
+		const target = parseModerationTarget(String(form.get("target") ?? ""));
+		if (!target)
+			return fail(400, { wallError: "@ID か会の URL を入れてください" });
+		if (!(await setTargetWallOpen(locals.db, target, open)))
+			return fail(400, { wallError: "その対象は見つかりません" });
+		return { wallDone: open ? "その壁を開けました。" : "その壁を閉じました。" };
 	},
 	block: async ({ request, locals }) => {
 		requireAdmin(locals);

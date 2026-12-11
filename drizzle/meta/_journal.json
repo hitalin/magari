@@ -183,6 +183,13 @@
       "when": 1796858925220,
       "tag": "0025_url_override",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796977148009,
+      "tag": "0026_wall_closed",
+      "breakpoints": true
     }
   ]
 }

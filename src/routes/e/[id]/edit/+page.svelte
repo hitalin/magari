@@ -134,12 +134,12 @@ function drawn(file: File) {
 			<button type="submit" class="btn shrink-0">加える</button>
 		</form>
 	</section>
+	{/if}
 
 	<section class="mt-12 border-t border-line pt-6">
 		<h2 class="section-title mb-4 text-[1.25rem]">壁</h2>
 		<WallControl open={data.wallOpen} painted={form !== null && 'painted' in form} what="この間のページ" />
 	</section>
-	{/if}
 
 	{#if form && 'othersMade' in form}<p class="mt-12 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">ほかの人の会にしました。</p>{/if}
 	{#if data.canMakeOthers}

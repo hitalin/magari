@@ -130,7 +130,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		postedBySpace: ev.postedBySpace,
 		// 主催を間違えて自分で載せた会を、ほかの人の会に変えられるか
 		canMakeOthers: await canMakeOthers(locals, ev),
-		wallOpen: ev.wallOpen,
+		wallOpen: !ev.wallClosed,
 		// 繰り返しの中の回なら、その決まりの言い方（「毎週火曜」）
 		series: series ? ruleLabel(series.rrule, ev.startsAt) : null,
 		// 繰り返しの終わりの日（YYYY-MM-DD）。決めていなければ空
@@ -344,8 +344,6 @@ export const actions: Actions = {
 	// この会だけの落書きの壁を開ける・閉じる（繰り返しの中の回でも、この回だけ）
 	wall: async ({ request, locals, params }) => {
 		const ev = await editable(locals, params.id);
-		// 落書きの壁は主催が開けるもの。主催のいない、ほかの人の会には開けない
-		if (ev.postedBySpace) error(400, "ほかの人の会には、壁を開けられません");
 		const form = await request.formData();
 		await setWallOpen(
 			locals.db,

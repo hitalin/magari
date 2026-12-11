@@ -59,8 +59,12 @@ export const actors = sqliteTable(
 		instagram: text("instagram"),
 		// 運営が非表示にした時刻。入っている間は、ページも、そこで開かれる会も公開しない
 		hiddenAt: timestamp("hidden_at"),
-		// このページだけの落書きの壁を開けているか（管理者が開ける。閉じていれば共有の地面）
+		// 使わなくなった列（壁は wallClosed で見る）
 		wallOpen: integer("wall_open", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		// このページだけの落書きの壁を閉じているか。壁ははじめから開いていて、管理者か運営が閉じる（閉じていれば描けない）
+		wallClosed: integer("wall_closed", { mode: "boolean" })
 			.notNull()
 			.default(false),
 		links: text("links", { mode: "json" })
@@ -167,8 +171,12 @@ export const events = sqliteTable(
 		sourceUid: text("source_uid"),
 		// 運営が非表示にした時刻。入っている間は公開しない（主催には見える）
 		hiddenAt: timestamp("hidden_at"),
-		// この会だけの落書きの壁を開けているか（主催が開ける。閉じていれば共有の地面）
+		// 使わなくなった列（壁は wallClosed で見る）
 		wallOpen: integer("wall_open", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		// この会だけの落書きの壁を閉じているか。壁ははじめから開いていて、編集できる人か運営が閉じる（閉じていれば描けない）
+		wallClosed: integer("wall_closed", { mode: "boolean" })
 			.notNull()
 			.default(false),
 		createdAt: timestamp("created_at").notNull().$defaultFn(now),

@@ -37,7 +37,7 @@ export async function listScribbles(db: Db, wall: string): Promise<Scribble[]> {
 	return rows.reverse();
 }
 
-// いま描ける壁か。持ち主が開けていて、運営が非表示にしていないページか会（下書きを除く）
+// いま描ける壁か。閉じられておらず、運営が非表示にしていないページか会（下書きを除く）
 export async function isWallOpen(db: Db, wall: string): Promise<boolean> {
 	const owner = parseWallKey(wall);
 	if (!owner) return false;
@@ -49,7 +49,7 @@ export async function isWallOpen(db: Db, wall: string): Promise<boolean> {
 					.where(
 						and(
 							eq(actors.id, owner.id),
-							eq(actors.wallOpen, true),
+							eq(actors.wallClosed, false),
 							isNull(actors.hiddenAt),
 						),
 					)
@@ -60,7 +60,7 @@ export async function isWallOpen(db: Db, wall: string): Promise<boolean> {
 					.where(
 						and(
 							eq(events.id, owner.id),
-							eq(events.wallOpen, true),
+							eq(events.wallClosed, false),
 							isNull(events.hiddenAt),
 							ne(events.status, "draft"),
 						),
@@ -83,21 +83,21 @@ export async function setWallOpen(
 	if (owner.type === "actor")
 		await db
 			.update(actors)
-			.set({ wallOpen: open })
+			.set({ wallClosed: !open })
 			.where(eq(actors.id, owner.id));
 	else
 		await db
 			.update(events)
-			.set({ wallOpen: open })
+			.set({ wallClosed: !open })
 			.where(eq(events.id, owner.id));
 	if (!open) await overpaint(db, wallKey(owner.type, owner.id));
 }
 
-// 運営の上塗り。対象（@handle か会）の壁を塗る。無い対象なら false
-export async function overpaintTarget(
+// 運営が指した対象（@handle か会）の壁の持ち主。無い対象なら null
+async function targetOwner(
 	db: Db,
 	target: ModerationTarget,
-): Promise<boolean> {
+): Promise<WallOwner | null> {
 	const [row] =
 		target.type === "actor"
 			? await db
@@ -110,7 +110,28 @@ export async function overpaintTarget(
 					.from(events)
 					.where(eq(events.id, target.id))
 					.limit(1);
-	if (!row) return false;
-	await overpaint(db, wallKey(target.type, row.id));
+	return row ? { type: target.type, id: row.id } : null;
+}
+
+// 運営の上塗り。対象の壁を塗る。無い対象なら false
+export async function overpaintTarget(
+	db: Db,
+	target: ModerationTarget,
+): Promise<boolean> {
+	const owner = await targetOwner(db, target);
+	if (!owner) return false;
+	await overpaint(db, wallKey(owner.type, owner.id));
+	return true;
+}
+
+// 運営が壁を開ける・閉じる（管理者のいないページの壁は、運営しか閉じられない）。無い対象なら false
+export async function setTargetWallOpen(
+	db: Db,
+	target: ModerationTarget,
+	open: boolean,
+): Promise<boolean> {
+	const owner = await targetOwner(db, target);
+	if (!owner) return false;
+	await setWallOpen(db, owner, open);
 	return true;
 }

@@ -405,7 +405,7 @@ export async function setEventStatus(
 }
 
 // 本人の会を、ハコが載せたほかの人の会に変える（戻せない）。主催を外し、ほかの人の会が持たない中身
-// （場所・説明・料金・フライヤーの画像・壁）を落とす。繰り返しの中の回なら、その繰り返しの回すべて
+// （場所・説明・料金・フライヤーの画像）を落とす。繰り返しの中の回なら、その繰り返しの回すべて
 // （回は同じ中身という決まり）。変えた回の、落とす前のフライヤーを返す
 export async function makePostedBySpace(
 	db: Db,
@@ -437,7 +437,6 @@ export async function makePostedBySpace(
 			description: null,
 			feeText: null,
 			coverKey: null,
-			wallOpen: false,
 			updatedAt: new Date(),
 		})
 		.where(target);

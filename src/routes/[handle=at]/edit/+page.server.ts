@@ -123,7 +123,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		calendarUrl: actor.calendarUrl ?? "",
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
-		wallOpen: actor.wallOpen,
+		wallOpen: !actor.wallClosed,
 		values,
 		members,
 		myUserId: locals.session?.user.id ?? null,

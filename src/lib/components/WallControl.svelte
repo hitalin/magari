@@ -1,5 +1,5 @@
 <script lang="ts">
-// 落書きの壁を開ける・上塗りする・閉じる（ページと会の編集画面）。送り先は ?/wall と ?/paint
+// 落書きの壁を上塗りする・閉じる・開け直す（ページと会の編集画面。壁ははじめから開いている）。送り先は ?/wall と ?/paint
 let {
 	open,
 	painted = false,
@@ -19,7 +19,7 @@ let {
 		</form>
 	</div>
 {:else}
-	<p class="mb-4 text-sm text-muted">{what}だけの落書きの壁を開けられます。閉じている間は、{what}には落書きできません。開けると誰でも描けて、誰が描いたかは残りません。困った落書きは、ここから壁をまるごと上塗りできます。</p>
+	<p class="mb-4 text-sm text-muted">壁を閉じています。{what}には落書きできません。開けると誰でも描けて、誰が描いたかは残りません。困った落書きは、ここから壁をまるごと上塗りできます。</p>
 	<form method="POST" action="?/wall">
 		<input type="hidden" name="open" value="1" />
 		<button type="submit" class="btn">壁を開ける</button>

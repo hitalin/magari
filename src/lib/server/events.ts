@@ -73,7 +73,7 @@ function selectEvents(db: Db) {
 			flyerVariant: events.flyerVariant,
 			flyerColor: events.flyerColor,
 			hiddenAt: events.hiddenAt,
-			wallOpen: events.wallOpen,
+			wallClosed: events.wallClosed,
 			seriesId: events.seriesId,
 			spaceHandle: actors.handle,
 			spaceName: actors.name,
@@ -222,7 +222,7 @@ function toDetail(
 		postedBySpace: row.postedBySpace,
 		byOperator: row.postedBySpace && !row.spaceManaged,
 		hidden: row.hiddenAt !== null,
-		wall: row.wallOpen ? wallKey("event", row.id) : null,
+		wall: row.wallClosed ? null : wallKey("event", row.id),
 		room: row.room,
 		locationName: row.locationName,
 		// 「主催に聞いてもらう」会の住所は API に出さない
@@ -557,7 +557,7 @@ export async function getActorByHandle(
 			access: actors.access,
 			operator: actors.operator,
 			links: actors.links,
-			wallOpen: actors.wallOpen,
+			wallClosed: actors.wallClosed,
 		})
 		.from(actors)
 		// 運営が非表示にしたページは、無いものとして扱う
@@ -569,7 +569,7 @@ export async function getActorByHandle(
 		.from(actorMembers)
 		.where(eq(actorMembers.actorId, row.id))
 		.limit(1);
-	const { headerKey, posterKey, userId, floorPlan, wallOpen, ...rest } = row;
+	const { headerKey, posterKey, userId, floorPlan, wallClosed, ...rest } = row;
 	const linked =
 		row.kind === "person" && userId
 			? (await linkedSns(db, [userId])).get(userId)
@@ -582,7 +582,7 @@ export async function getActorByHandle(
 			hasManager: userId !== null || member !== undefined,
 			headerUrl: mediaUrl(headerKey),
 			posterUrl: mediaUrl(posterKey),
-			wall: wallOpen ? wallKey("actor", row.id) : null,
+			wall: wallClosed ? null : wallKey("actor", row.id),
 		},
 		showSamples,
 	);
