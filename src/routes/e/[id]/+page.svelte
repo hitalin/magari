@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
+import ActorFace from "#lib/components/ActorFace.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
@@ -259,8 +260,9 @@ async function printFlyer() {
 			{/if}
 			<dl class="defs mt-8">
 				{#if event.hosts.length}
-					<dt>主催</dt>
-					<dd>{#each event.hosts as h, i (h.handle)}{#if i > 0}、{/if}<a href="/@{h.handle}" class="font-serif font-bold hover:text-accent-ink">{h.name}</a>{/each}</dd>
+					<!-- 主語は人。主催は顔と一緒に並べる -->
+					<dt class="pt-[1.35rem]">主催</dt>
+					<dd class="flex flex-wrap gap-x-5 gap-y-2">{#each event.hosts as h (h.handle)}<a href="/@{h.handle}" class="relative flex min-h-9 items-center pl-11 font-serif font-bold transition-colors hover:text-accent-ink"><ActorFace actor={h} />{h.name}</a>{/each}</dd>
 				{/if}
 				{#if event.series}
 					{@const s = event.series}

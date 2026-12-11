@@ -34,13 +34,15 @@ const place = $derived.by(() => {
 <a href="/e/{event.id}" class="row group">
 	<span class="relative block min-w-0 {faced ? 'min-h-9 pl-12' : ''}">
 		{#if faced}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
-		<span class="flex flex-wrap items-baseline gap-x-1.5 text-sm leading-snug text-muted">
-			{#if actor && !own}
-				<span class="min-w-0 font-bold text-text">{who}</span>
-				<span class="truncate text-dim">@{actor.handle}</span>
-			{/if}
-			<!-- 区切りの点は時刻と一緒に折り返す（点だけが行の端に残らないように） -->
-			<span class="whitespace-nowrap tabular-nums">{#if actor && !own}<span class="mr-1.5 text-dim" aria-hidden="true">·</span>{/if}{time[0]}{time[1] ?? ''}</span>
+		<!-- 名前・@・時刻は、入りきらなければ折り返す。区切りの点は時刻の左の余白に置き、行の頭に来たときは枠の外へ出して切る（.meta） -->
+		<span class="meta text-sm leading-snug text-muted">
+			<span>
+				{#if actor && !own}
+					<span class="min-w-0 font-bold text-text">{who}</span>
+					<span class="truncate text-dim">@{actor.handle}</span>
+				{/if}
+				<span class="whitespace-nowrap tabular-nums {actor && !own ? 'meta-dot' : ''}">{time[0]}{time[1] ?? ''}</span>
+			</span>
 		</span>
 		<span class="mt-0.5 block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
 		{#if place}<span class="mt-0.5 block text-sm text-muted">{place}</span>{/if}

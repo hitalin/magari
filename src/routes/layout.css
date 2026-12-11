@@ -396,6 +396,32 @@ h4 {
 	.rule-list > a.row:active {
 		background: var(--color-accent-soft);
 	}
+	/* 行の上の段（名前・@・時刻）。入りきらなければ折り返す。
+	   どの項目も左に同じ余白を持ち、列ごと同じだけ左へずらして枠で切る。
+	   余白に置いた区切りの点（.meta-dot）は、項目が行の頭に来ると枠の外に出て消える（点だけが行の頭に残らない） */
+	.meta {
+		display: block;
+		overflow: hidden;
+	}
+	.meta > span {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		margin-left: -0.75rem;
+	}
+	.meta > span > * {
+		position: relative;
+		padding-left: 0.75rem;
+	}
+	.meta-dot::before {
+		content: "·";
+		position: absolute;
+		left: 0;
+		width: 0.75rem;
+		text-align: center;
+		color: var(--color-dim);
+	}
+
 	/* 会の一覧（DayList）は、罫線ではなく一件ずつのカード */
 	.rule-list.times {
 		display: grid;
@@ -1127,6 +1153,12 @@ h4 {
 		color: var(--color-text);
 		padding: 0.55rem 0.8rem;
 		font: inherit;
+		transition: border-color 0.15s;
+	}
+	@media (hover: hover) {
+		.input:hover:not(:focus, :disabled) {
+			border-color: rgb(241 239 233 / 0.3);
+		}
 	}
 	.input:focus {
 		outline: 2px solid var(--color-accent);
@@ -1158,8 +1190,39 @@ h4 {
 		opacity: 0.55;
 		pointer-events: none;
 	}
+	/* 選ぶ欄の矢印は、ブラウザの既定の見た目にしない。右に「›」を下向きにした線を置く */
 	select.input {
-		appearance: auto;
+		appearance: none;
+		padding-right: 2.2rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a49c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.75rem center;
+		background-size: 0.9rem;
+	}
+	/* 探す欄は、左に虫めがね */
+	input[type="search"].input {
+		padding-left: 2.3rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a857d' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: left 0.8rem center;
+		background-size: 0.95rem;
+	}
+	/* 畳んである欄の印は「›」。開くと下を向く */
+	summary {
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::before {
+		content: "›";
+		display: inline-block;
+		width: 1.1em;
+		text-align: center;
+		transition: transform 0.15s;
+	}
+	details[open] > summary::before {
+		transform: rotate(90deg);
 	}
 	textarea.input {
 		resize: vertical;
