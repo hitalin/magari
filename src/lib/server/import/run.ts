@@ -16,6 +16,7 @@ import {
 	parseEdenTitle,
 	storeHoursFor,
 	titleBlocked,
+	titleGroup,
 	unwrapUrl,
 } from "./normalize";
 import { SOURCES, type Source } from "./sources";
@@ -238,6 +239,30 @@ function sourceOf(actor: CalendarActor): Source {
 
 const calendarSourceKey = (src: Source) => `${src.id}/main`;
 
+// 題の語で会を入れる団体（sources.ts の titles）と、そのページの ID。まだページの無い団体は、次の取り込みから
+async function titleGroups(
+	db: Db,
+): Promise<{ id: string; titles: string[] }[]> {
+	const sources = SOURCES.filter((s) => s.titles?.length);
+	if (!sources.length) return [];
+	const rows = await db
+		.select({ id: actors.id, handle: actors.handle })
+		.from(actors)
+		.where(
+			and(
+				eq(actors.kind, "group"),
+				inArray(
+					actors.handle,
+					sources.map((s) => s.actor.handle),
+				),
+			),
+		);
+	return rows.map((r) => ({
+		id: r.id,
+		titles: sources.find((s) => s.actor.handle === r.handle)?.titles ?? [],
+	}));
+}
+
 async function importCalendar(
 	db: Db,
 	src: Source,
@@ -259,6 +284,7 @@ async function importCalendar(
 	const now = new Date();
 	const rows: Row[] = [];
 	const hostRows: { eventId: string }[] = [];
+	const groups = await titleGroups(db);
 
 	for (const ev of parsed.events) {
 		// 載せないでと言われた主催の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
@@ -311,6 +337,7 @@ async function importCalendar(
 				status: ev.cancelled ? "cancelled" : "published",
 				visibility: "public",
 				spaceActorId: src.role === "space" ? actorId : null,
+				groupId: titleGroup(ev.summary, groups)?.id ?? null,
 				area,
 				locationName: ev.location?.slice(0, 200) ?? null,
 				// 告知ページが無い会は、取り込み元の公式ページを出典にする
@@ -341,6 +368,7 @@ async function importCalendar(
 						allDay: r.allDay,
 						status: r.status,
 						spaceActorId: r.spaceActorId,
+						groupId: r.groupId,
 						area: r.area,
 						locationName: r.locationName,
 						url: r.url,

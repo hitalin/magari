@@ -62,6 +62,8 @@ export type EventDetail = EventSummary & {
 	plan: Room[];
 	// 繰り返しの中の回なら、その決まりと前後の回
 	series: EventSeriesInfo | null;
+	// 会が入っている界隈（団体のページ）
+	group: ActorRef | null;
 };
 
 export type SeriesOccurrence = {

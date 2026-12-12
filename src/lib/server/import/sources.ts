@@ -51,6 +51,9 @@ export type Source = {
 	area?: string;
 	// このハコが入る界隈（団体の控えの handle）。管理者のいないあいだ、ページの界隈（actors.group_id）に入れておく
 	group?: string;
+	// 団体の控えだけ。題にこの語が入った写した会を、店や開く人を問わず、この団体に入れる（events.group_id）。
+	// 全角半角・大文字小文字・空白は区別しない（titleGroup）
+	titles?: string[];
 	// 写してくる予定表。管理者のいないあいだ、ページの予定表（actors.calendar_url）に入れておく。引き取った管理者は編集画面で差し替えられる
 	calendar?: string;
 	// 1 つのフリカレに何店かを書く店の、この店の札（＜浜松町＞ の中身）。この札の会だけを写す
@@ -66,6 +69,29 @@ const ABEER_LOGO =
 	"https://prd.storage.lit.link/images/creators/9c2bed52-c7b3-4b9c-bf90-67bfd7d3f9bb/f3a2cd12-b8a6-4bf5-a65b-f685bf2cb305.png";
 
 export const SOURCES: Source[] = [
+	// 同じ名前で、あちこちの店で開かれる会を束ねる団体。題の語で拾うので、開く人が違う会も同じページに並ぶ
+	{
+		id: "misskey-bar",
+		actor: {
+			handle: "misskey_bar",
+			kind: "group",
+			name: "Misskeyバー",
+			summary: "",
+		},
+		role: "host",
+		titles: ["Misskeyバー", "Misskeyを語る"],
+	},
+	{
+		id: "shinitai-bar",
+		actor: {
+			handle: "shinitai_bar",
+			kind: "group",
+			name: "死にたいバー",
+			summary: "",
+		},
+		role: "host",
+		titles: ["死にたいバー", "死にたいカフェ"],
+	},
 	// エデンの各店を束ねる団体。会は持たず、各店の会がこのページに並ぶ
 	{
 		id: "eventbar-eden",

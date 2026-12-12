@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ADDRESS_HIDDEN, fullAddress } from "../../area";
 import { parsePlan } from "../../floor-plan";
-import { titleBlocked } from "./normalize";
+import { titleBlocked, titleGroup } from "./normalize";
 import { SOURCES } from "./sources";
 
 describe("SOURCES", () => {
@@ -39,6 +39,41 @@ describe("SOURCES", () => {
 		);
 		expect(eden.length).toBeGreaterThan(5);
 		for (const s of eden) expect(s.group).toBe("eventbar_eden");
+	});
+});
+
+describe("titles", () => {
+	const groups = SOURCES.flatMap((s) =>
+		s.titles ? [{ handle: s.actor.handle, titles: s.titles }] : [],
+	);
+	const groupOf = (title: string) => titleGroup(title, groups)?.handle ?? null;
+
+	it("題に語が入った会は、店や開く人を問わず、その団体に入る", () => {
+		for (const t of [
+			"Misskeyバー",
+			"Misskeyバー（猫吉よりお）",
+			"Misskeyを語るバー(猫吉よりお@nekokitiyorio )",
+			"Ｍｉｓｓｋｅｙを語るカフェ",
+		])
+			expect(groupOf(t)).toBe("misskey_bar");
+		for (const t of [
+			"死にたいバー",
+			"死にたいバー(死にたいバー公式@shinitai_bar )",
+			"死にたいカフェ(死にたいバー公式@shinitai_bar )",
+			"死にたいバー　presented byひるねちゃん",
+		])
+			expect(groupOf(t)).toBe("shinitai_bar");
+	});
+
+	it("語の入っていない会は、どこにも入らない", () => {
+		for (const t of ["ポーカーバー（さくら）", "哲学対話", "Mastodonバー"])
+			expect(groupOf(t)).toBeNull();
+	});
+
+	it("題の語を持つのは、団体の控えだけ", () => {
+		expect(groups.length).toBeGreaterThan(0);
+		for (const s of SOURCES.filter((s) => s.titles))
+			expect(s.actor.kind).toBe("group");
 	});
 });
 

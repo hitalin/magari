@@ -176,6 +176,11 @@ export const events = sqliteTable(
 		postedBySpace: integer("posted_by_space", { mode: "boolean" })
 			.notNull()
 			.default(false),
+		// 会が入っている界隈（団体）。1 つまで。その団体のページに、ハコをまたいで並ぶ。
+		// 写した会は題の語で入り（sources.ts の titles）、本人の会は /e/{id}/group で入る
+		groupId: text("group_id").references(() => actors.id, {
+			onDelete: "set null",
+		}),
 		// 外部カレンダーから取り込んだ会。source は取り込み元の識別子、sourceUid は元の UID
 		source: text("source"),
 		sourceUid: text("source_uid"),
@@ -198,6 +203,7 @@ export const events = sqliteTable(
 		index("events_starts_idx").on(t.status, t.visibility, t.startsAt),
 		index("events_space_idx").on(t.spaceActorId, t.startsAt),
 		index("events_series_idx").on(t.seriesId, t.startsAt),
+		index("events_group_idx").on(t.groupId, t.startsAt),
 	],
 );
 

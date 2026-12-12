@@ -452,30 +452,56 @@ export async function setGroup(
 	spaceId: string,
 	groupHandle: string | null,
 ): Promise<{ ok: true } | { error: string }> {
-	let groupId: string | null = null;
-	if (groupHandle) {
-		const [group] = await db
-			.select({ id: actors.id })
-			.from(actors)
-			.innerJoin(actorMembers, eq(actorMembers.actorId, actors.id))
-			.where(
-				and(
-					eq(actors.handle, groupHandle),
-					eq(actors.kind, "group"),
-					isNull(actors.hiddenAt),
-				),
-			)
-			.limit(1);
-		if (!group)
-			return {
-				error: `@${groupHandle} という団体のページは無いか、まだ管理者がいません`,
-			};
-		groupId = group.id;
-	}
+	const group = await joinableGroup(db, groupHandle);
+	if ("error" in group) return group;
 	await db
 		.update(actors)
-		.set({ groupId, updatedAt: new Date() })
+		.set({ groupId: group.id, updatedAt: new Date() })
 		.where(and(eq(actors.id, spaceId), eq(actors.kind, "space")));
+	return { ok: true };
+}
+
+// 画面から入れる団体: 管理者のいる、非表示でない団体。handle が null なら「抜ける」
+async function joinableGroup(
+	db: Db,
+	groupHandle: string | null,
+): Promise<{ id: string | null } | { error: string }> {
+	if (!groupHandle) return { id: null };
+	const [group] = await db
+		.select({ id: actors.id })
+		.from(actors)
+		.innerJoin(actorMembers, eq(actorMembers.actorId, actors.id))
+		.where(
+			and(
+				eq(actors.handle, groupHandle),
+				eq(actors.kind, "group"),
+				isNull(actors.hiddenAt),
+			),
+		)
+		.limit(1);
+	return (
+		group ?? {
+			error: `@${groupHandle} という団体のページは無いか、まだ管理者がいません`,
+		}
+	);
+}
+
+// 会を界隈（団体）に入れる。handle が null なら抜ける。繰り返しの会は、どの回もまとめて
+export async function setEventGroup(
+	db: Db,
+	event: { id: string; seriesId: string | null },
+	groupHandle: string | null,
+): Promise<{ ok: true } | { error: string }> {
+	const group = await joinableGroup(db, groupHandle);
+	if ("error" in group) return group;
+	await db
+		.update(events)
+		.set({ groupId: group.id, updatedAt: new Date() })
+		.where(
+			event.seriesId
+				? eq(events.seriesId, event.seriesId)
+				: eq(events.id, event.id),
+		);
 	return { ok: true };
 }
 

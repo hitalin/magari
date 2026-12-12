@@ -77,6 +77,7 @@ function selectEvents(db: Db) {
 			hiddenAt: events.hiddenAt,
 			wallClosed: events.wallClosed,
 			seriesId: events.seriesId,
+			groupId: events.groupId,
 			spaceHandle: actors.handle,
 			spaceName: actors.name,
 			spaceKind: actors.kind,
@@ -207,9 +208,11 @@ function toDetail(
 	mentions: ShareMention[] = [],
 	series: EventSeriesInfo | null = null,
 	plan: Room[] = [],
+	group: ActorRef | null = null,
 ): EventDetail {
 	return {
 		series,
+		group,
 		id: row.id,
 		title: row.title,
 		description: row.description,
@@ -363,11 +366,12 @@ function toSummary(detail: EventDetail): EventSummary {
 	};
 }
 
-// その Actor が場または主催の会。団体なら、束ねているハコで開かれる会も
+// その Actor が場または主催の会。団体なら、束ねているハコで開かれる会と、団体に入っている会も
 function ofActor(db: Db, actorId: string) {
 	const spaces = alias(actors, "group_spaces");
 	return or(
 		eq(events.spaceActorId, actorId),
+		eq(events.groupId, actorId),
 		inArray(
 			events.spaceActorId,
 			db
@@ -514,6 +518,7 @@ export async function getEvent(
 		await mentionsOf(db, row),
 		await seriesOf(db, row),
 		await planOf(db, row),
+		row.groupId ? await getGroupRef(db, row.groupId) : null,
 	);
 }
 
@@ -539,6 +544,7 @@ export async function getEventForUser(
 		await mentionsOf(db, row),
 		await seriesOf(db, row),
 		await planOf(db, row),
+		row.groupId ? await getGroupRef(db, row.groupId) : null,
 	);
 }
 

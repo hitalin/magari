@@ -837,6 +837,53 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
 });
 
+check(
+	"会も団体（界隈）に入れて、ハコをまたいで団体のページに並ぶ",
+	async () => {
+		// 客が、毎週の会を開ける
+		const res = await post(
+			"/new?/save",
+			{
+				title: "煙のまとめの会",
+				date: day(2),
+				startTime: "20:00",
+				status: "published",
+				repeat: "weekly",
+				repeatUntil: day(9),
+			},
+			{ cookie: GUEST },
+		);
+		const id = /^\/e\/([a-z0-9]+)\?opened$/.exec(
+			res.headers.get("location"),
+		)?.[1];
+		assert(id, `転送先: ${res.headers.get("location")}`);
+		const setGroup = (group, opts) =>
+			post(`/e/${id}/group`, { group }, { cookie: GUEST, ...opts });
+		// 会を直せない人は入れられない。団体でないページ、無いページには入れない
+		assert.equal(
+			(await setGroup("@smoke_scene", { cookie: KEEPER })).status,
+			404,
+		);
+		assert.equal((await setGroup("@smoke_house")).status, 400);
+		assert.equal((await setGroup("@smoke_nowhere")).status, 400);
+		assert.equal((await setGroup("@smoke_scene")).status, 303);
+		const event = await json(`/api/events/${id}`);
+		assert.equal(event.group.handle, "smoke_scene");
+		// 繰り返しの回は、どれも団体のページに並ぶ
+		const inScene = async () =>
+			(await json("/api/actors/smoke_scene")).events.filter(
+				(e) => e.title === "煙のまとめの会",
+			).length;
+		assert.equal(await inScene(), 2);
+		// 団体の管理者は、会を直せなくても外せる
+		assert.equal((await setGroup("", { cookie: SESSION })).status, 303);
+		assert.equal(await inScene(), 0);
+		assert.equal((await json(`/api/events/${id}`)).group, null);
+		// 外したあとは、団体の管理者には触れない
+		assert.equal((await setGroup("", { cookie: SESSION })).status, 404);
+	},
+);
+
 check("ハコの予定表は、読めるものだけつなげる", async () => {
 	const connect = (calendar, opts) =>
 		post("/@smoke_house/edit?/calendar", { calendar }, opts);

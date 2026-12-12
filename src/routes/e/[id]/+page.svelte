@@ -49,6 +49,11 @@ const canEdit = $derived(
 				? !!event.space && viewer.managed.includes(event.space.handle)
 				: event.hosts.some((h) => viewer.managed.includes(h.handle))),
 );
+// 界隈（団体）を変えられる人: 本人の会を直せる人は入れる・抜ける、入っている団体の管理者は外す。写した会は題の語で入るので変えない
+const canGroup = $derived(
+	!event.source &&
+		(canEdit || (!!event.group && viewer.managed.includes(event.group.handle))),
+);
 // 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
 const embed = $derived(postEmbed(event.url));
 // 写した会の告知の URL を差し替えられる人（その会のハコの管理者と運営者）
@@ -282,6 +287,11 @@ async function printFlyer() {
 						{/if}
 					</dd>
 				{/if}
+				{#if event.group}
+					<!-- 同じ名前であちこちで開かれる会のまとめ（団体のページ） -->
+					<dt>界隈</dt>
+					<dd><a href="/@{event.group.handle}" class="text-accent-ink hover:underline">{event.group.name} ›</a></dd>
+				{/if}
 				<!-- ハコと場所は、題の下の「どこ」に出してある。ここには間取りだけ -->
 				{#if event.space && event.plan.length}
 					<dt>間取り</dt>
@@ -311,6 +321,7 @@ async function printFlyer() {
 					{/if}
 				</PostEmbed>
 			{/if}
+			{#if canGroup}<p class="mt-4 text-sm"><a href="/e/{event.id}/group" class="underline underline-offset-2 hover:text-accent-ink">{event.group ? '界隈を変える・外す' : '界隈に入れる'}</a></p>{/if}
 			{#if canReplaceUrl}<p class="mt-4 text-sm"><a href="/e/{event.id}/url" class="underline underline-offset-2 hover:text-accent-ink">告知の URL を差し替える</a></p>{/if}
 			<!-- まがりは載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">
