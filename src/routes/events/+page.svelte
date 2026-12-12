@@ -21,6 +21,8 @@ const area = $derived(areaFilter.value);
 // 始まった会は「これから」から外れるので、いま開いているものを日付の並びの先頭に置く
 const openEvents = $derived(inQuery(inArea(data.open), eventText));
 
+const openNow = $derived(new Set(data.open.map((e) => e.id)));
+
 type Paging = "idle" | "end" | "error";
 const WEEK_MS = 7 * 86_400_000;
 // 取り直しや復元で範囲がずれても、同じ会を 2 度並べない
@@ -63,8 +65,10 @@ let pastState = $state<Paging>("idle");
 let head: HTMLElement;
 const pastEvents = $derived.by(() => {
 	// いま開いている会は下の「今開いている」に出ているので、こちらには重ねない
-	const open = new Set(data.open.map((e) => e.id));
-	return inQuery(inArea(uniq(past).filter((e) => !open.has(e.id))), eventText);
+	return inQuery(
+		inArea(uniq(past).filter((e) => !openNow.has(e.id))),
+		eventText,
+	);
 });
 async function loadPast() {
 	const now = new Date();
@@ -144,7 +148,7 @@ export const snapshot: Snapshot = {
 		</div>
 	</section>
 {/if}
-<DayList events={comingEvents} from={dayKey(new Date())} todayLabel="今日これから" />
+<DayList events={comingEvents} from={dayKey(new Date())} todayLabel="今日これから" {openNow} />
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}

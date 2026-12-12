@@ -7,6 +7,7 @@ import type { EventSummary } from "#lib/types.ts";
 
 // 複数日にまたがる会は、かかる日のそれぞれに並べる。from・to（JST の日付、その日を含む）を渡すと、その外の日には並べない
 // todayLabel: 今日の区切りを、日付の代わりにこの言葉で出す（これからの会だけを並べる一覧で「今日これから」）
+// openNow: いま開いている会の ID。上の「今開いている」に出ているので、今日の区切りには重ねない（あすからの日には並べる）
 let {
 	events,
 	collapse = true,
@@ -14,6 +15,7 @@ let {
 	from,
 	to,
 	todayLabel,
+	openNow,
 }: {
 	events: EventSummary[];
 	collapse?: boolean;
@@ -21,6 +23,7 @@ let {
 	from?: string;
 	to?: string;
 	todayLabel?: string;
+	openNow?: ReadonlySet<string>;
 } = $props();
 const today = dayKey(new Date());
 
@@ -32,7 +35,9 @@ const days = $derived.by(() => {
 			all.length > 1
 				? all.filter((k) => (!from || k >= from) && (!to || k <= to))
 				: all;
-		for (const k of keys) map.set(k, [...(map.get(k) ?? []), e]);
+		for (const k of keys)
+			if (k !== today || !openNow?.has(e.id))
+				map.set(k, [...(map.get(k) ?? []), e]);
 	}
 	// 渡された並び（古い順か新しい順か）に、日の並びを揃える
 	const sign =
