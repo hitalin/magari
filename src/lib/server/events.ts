@@ -561,6 +561,8 @@ export async function getActorByHandle(
 			floorPlan: actors.floorPlan,
 			hours: actors.hours,
 			closedDays: actors.closedDays,
+			hostGuide: actors.hostGuide,
+			openDays: actors.openDays,
 			access: actors.access,
 			operator: actors.operator,
 			links: actors.links,

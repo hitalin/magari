@@ -54,6 +54,10 @@ export const actors = sqliteTable(
 		floorPlan: text("floor_plan"),
 		hours: text("hours"),
 		closedDays: text("closed_days"),
+		// ここで開けるには（料金・持ち物・声のかけ方など）。ハコだけ
+		hostGuide: text("host_guide"),
+		// 空いている日を出す曜日（"0123456" の一部。0=日）。null なら出さない（src/lib/vacancy.ts）
+		openDays: text("open_days"),
 		access: text("access"),
 		operator: text("operator"),
 		instagram: text("instagram"),

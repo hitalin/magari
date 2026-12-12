@@ -2,6 +2,7 @@
 import { parsePlan } from "./floor-plan";
 import { isValidHandle } from "./id";
 import { parseMisskeyHost } from "./misskey";
+import { parseOpenDays } from "./vacancy";
 
 const nullable = (s: string) => (s.trim() ? s.trim() : null);
 const isUrl = (s: string) => /^https?:\/\/\S+$/.test(s);
@@ -20,6 +21,8 @@ export type SpaceFormValues = {
 	access: string;
 	hours: string;
 	closedDays: string;
+	hostGuide: string; // ここで開けるには
+	openDays: string; // 空きを出す曜日（0=日〜6=土）
 	operator: string;
 	url: string;
 	xHandle: string;
@@ -40,6 +43,8 @@ export const EMPTY_SPACE_FORM: SpaceFormValues = {
 	access: "",
 	hours: "",
 	closedDays: "",
+	hostGuide: "",
+	openDays: "",
 	operator: "",
 	url: "",
 	xHandle: "",
@@ -60,6 +65,8 @@ export type ParsedSpace = {
 	access: string | null;
 	hours: string | null;
 	closedDays: string | null;
+	hostGuide: string | null;
+	openDays: string | null;
 	operator: string | null;
 	url: string | null;
 	xHandle: string | null;
@@ -131,6 +138,7 @@ export function parseSpaceForm(
 		["アクセス", v.access, 300],
 		["営業時間", v.hours, 300],
 		["定休日", v.closedDays, 200],
+		["ここで開けるには", v.hostGuide, 1000],
 		["運営", v.operator, 100],
 	];
 	for (const [label, s, max] of limits) {
@@ -178,6 +186,8 @@ export function parseSpaceForm(
 			access: nullable(v.access),
 			hours: nullable(v.hours),
 			closedDays: nullable(v.closedDays),
+			hostGuide: nullable(v.hostGuide),
+			openDays: parseOpenDays(v.openDays),
 			operator: nullable(v.operator),
 			url: nullable(v.url),
 			xHandle,

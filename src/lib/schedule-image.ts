@@ -1,7 +1,7 @@
 // 「まとめて告知する」の画像を canvas に描く（ブラウザの中だけで作る。サーバーの撮影の枠を使わない）。
 // 見た目はサイトと同じ: 黒いアスファルトにガムテープの札、名前と題は明朝
 import { flyerQr } from "./flyer";
-import type { ScheduleDay } from "./schedule";
+import { type ScheduleDay, VACANT_NOTE, VACANT_WORD } from "./schedule";
 
 export type ScheduleImage = {
 	name: string;
@@ -185,6 +185,15 @@ export function drawSchedule(
 					: COLOR.muted,
 			),
 		);
+		if (day.vacant) {
+			// 空いている日は 1 行。開ける人への呼びかけにする
+			left--;
+			ops.push(
+				text(VACANT_WORD, PAD + DAY_W, y + 22, FONT.time, COLOR.accent),
+				text(VACANT_NOTE, titleX, y + 22, FONT.with, COLOR.muted),
+			);
+			y += 50 + 14;
+		}
 		for (const item of day.items) {
 			if (left === 0) {
 				dropped++;

@@ -98,3 +98,29 @@ describe("parseNewActorForm", () => {
 		).toBe(false);
 	});
 });
+
+describe("ここで開けるには", () => {
+	it("開け方の案内と、空きを出す曜日を受ける", () => {
+		const r = parseSpaceForm({
+			...EMPTY_SPACE_FORM,
+			name: "カレー屋",
+			hostGuide: "1 日 5,000 円。DM で日を相談してください",
+			openDays: "6,0",
+		});
+		expect(r.ok && r.values.hostGuide).toBe(
+			"1 日 5,000 円。DM で日を相談してください",
+		);
+		expect(r.ok && r.values.openDays).toBe("06");
+	});
+	it("案内は 1000 文字まで。曜日を選ばなければ空きを出さない", () => {
+		expect(
+			parseSpaceForm({
+				...EMPTY_SPACE_FORM,
+				name: "カレー屋",
+				hostGuide: "あ".repeat(1001),
+			}).ok,
+		).toBe(false);
+		const r = parseSpaceForm({ ...EMPTY_SPACE_FORM, name: "カレー屋" });
+		expect(r.ok && r.values.openDays).toBeNull();
+	});
+});

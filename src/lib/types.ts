@@ -104,6 +104,10 @@ export type ActorProfile = ActorRef & {
 	rooms: Room[];
 	hours: string | null;
 	closedDays: string | null;
+	// ここで開けるには（ハコの管理者が書く案内）
+	hostGuide: string | null;
+	// 空いている日を出す曜日（"0123456" の一部）。null なら出さない
+	openDays: string | null;
 	access: string | null;
 	operator: string | null;
 	links: { label: string; url: string }[];

@@ -4,6 +4,7 @@ import PlanField from "#lib/components/PlanField.svelte";
 import WallControl from "#lib/components/WallControl.svelte";
 import { type EmbedOptions, embedCode } from "#lib/embed.ts";
 import { SNS_ICON, SNS_NAME } from "#lib/sns.ts";
+import { VACANCY_DAYS } from "#lib/vacancy.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -14,6 +15,8 @@ const v = $derived(
 const err = (section: string) =>
 	form?.section === section && "error" in form ? form.error : null;
 const person = $derived(data.kind === "person");
+// 空きを出す曜日（"0123456" の一部）。押して選び、隠した欄で送る
+let openDays = $derived(v.openDays);
 // サイトに貼る一覧の見せ方。選ぶと、貼り付けるコードと見え方のリンクが変わる
 let embed = $state<EmbedOptions>({ theme: "auto", flyers: true });
 const code = $derived(embedCode(page.url.origin, data.handle, embed));
@@ -137,6 +140,22 @@ const KIND_WORD: Record<string, string> = {
 			<Field label="定休日"><textarea name="closedDays" rows="2" maxlength="200" class="input">{v.closedDays}</textarea></Field>
 		</div>
 		<Field label="運営" hint="会社名・個人名など"><input name="operator" value={v.operator} maxlength="100" class="input" /></Field>
+
+		{#if data.kind === 'space'}
+		<h3 class="label pt-4">ここで開けるには</h3>
+		<Field label="開け方の案内" hint="料金、持ち物、声のかけ方など。ページの「ここで開けたい人は」の下に出ます"><textarea name="hostGuide" rows="3" maxlength="1000" class="input">{v.hostGuide}</textarea></Field>
+		<div>
+			<p class="label mb-2">空いている日を出す曜日</p>
+			<div class="flex flex-wrap items-center gap-2">
+				{#each ['日', '月', '火', '水', '木', '金', '土'] as w, i (w)}
+					{@const on = openDays.includes(String(i))}
+					<button type="button" class="chip {on ? 'chip-tape' : 'chip-plain'}" aria-pressed={on} onclick={() => (openDays = on ? openDays.replace(String(i), '') : openDays + i)}>{w}</button>
+				{/each}
+			</div>
+			<input type="hidden" name="openDays" value={openDays} />
+			<p class="mt-2 text-xs text-dim">選んだ曜日のうち、ここで開かれる間がまだ無い日（{VACANCY_DAYS} 日先まで）を、カレンダーと「まとめて告知する」の画像に「空き」と出します。押すと店の X へ飛ぶだけで、応募は預かりません。予定をまがりに載せきっていない店は、選ばないでください。</p>
+		</div>
+		{/if}
 		{/if}
 
 		<h3 class="label pt-4">リンク</h3>

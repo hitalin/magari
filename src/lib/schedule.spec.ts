@@ -85,6 +85,32 @@ describe("scheduleDays", () => {
 	});
 });
 
+describe("空いている日", () => {
+	it("範囲の中の空いている日を、日付の順に挟む。告知文では募集の 1 行になる", () => {
+		const range = scheduleRange("week", now);
+		const days = scheduleDays([event({})], range, "curry_shop", [
+			"2026-12-13",
+			"2026-12-15",
+			"2026-12-25",
+		]);
+		expect(days.map((d) => [d.date, d.vacant])).toEqual([
+			["12/13", true],
+			["12/14", false],
+			["12/15", true],
+		]);
+		expect(
+			scheduleText(
+				"カレー屋",
+				range.label,
+				days,
+				"https://magari.cc/@curry_shop",
+			),
+		).toBe(
+			"カレー屋 12/13(日)〜12/19(土)の予定\n12/13(日) 空き（開ける人を募集中）\n12/14(月) 19:00 カレーの会\n12/15(火) 空き（開ける人を募集中）\nhttps://magari.cc/@curry_shop",
+		);
+	});
+});
+
 describe("scheduleText", () => {
 	it("名前と期間、1 行に 1 つの会、最後にページの URL", () => {
 		const range = scheduleRange("week", now);

@@ -1160,6 +1160,29 @@ check(
 	},
 );
 
+check(
+	"ハコの管理者は、開け方の案内と空きを出す曜日を決められ、外すこともできる",
+	async () => {
+		const save = (fields) =>
+			post(
+				"/@smoke_kept/edit?/profile",
+				{ name: "引き取った店", ...fields },
+				{ cookie: KEEPER },
+			);
+		assert.equal(
+			(await save({ hostGuide: "1 日 5,000 円", openDays: "135" })).status,
+			303,
+		);
+		let { actor } = await json("/api/actors/smoke_kept");
+		assert.equal(actor.hostGuide, "1 日 5,000 円");
+		assert.equal(actor.openDays, "135");
+		assert.match(await (await get("/@smoke_kept")).text(), /1 日 5,000 円/);
+		assert.equal((await save({ hostGuide: "", openDays: "" })).status, 303);
+		({ actor } = await json("/api/actors/smoke_kept"));
+		assert.equal(actor.openDays, null);
+	},
+);
+
 let failed = 0;
 try {
 	for (let i = 0; ; i++) {

@@ -29,6 +29,7 @@ import { actorJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
+import { vacantDays } from "#lib/vacancy.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
@@ -173,6 +174,13 @@ let solid = $state(false);
 const description = $derived(actor.catch ?? actor.summary ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
+// 空いている日（管理者のいるハコが、出すと決めた曜日だけ）。HTML は全員に同じものを配るので、今日がいつかはブラウザで決める
+let vacant = $state<Set<string>>();
+$effect(() => {
+	vacant = new Set(
+		unofficial ? [] : vacantDays(data.events, actor.handle, actor.openDays),
+	);
+});
 // 検索エンジン向けの構造化データ（ハコと団体だけ）
 const ld = $derived(actorJsonLd(actor, page.url.origin));
 let sheet = $state<HTMLElement>();
@@ -268,6 +276,7 @@ async function printPoster() {
 		<!-- 料金表より先に、誰に声をかければいいか。上がアクセスの表なら、表の最後の行の余白で足りるので空けない -->
 		<div class="{hasAccess ? '' : 'mt-5'} border-t border-line pt-4">
 			<p class="text-sm font-semibold">ここで開けたい人は、まず声をかけてみてください。</p>
+			{#if actor.hostGuide}<p class="mt-2 whitespace-pre-line text-sm text-muted">{actor.hostGuide}</p>{/if}
 			<div class="pills mt-3">
 				{#if actor.xHandle}<a href="https://x.com/{actor.xHandle}" class="chip chip-tape gap-1.5" rel="noopener" aria-label="X で @{actor.xHandle} に声をかける"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で @{actor.xHandle} に声をかける ›</a>{/if}
 				<a href="/new?space={actor.handle}" class="chip">日が決まっていたら、ここでまがりする ›</a>
@@ -346,7 +355,7 @@ async function printPoster() {
 				<button type="button" class="btn px-3 py-1.5" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
 			</nav>
 		</div>
-		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled />
+		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />
 	</section>
 {:else if tab === 'wall'}
 	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->

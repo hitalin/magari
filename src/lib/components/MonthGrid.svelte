@@ -18,6 +18,8 @@ let {
 	anchorDays,
 	anchorHref = "",
 	titled = false,
+	vacant,
+	vacantHref = "",
 }: {
 	year: number;
 	month: number;
@@ -32,6 +34,9 @@ let {
 	anchorHref?: string;
 	// 見出しと前後の移動を、ページの側が升目の上に出している（ハコのページ）。いつの升かは見出しで分かる
 	titled?: boolean;
+	// ハコの空いている日（src/lib/vacancy.ts）と、押したときの行き先（店の窓口）
+	vacant?: Set<string>;
+	vacantHref?: string;
 } = $props();
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -105,6 +110,9 @@ $effect(() => {
 						>
 					</p>
 					<!-- 狭い画面の升には題が 2〜3 文字しか入らないので、件数だけを出す。押すと下の一覧のその日へ -->
+					{#if count === 0 && inMonth && vacant?.has(day)}
+						<a href={vacantHref} class="vacant" rel="noopener" aria-label="{Number(day.slice(5, 7))}月{Number(day.slice(-2))}日は空いています。ここで開けたい人は声をかけてください">空き</a>
+					{/if}
 					{#if count > 0}
 						{#if inMonth && anchorDays?.has(day)}
 							<a href="{anchorHref}#d-{day}" class="day-tap" aria-label="{Number(day.slice(5, 7))}月{Number(day.slice(-2))}日の間 {count} 件"><span>{count}</span></a>
@@ -170,6 +178,20 @@ $effect(() => {
 {/if}
 
 <style>
+	/* 空いている日。会の札と違って、点線の枠だけ（まだ何も貼られていない） */
+	.vacant {
+		display: block;
+		border: 1px dashed var(--color-accent-border);
+		border-radius: 3px;
+		padding: 0.1rem 0.25rem;
+		text-align: center;
+		font-size: 0.7rem;
+		line-height: 1.3;
+		color: var(--color-accent-ink);
+	}
+	.vacant:hover {
+		background: var(--color-accent-soft);
+	}
 	.cal-preview {
 		position: fixed;
 		z-index: 40;

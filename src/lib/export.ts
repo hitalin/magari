@@ -42,6 +42,8 @@ export function toExport(input: {
 			access: a.access ?? null,
 			hours: a.hours ?? null,
 			closedDays: a.closedDays ?? null,
+			hostGuide: a.hostGuide ?? null,
+			openDays: a.openDays ?? null,
 			operator: a.operator ?? null,
 			facilities: a.facilities ?? [],
 			floorPlan: a.floorPlan ?? null,

@@ -11,6 +11,7 @@ import {
 import { drawCard, drawSchedule } from "#lib/schedule-image.ts";
 import { misskeyShareUrl, xShareUrl } from "#lib/share.ts";
 import { MISSKEY_ICON, SNS_ICON } from "#lib/sns.ts";
+import { vacantDays } from "#lib/vacancy.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -32,7 +33,15 @@ $effect(() => {
 const url = $derived(`${page.url.origin}/@${actor.handle}`);
 const range = $derived(now && scheduleRange(span, now));
 const days = $derived(
-	range ? scheduleDays(data.events, range, actor.handle) : [],
+	range && now
+		? scheduleDays(
+				data.events,
+				range,
+				actor.handle,
+				// ハコが空きを出していれば、空いている日も並べる（告知がそのまま募集になる）
+				vacantDays(data.events, actor.handle, actor.openDays, now),
+			)
+		: [],
 );
 const heading = $derived(range ? `${actor.name} ${range.label}の予定` : "");
 const text = $derived(
