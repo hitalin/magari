@@ -20,6 +20,14 @@ const TOKEN = "smoke-session-token";
 const GUEST_TOKEN = "smoke-guest-token";
 const ADMIN_TOKEN = "smoke-admin-token";
 const KEEPER_TOKEN = "smoke-keeper-token";
+const LEAVER_TOKEN = "smoke-leaver-token";
+// アカウントを消す人が R2 に置いている画像（フライヤー、ページの写真、会のカード）
+const LEAVER_MEDIA = [
+	"flyers/smkleaving/leave.png",
+	"headers/a7/leave.png",
+	"cards/smkleaving.png",
+	"cards/smkleaving-center.png",
+];
 
 if (!existsSync(".svelte-kit/cloudflare"))
 	throw new Error("先に pnpm build を走らせてください");
@@ -61,7 +69,12 @@ INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,upda
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a6','smoke_kept','space','引き取った店','[]','[]',${now},${now});
 INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a6','u4','owner',${now});
 INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmzzzzz','引き取った店の写した会',${now + 86400},'published','a6','https://example.invalid/','kept/main','x3',${now},${now});
-INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmyyyyy','告知のない会',${now + 86400},'published','a4','https://example.invalid/','smoke/main','x2',${now},${now});`,
+INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmyyyyy','告知のない会',${now + 86400},'published','a4','https://example.invalid/','smoke/main','x2',${now},${now});
+INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u5','去る人','leaver@example.invalid',0,${now}000,${now}000);
+INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s5','${LEAVER_TOKEN}','u5',${now + 3600}000,${now}000,${now}000);
+INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,header_key,created_at,updated_at) VALUES ('a7','smoke_leaver','person','u5','去る人','[]','[]','headers/a7/leave.png',${now},${now});
+INSERT INTO events (id,title,starts_at,status,created_by_user_id,cover_key,created_at,updated_at) VALUES ('smkleaving','去る人の会',${now + 86400},'published','u5','flyers/smkleaving/leave.png',${now},${now});
+INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');`,
 );
 wrangler(
 	"d1",
@@ -73,6 +86,20 @@ wrangler(
 	"--file",
 	`${STATE}/seed.sql`,
 );
+for (const key of LEAVER_MEDIA)
+	wrangler(
+		"r2",
+		"object",
+		"put",
+		`magari-media/${key}`,
+		"--local",
+		"--persist-to",
+		STATE,
+		"--file",
+		"static/icon-192.png",
+		"--content-type",
+		"image/png",
+	);
 
 // better-auth のセッション Cookie（値に署名を付けたもの）
 const secret = /^BETTER_AUTH_SECRET="?([^"\n]+)/m.exec(
@@ -90,6 +117,8 @@ const GUEST = sessionCookie(GUEST_TOKEN);
 const ADMIN = sessionCookie(ADMIN_TOKEN);
 // 引き取った店（smoke_kept）の管理者
 const KEEPER = sessionCookie(KEEPER_TOKEN);
+// アカウントを消す人
+const LEAVER = sessionCookie(LEAVER_TOKEN);
 
 const server = spawn(
 	"pnpm",
@@ -804,6 +833,17 @@ check(
 check("Service Worker とオフラインのページを配る", async () => {
 	assert.equal((await get("/service-worker.js")).status, 200);
 	assert.equal((await get("/offline")).status, 200);
+});
+
+check("アカウントを消すと、上げた画像も R2 から消える", async () => {
+	// カードは /i では配らないので、フライヤーとページの写真で確かめる
+	const shown = LEAVER_MEDIA.filter((k) => !k.startsWith("cards/"));
+	for (const key of shown) assert.equal((await get(`/i/${key}`)).status, 200);
+	const res = await post("/me?/deleteAccount", {}, { cookie: LEAVER });
+	assert.equal(res.status, 303, await res.text());
+	assert.equal((await get("/e/smkleaving")).status, 404);
+	assert.equal((await get("/@smoke_leaver")).status, 404);
+	for (const key of shown) assert.equal((await get(`/i/${key}`)).status, 404);
 });
 
 check("無い画像は 404", async () => {

@@ -8,7 +8,9 @@ import {
 	requireActor,
 	requireLogin,
 } from "#lib/server/me.ts";
+import { deleteMedia } from "#lib/server/media.ts";
 import { vapid } from "#lib/server/notify.ts";
+import { flyerInUse } from "#lib/server/series.ts";
 import { listManagedActors } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -73,9 +75,17 @@ export const actions: Actions = {
 	deleteAccount: async ({ request, locals }) => {
 		const session = requireLogin(locals);
 		const gone = await deleteMyData(locals.db, session.user.id, locals.actor);
-		// R2 は 1 度に 1000 個まで
-		for (let i = 0; i < gone.length; i += 400)
-			await env.MEDIA.delete(cardKeys(gone.slice(i, i + 400)));
+		// 本人が上げた画像を R2 に残さない（行が消えても、URL を知っていれば開けてしまう）。
+		// カード画像。R2 は 1 度に 1000 個まで
+		const ids = gone.events.map((e) => e.id);
+		for (let i = 0; i < ids.length; i += 400)
+			await env.MEDIA.delete(cardKeys(ids.slice(i, i + 400)));
+		// フライヤー。ほかに主催がいて残った会（繰り返しのほかの回）がまだ使っている画像は残す
+		for (const key of new Set(gone.events.map((e) => e.coverKey)))
+			if (key && !(await flyerInUse(locals.db, key)))
+				await deleteMedia(env.MEDIA, key);
+		// ページの写真とポスター
+		for (const key of gone.pageKeys) await deleteMedia(env.MEDIA, key);
 		await locals.auth.api.deleteUser({ headers: request.headers, body: {} });
 		// 表示専用の Cookie を hooks が消すように
 		locals.session = null;
