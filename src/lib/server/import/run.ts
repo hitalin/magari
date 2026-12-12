@@ -252,6 +252,7 @@ async function importCalendar(
 	for (const ev of parsed.events) {
 		// 載せないでと言われた主催の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
 		if (titleBlocked(ev.summary, blockedTitles)) continue;
+		if (titleBlocked(ev.summary, src.skipTitles ?? [])) continue;
 		for (const occ of expandOccurrences(ev, from, to)) {
 			if (
 				!ev.recurrenceId &&

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ADDRESS_HIDDEN, fullAddress } from "../../area";
 import { parsePlan } from "../../floor-plan";
+import { titleBlocked } from "./normalize";
 import { SOURCES } from "./sources";
 
 describe("SOURCES", () => {
@@ -19,6 +20,21 @@ describe("SOURCES", () => {
 			const a = s.actor.address as string;
 			if (a !== ADDRESS_HIDDEN) expect(a.startsWith(s.area ?? "")).toBe(true);
 		}
+	});
+});
+
+describe("skipTitles", () => {
+	it("まとも書房の営業日や搬入は写さず、会は写す", () => {
+		const skip = SOURCES.find((s) => s.id === "matomo-shobo")?.skipTitles ?? [];
+		for (const t of [
+			"通常営業（10時～20時）",
+			"店舗休業",
+			"【搬入】HkyO",
+			"出張イベント出店「ZINEフェス大阪」",
+		])
+			expect(titleBlocked(t, skip)).toBe(true);
+		for (const t of ["哲学対話", "【2階】ZINEお茶会（棚主限定／要予約）"])
+			expect(titleBlocked(t, skip)).toBe(false);
 	});
 });
 

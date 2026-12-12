@@ -53,6 +53,8 @@ export type Source = {
 	calendar?: string;
 	// 1 つのフリカレに何店かを書く店の、この店の札（＜浜松町＞ の中身）。この札の会だけを写す
 	calendarShop?: string;
+	// 店の営業日や休みも書いてある予定表の、会ではない予定の題に入る語。題に入っていれば写さない
+	skipTitles?: string[];
 	// 店の営業時間（公式の店舗ページから）。時刻の無い 1 日の会をこの時間に置く
 	storeHours?: StoreHours;
 	events?: SourceEvent[];
@@ -485,5 +487,32 @@ export const SOURCES: Source[] = [
 				flyer: "/sources/oktoberklub-saikou-sonzai.jpg",
 			},
 		],
+	},
+	// まとも書房。店が公開している Google カレンダー（まとも書房営業カレンダー）。
+	// 営業日・休業日・棚主の搬入・よその催しへの出店も同じ予定表に書かれるので、それらは写さない
+	{
+		id: "matomo-shobo",
+		area: "大阪",
+		actor: {
+			handle: "matomo_shobo",
+			kind: "space",
+			name: "まとも書房",
+			address: "大阪府枚方市枚方元町4-70 白-2",
+			summary:
+				"誰もが本をつくり、本を届け、本を読み、本を語らう、枚方のシェア型書店。",
+			url: "https://matomo-shobo.com/",
+			// 公式サイトのロゴと og:image
+			photo:
+				"https://storage.googleapis.com/studio-design-asset-files/projects/9YWyzwQ0OM/s-3000x1124_v-frms_webp_28bbccae-7df0-4159-a1c9-6383367a5c3d_middle.webp",
+			// 公式サイトが X として載せているアカウント
+			xHandle: "NEMO_YOKAISM",
+			instagram: "matomoshobo",
+			icon: "https://storage.googleapis.com/production-os-assets/assets/48d82761-b923-4b88-9629-ee0dc329fd22",
+		},
+		role: "space",
+		calendar: gcal(
+			"ba711d50ab1fcd819033bb5ca8b89e19ef06affbb5868ec5055285903d94fb4f@group.calendar.google.com",
+		),
+		skipTitles: ["営業", "休業", "搬入", "発送", "出張"],
 	},
 ];
