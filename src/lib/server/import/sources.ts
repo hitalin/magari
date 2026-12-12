@@ -387,6 +387,8 @@ export const SOURCES: Source[] = [
 			kind: "group",
 			name: "都島ワンダーランド",
 			summary: "",
+			// スパイスカレーミルズの X（@spicecurrymills）のアイコン
+			icon: "https://pbs.twimg.com/profile_images/1878315190342856704/YtsO7AH9_400x400.jpg",
 		},
 		role: "host",
 	},
