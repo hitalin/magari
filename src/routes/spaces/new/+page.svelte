@@ -3,6 +3,8 @@ import Field from "#lib/components/Field.svelte";
 import type { PageProps } from "./$types";
 
 let { form }: PageProps = $props();
+// 予定表の欄は場のときだけ出す。送り直しで戻ってきたら、選んでいた種類から
+let kind = $derived(form?.kind ?? "space");
 </script>
 
 <svelte:head><title>ハコを登録する | ◱</title></svelte:head>
@@ -13,14 +15,15 @@ let { form }: PageProps = $props();
 	<p class="mt-3 text-sm text-muted">
 		店や会場（ハコ）、団体のページを作ります。<code>/@ID</code> がそのページになり、紹介とアクセスを載せられ、そこで開かれる間が並びます。
 		そのハコで開かれる間は自動でカレンダーに並びます。
+		いま使っている予定表があれば、URL を貼るだけで、あとは何もしなくても載り続けます。
 	</p>
 
 	<form method="POST" class="mt-8 space-y-5 border-t border-line pt-6">
 		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
 		<Field label="種類">
-			<select name="kind" class="input">
-				<option value="space" selected={(form?.kind ?? 'space') === 'space'}>場（店・会場・スペース）</option>
-				<option value="group" selected={form?.kind === 'group'}>団体（自助会・サークルなど）</option>
+			<select name="kind" class="input" bind:value={kind}>
+				<option value="space">場（店・会場・スペース）</option>
+				<option value="group">団体（自助会・サークルなど）</option>
 			</select>
 		</Field>
 		<Field label="ID" hint="小文字の英数字と _ で 3〜20 文字。あとから変えられません">
@@ -29,6 +32,14 @@ let { form }: PageProps = $props();
 		<Field label="名前">
 			<input name="name" value={form?.name ?? ''} required maxlength="50" class="input" placeholder="例: カレー屋○○" />
 		</Field>
+		<Field label="都道府県" hint="無くても作れます。入れると、エリアで絞った一覧にも出ます">
+			<input name="region" value={form?.region ?? ''} maxlength="10" class="input" placeholder="東京都" />
+		</Field>
+		{#if kind === 'space'}
+			<Field label="予定表の URL" hint="無くても作れます。Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal、フリカレ。だれでも見られる設定（一般公開）にしてください。写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ">
+				<input name="calendar" value={form?.calendar ?? ''} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" />
+			</Field>
+		{/if}
 		<button type="submit" class="btn btn-primary">作る</button>
 	</form>
 </section>

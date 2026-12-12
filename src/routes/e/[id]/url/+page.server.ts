@@ -3,7 +3,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { warmCard } from "#lib/server/card.ts";
 import { events } from "#lib/server/db/schema.ts";
-import { listManagedActorIds, requireActor } from "#lib/server/me.ts";
+import { listManagedActorIds, requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
@@ -11,7 +11,9 @@ import type { Actions, PageServerLoad } from "./$types";
 // 写した会の告知の URL を差し替えられるのは、その会のハコの管理者と運営者だけ。
 // 誰でも替えられると、他人の会に、関係のないポストや嫌がらせのポストを貼れてしまう
 async function replaceable(locals: App.Locals, id: string) {
-	const { session, actor } = requireActor(locals, `/e/${id}/url`);
+	// ハコを引き取っただけの人は、自分のページ（人）を持たない
+	const session = requireLogin(locals, `/e/${id}/url`);
+	const actor = locals.actor;
 	const [ev] = await locals.db
 		.select({
 			title: events.title,
@@ -27,7 +29,7 @@ async function replaceable(locals: App.Locals, id: string) {
 	// 本人の会とハコが載せた会の告知の URL は、編集画面で書く
 	const source = ev?.source;
 	if (!ev || !source) error(404, "その間は見つからないか、差し替えられません");
-	const operator = !!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE;
+	const operator = !!env.ADMIN_HANDLE && actor?.handle === env.ADMIN_HANDLE;
 	if (!operator) {
 		const managed = await listManagedActorIds(
 			locals.db,

@@ -152,14 +152,28 @@ const KIND_WORD: Record<string, string> = {
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">予定表</h2></div>
 		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、まがりが 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
 		{@render error('calendar')}
+		{#if data.calendarTried && form?.section !== 'calendar'}
+			<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">ページは出来ましたが、予定表を読めませんでした。だれでも見られる設定（一般公開）になっているか確かめて、もう一度つないでください。</p>
+		{/if}
 		{#if form?.section === 'calendar' && 'ok' in form}
 			<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{form.count === null ? '写すのをやめました。この先の写した会は消しました。' : `この先の ${form.count} 件の会を写しました。`}</p>
 		{/if}
 		<form method="POST" action="?/calendar" class="flex max-w-xl items-end gap-2">
-			<div class="min-w-0 flex-1"><Field label="予定表の URL" hint="Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal（webcal:// も）、フリカレ。だれでも見られる設定（一般公開）にしてください"><input name="calendar" value={form?.section === 'calendar' && 'calendar' in form ? form.calendar : data.calendarUrl} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" /></Field></div>
+			<div class="min-w-0 flex-1"><Field label="予定表の URL" hint="Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal（webcal:// も）、フリカレ。だれでも見られる設定（一般公開）にしてください"><input name="calendar" value={form?.section === 'calendar' && 'calendar' in form ? form.calendar : (data.calendarTried ?? data.calendarUrl)} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" /></Field></div>
 			<button type="submit" class="btn mb-6 shrink-0">{data.calendarUrl ? '保存する' : 'つなぐ'}</button>
 		</form>
 		<p class="text-xs text-dim">写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ。写した会は、元の予定表で直します。空にして保存すると写すのをやめ、この先の写した会を消します。</p>
+	</section>
+{/if}
+
+{#if !data.asOperator}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">サイトに貼る</h2></div>
+		<p class="mb-4 text-sm text-muted">これからの間の一覧を、自分のサイトやブログに貼れます。下のコードを、出したい所に貼ってください。予定が変われば、貼った先も変わります。</p>
+		<Field label="貼り付けるコード">
+			<textarea readonly rows="3" class="input font-mono text-xs" onfocus={(e) => e.currentTarget.select()}>{data.embedCode}</textarea>
+		</Field>
+		<p class="text-xs text-dim"><a href="/@{data.handle}/embed" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-accent-ink">貼ったときの見え方 ›</a></p>
 	</section>
 {/if}
 
@@ -180,8 +194,13 @@ const KIND_WORD: Record<string, string> = {
 				<div class="row items-center">
 					<span class="text-xs text-muted">{m.role === 'owner' ? '作った人' : '管理者'}</span>
 					<span class="flex flex-wrap items-center gap-3">
-						<a href="/@{m.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{m.name}</a>
-						<span class="text-xs text-muted">@{m.handle}</span>
+						{#if m.handle}
+							<a href="/@{m.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{m.name}</a>
+							<span class="text-xs text-muted">@{m.handle}</span>
+						{:else}
+							<!-- 店の X で引き取っただけの人。自分のページ（人）は持たない -->
+							<span class="font-serif text-[1.05rem] font-bold">{m.name}</span>
+						{/if}
 						{#if data.members.length > 1}
 							{@const self = m.userId === data.myUserId}
 							<form method="POST" action="?/removeMember" onsubmit={(e) => { if (!confirm(self ? '自分を管理者から外しますか？このページを編集できなくなります。' : `${m.name} を管理者から外しますか？`)) e.preventDefault(); }}>

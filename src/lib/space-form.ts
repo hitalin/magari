@@ -193,8 +193,15 @@ export function parseNewActorForm(
 	handle: string,
 	name: string,
 	kind: string,
+	region = "",
 ):
-	| { ok: true; handle: string; name: string; kind: "space" | "group" }
+	| {
+			ok: true;
+			handle: string;
+			name: string;
+			kind: "space" | "group";
+			region: string | null;
+	  }
 	| { ok: false; error: string } {
 	const h = handle.trim().toLowerCase();
 	const n = name.trim();
@@ -206,5 +213,7 @@ export function parseNewActorForm(
 	if (!n || n.length > 50) return { ok: false, error: "名前は 1〜50 文字" };
 	if (kind !== "space" && kind !== "group")
 		return { ok: false, error: "種類を選んでください" };
-	return { ok: true, handle: h, name: n, kind };
+	const r = region.trim();
+	if (r.length > 10) return { ok: false, error: "都道府県は 10 文字まで" };
+	return { ok: true, handle: h, name: n, kind, region: r || null };
 }

@@ -1,6 +1,7 @@
 import * as workers from "cloudflare:workers";
 import { env } from "cloudflare:workers";
 import type { Handle } from "@sveltejs/kit/hooks";
+import { isEmbedPath } from "#lib/embed.ts";
 import { createAuth } from "#lib/server/auth.ts";
 import {
 	cacheHeaders,
@@ -109,11 +110,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// 公開ページの load が、元にした API の cache-control を読んで HTML にも付ける（src/lib/cache.ts）
 		filterSerializedResponseHeaders: (name) => name === "cache-control",
 	});
+	const path = event.url.pathname;
+	// よそのサイトに貼るための 1 枚（/@handle/embed）だけは、枠に入れてよい
 	for (const [name, value] of Object.entries(SECURITY_HEADERS))
-		response.headers.set(name, value);
+		if (name !== "x-frame-options" || !isEmbedPath(path))
+			response.headers.set(name, value);
 
 	// キャッシュに載せるのは、公開と書いた応答だけ（src/lib/server/cache.ts）
-	const path = event.url.pathname;
 	const cache = cacheHeaders(response.headers.get("cache-control"));
 	for (const [name, value] of Object.entries(cache))
 		response.headers.set(name, value);

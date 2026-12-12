@@ -9,6 +9,8 @@ import { invalidateAll } from "$app/navigation";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
+const name = $derived(data.actor?.name ?? data.account.name);
+const face = $derived(data.actor ? data.actor.avatarUrl : data.account.image);
 let passkeyMsg = $state<string | null>(null);
 let linkMsg = $state<string | null>(null);
 
@@ -50,24 +52,27 @@ async function unlink(id: string) {
 
 <header class="panel mt-4 mb-8 p-6 sm:p-8">
 	<div class="flex items-start gap-5">
-		{#if data.actor.avatarUrl}
-			<img src={data.actor.avatarUrl} alt="" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
+		{#if face}
+			<img src={face} alt="" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
 		{:else}
-			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...data.actor.name][0]}</span>
+			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...name][0] ?? ''}</span>
 		{/if}
 		<div class="min-w-0">
 			<p class="label">自分</p>
-			<h1 class="mt-1 text-2xl">{data.actor.name}</h1>
-			<p class="text-sm text-muted">@{data.actor.handle}</p>
+			<h1 class="mt-1 text-2xl">{name}</h1>
+			{#if data.actor}<p class="text-sm text-muted">@{data.actor.handle}</p>{/if}
 		</div>
 	</div>
 	<div class="mt-5 flex flex-wrap gap-2">
 		<!-- 開ける入口はナビの「まがり」だけ。ログインにまつわるもの（パスキー）は下の「ログイン方法」にまとめる -->
-		<a href="/@{data.actor.handle}" class="btn">自分のページ ›</a>
-		<a href="/@{data.actor.handle}/edit" class="btn">ページを編集</a>
+		{#if data.actor}
+			<a href="/@{data.actor.handle}" class="btn">自分のページ ›</a>
+			<a href="/@{data.actor.handle}/edit" class="btn">ページを編集</a>
+		{/if}
 		{#if data.isAdmin}<a href="/admin/reports" class="btn">運営の画面 ›</a>{/if}
 		<form method="POST" action="/logout"><button type="submit" class="btn">ログアウト</button></form>
 	</div>
+	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分の名前で間を開けるときに、<a href="/welcome?next=/me" class="underline underline-offset-2 hover:text-accent-ink">自分のページ</a>を作ります。</p>{/if}
 </header>
 
 {#snippet list(title: string, items: typeof data.upcoming, empty: string)}
@@ -136,7 +141,7 @@ async function unlink(id: string) {
 
 <section class="mb-10">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">ログイン方法</h2></div>
-	<p class="mb-3 text-sm text-muted">X と Misskey のアカウントをいくつでもつなげます。どれで入っても同じ ID（@{data.actor.handle}）です。つないだアカウントは、自分のページの名前の下にも出ます。</p>
+	<p class="mb-3 text-sm text-muted">X と Misskey のアカウントをいくつでもつなげます。{#if data.actor}どれで入っても同じ ID（@{data.actor.handle}）です。つないだアカウントは、自分のページの名前の下にも出ます。{:else}どれで入っても、同じハコ・団体を管理できます。{/if}</p>
 	{#if data.linked}<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">つなぎました。次からはそのアカウントでも入れます。</p>{/if}
 	{#if data.linkError && LINK_ERRORS[data.linkError]}<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{LINK_ERRORS[data.linkError]}</p>{/if}
 	<div class="rule-list">

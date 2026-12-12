@@ -88,4 +88,13 @@ describe("parseNewActorForm", () => {
 		expect(parseNewActorForm("me", "x", "space").ok).toBe(false);
 		expect(parseNewActorForm("abc", "x", "person").ok).toBe(false);
 	});
+	it("都道府県は無くてもよい。入れるなら 10 文字まで", () => {
+		const r = parseNewActorForm("curry_shop", "カレー屋", "space", " 大阪府 ");
+		expect(r.ok && r.region).toBe("大阪府");
+		const none = parseNewActorForm("curry_shop", "カレー屋", "space");
+		expect(none.ok && none.region).toBeNull();
+		expect(
+			parseNewActorForm("curry_shop", "カレー屋", "space", "あ".repeat(11)).ok,
+		).toBe(false);
+	});
 });

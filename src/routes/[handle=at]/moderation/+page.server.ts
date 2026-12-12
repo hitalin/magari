@@ -6,13 +6,13 @@ import {
 	deleteHostModeration,
 	listHostModerations,
 } from "#lib/server/host-moderations.ts";
-import { requireActor } from "#lib/server/me.ts";
+import { requireLogin } from "#lib/server/me.ts";
 import { getManagedActor } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // ページの管理者だけ。ほかの人には無いページに見せる
 async function managed(locals: App.Locals, handle: string) {
-	const { session } = requireActor(locals);
+	const session = requireLogin(locals);
 	const actor = await getManagedActor(locals.db, handle, session.user.id);
 	if (!actor) error(404, "見つかりません");
 	return { actor, userId: session.user.id };

@@ -9,6 +9,7 @@ import {
 	isNull,
 	min,
 	ne,
+	sql,
 } from "drizzle-orm";
 import { nameOnlyIfUnmanaged } from "#lib/actor.ts";
 import { compareArea, detectArea } from "#lib/area.ts";
@@ -16,6 +17,7 @@ import { planRooms, type Room } from "#lib/floor-plan.ts";
 import type { ParsedSpace } from "#lib/space-form.ts";
 import { mediaUrl, type SpaceSummary } from "#lib/types.ts";
 import { visibilitiesWhere } from "#lib/visibility.ts";
+import { user } from "./db/auth-schema.ts";
 import type { Db } from "./db/index.ts";
 import { actorMembers, actors, events } from "./db/schema.ts";
 import { isBlockedHandle } from "./moderation.ts";
@@ -161,8 +163,9 @@ export async function createManagedActor(
 		handle: string;
 		name: string;
 		kind: "space" | "group";
+		region?: string | null;
 	},
-): Promise<{ handle: string } | { error: string }> {
+): Promise<{ id: string; handle: string } | { error: string }> {
 	const [taken] = await db
 		.select({ id: actors.id })
 		.from(actors)
@@ -173,12 +176,17 @@ export async function createManagedActor(
 		return { error: "その ID は使えません" };
 	const [row] = await db
 		.insert(actors)
-		.values({ handle: input.handle, kind: input.kind, name: input.name })
+		.values({
+			handle: input.handle,
+			kind: input.kind,
+			name: input.name,
+			region: input.region ?? null,
+		})
 		.returning({ id: actors.id, handle: actors.handle });
 	await db
 		.insert(actorMembers)
 		.values({ actorId: row.id, userId: input.userId, role: "owner" });
-	return { handle: row.handle };
+	return row;
 }
 
 // ページの引き取り（運営者の操作）。ハコ・団体のページの管理者に、その人を加える。
@@ -220,6 +228,25 @@ export async function addMember(
 		})
 		.onConflictDoNothing();
 	return { page: page.name, person: person.name };
+}
+
+// 店の X での引き取り。管理者のいないハコ・団体のページを、その人のものにする。
+// 相手は、まがりに自分のページ（人）を持っていなくてよい。店のアカウントを人として載せないため
+export async function claimPage(
+	db: Db,
+	pageHandle: string,
+	userId: string,
+): Promise<void> {
+	const [page] = await db
+		.select({ id: actors.id })
+		.from(actors)
+		.where(and(eq(actors.handle, pageHandle), ne(actors.kind, "person")))
+		.limit(1);
+	if (!page) return;
+	await db
+		.insert(actorMembers)
+		.values({ actorId: page.id, userId, role: "owner" })
+		.onConflictDoNothing();
 }
 
 export async function updateActorPage(
@@ -280,9 +307,10 @@ export async function resolveSpace(
 }
 
 // ハコ・団体の管理者。全員が同じ権限（ページの編集）を持つ
+// 店の X で引き取っただけの人は、自分のページ（人）を持たない。handle は無く、名前はログインしたアカウントのもの
 export type Member = {
 	userId: string;
-	handle: string;
+	handle: string | null;
 	name: string;
 	role: "owner" | "editor";
 };
@@ -292,11 +320,12 @@ export async function listMembers(db: Db, actorId: string): Promise<Member[]> {
 		.select({
 			userId: actorMembers.userId,
 			handle: actors.handle,
-			name: actors.name,
+			name: sql<string>`coalesce(${actors.name}, ${user.name})`,
 			role: actorMembers.role,
 		})
 		.from(actorMembers)
-		.innerJoin(
+		.innerJoin(user, eq(user.id, actorMembers.userId))
+		.leftJoin(
 			actors,
 			and(eq(actors.userId, actorMembers.userId), eq(actors.kind, "person")),
 		)

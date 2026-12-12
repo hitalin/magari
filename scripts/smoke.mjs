@@ -21,6 +21,7 @@ const GUEST_TOKEN = "smoke-guest-token";
 const ADMIN_TOKEN = "smoke-admin-token";
 const KEEPER_TOKEN = "smoke-keeper-token";
 const LEAVER_TOKEN = "smoke-leaver-token";
+const SHOP_TOKEN = "smoke-shop-token";
 // アカウントを消す人が R2 に置いている画像（フライヤー、ページの写真、会のカード）
 const LEAVER_MEDIA = [
 	"flyers/smkleaving/leave.png",
@@ -74,7 +75,11 @@ INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s5','${LEAVER_TOKEN}','u5',${now + 3600}000,${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,header_key,created_at,updated_at) VALUES ('a7','smoke_leaver','person','u5','去る人','[]','[]','headers/a7/leave.png',${now},${now});
 INSERT INTO events (id,title,starts_at,status,created_by_user_id,cover_key,created_at,updated_at) VALUES ('smkleaving','去る人の会',${now + 86400},'published','u5','flyers/smkleaving/leave.png',${now},${now});
-INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');`,
+INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');
+INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u6','店のアカウント','shop@example.invalid',0,${now}000,${now}000);
+INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s6','${SHOP_TOKEN}','u6',${now + 3600}000,${now}000,${now}000);
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]',${now},${now});
+INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});`,
 );
 wrangler(
 	"d1",
@@ -119,6 +124,8 @@ const ADMIN = sessionCookie(ADMIN_TOKEN);
 const KEEPER = sessionCookie(KEEPER_TOKEN);
 // アカウントを消す人
 const LEAVER = sessionCookie(LEAVER_TOKEN);
+// 店の X でハコ（smoke_shop）を引き取っただけの人。自分のページ（人）は無い
+const SHOP = sessionCookie(SHOP_TOKEN);
 
 const server = spawn(
 	"pnpm",
@@ -940,6 +947,79 @@ check(
 		);
 	},
 );
+
+check(
+	"店の X で引き取っただけの人は、自分のページが無くても、店のページを直せる",
+	async () => {
+		const opts = { cookie: SHOP };
+		const me = await get("/me", opts);
+		assert.equal(me.status, 200);
+		assert.match(await me.text(), /店のアカウント[\s\S]*X で引き取った店/);
+		const page = await get("/@smoke_shop/edit", opts);
+		assert.equal(page.status, 200);
+		// 管理者の欄には、ログインしたアカウントの名前で出る
+		assert.match(await page.text(), /作った人[\s\S]*店のアカウント/);
+		const saved = await post(
+			"/@smoke_shop/edit?/profile",
+			{ name: "X で引き取った店", region: "大阪府" },
+			opts,
+		);
+		assert.equal(saved.status, 303);
+		assert.equal((await json("/api/actors/smoke_shop")).actor.region, "大阪府");
+		// 自分の名前で間を開けるときに、はじめて自分のページを作る
+		const open = await get("/new", opts);
+		assert.equal(open.status, 303);
+		assert.match(open.headers.get("location"), /^\/welcome/);
+	},
+);
+
+check("ハコは、都道府県を入れて作れる", async () => {
+	const opts = { cookie: KEEPER };
+	const res = await post(
+		"/spaces/new",
+		{
+			kind: "space",
+			handle: "smoke_fresh",
+			name: "作りたての店",
+			region: "京都府",
+		},
+		opts,
+	);
+	assert.equal(res.status, 303);
+	assert.equal(res.headers.get("location"), "/@smoke_fresh/edit");
+	assert.equal((await json("/api/actors/smoke_fresh")).actor.region, "京都府");
+	// 読み取れない予定表は、作る前に断る
+	const bad = await post(
+		"/spaces/new",
+		{
+			kind: "space",
+			handle: "smoke_nocal",
+			name: "予定表の変な店",
+			calendar: "これは URL ではない",
+		},
+		opts,
+	);
+	assert.equal(bad.status, 400);
+	assert.equal((await get("/api/actors/smoke_nocal")).status, 404);
+});
+
+check("予定の一覧だけは、よそのサイトに貼れる", async () => {
+	const res = await get("/@smoke_kept/embed");
+	assert.equal(res.status, 200);
+	assert.match(cacheControl(res), /public/);
+	assert.equal(res.headers.get("x-frame-options"), null);
+	assert.match(
+		res.headers.get("content-security-policy") ?? "",
+		/frame-ancestors \*/,
+	);
+	assert.match(await res.text(), /引き取った店の写した会/);
+	const page = await get("/@smoke_kept");
+	assert.equal(page.headers.get("x-frame-options"), "DENY");
+	assert.match(
+		page.headers.get("content-security-policy") ?? "",
+		/frame-ancestors 'none'/,
+	);
+});
 
 let failed = 0;
 try {

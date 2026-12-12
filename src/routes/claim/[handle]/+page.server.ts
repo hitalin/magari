@@ -1,8 +1,8 @@
 import { error, fail, redirect } from "@sveltejs/kit";
 import { checkX, claimX } from "#lib/server/claim.ts";
 import { getActorByHandle } from "#lib/server/events.ts";
-import { requireActor } from "#lib/server/me.ts";
-import { addMember } from "#lib/server/spaces.ts";
+import { requireLogin } from "#lib/server/me.ts";
+import { claimPage } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 引き取れるのは、取り込み元のハコ・団体で、まだ管理者がいないページ
@@ -25,12 +25,12 @@ export const load: PageServerLoad = async ({ locals, params }) => ({
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { handle } = params;
-		const { actor: me } = requireActor(locals, `/claim/${handle}`);
+		// 自分のページ（人）は要らない。店の X でログインしていれば足りる
+		const session = requireLogin(locals, `/claim/${handle}`);
 		const { x } = await claimable(locals, handle);
 		const no = await checkX(locals, request, x);
 		if (no) return fail(no.status, { error: no.error });
-		const added = await addMember(locals.db, handle, me.handle);
-		if ("error" in added) return fail(400, { error: added.error });
+		await claimPage(locals.db, handle, session.user.id);
 		redirect(303, `/@${handle}/edit`);
 	},
 };

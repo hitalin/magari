@@ -5,7 +5,6 @@ import {
 	deleteMyData,
 	listManagedActorIds,
 	listMyEvents,
-	requireActor,
 	requireLogin,
 } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
@@ -20,7 +19,9 @@ const PROVIDER_LABEL: Record<string, string> = {
 };
 
 export const load: PageServerLoad = async ({ locals, request, url }) => {
-	const { session, actor } = requireActor(locals);
+	// 店の X でハコを引き取っただけの人は、自分のページ（人）を持たない
+	const session = requireLogin(locals);
+	const actor = locals.actor;
 	const [actorIds, accounts, managed] = await Promise.all([
 		listManagedActorIds(locals.db, session.user.id, actor, env.ADMIN_HANDLE),
 		locals.auth.api.listUserAccounts({ headers: request.headers }),
@@ -40,9 +41,11 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 	});
 	return {
 		actor,
+		// 自分のページが無い人に出す、ログインしたアカウントの名前と顔
+		account: { name: session.user.name, image: session.user.image ?? null },
 		managed,
 		// 運営者（ADMIN_HANDLE の本人）にだけ、運営の画面への入口を出す
-		isAdmin: !!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE,
+		isAdmin: !!env.ADMIN_HANDLE && actor?.handle === env.ADMIN_HANDLE,
 		xEnabled: !!env.X_CLIENT_ID,
 		// 通知の公開鍵。鍵を置いていない環境では通知の欄を出さない
 		vapidKey: vapid()?.publicKey ?? null,

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { type LinkedSns, shownSns } from "#lib/actor.ts";
+import { embedCode } from "#lib/embed.ts";
 import { wallKey } from "#lib/graffiti.ts";
 import { parseHandleInput, shortId } from "#lib/id.ts";
 import { linkedSns } from "#lib/server/events.ts";
@@ -12,7 +13,7 @@ import {
 	connectCalendar,
 	disconnectCalendar,
 } from "#lib/server/import/run.ts";
-import { requireActor } from "#lib/server/me.ts";
+import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
 	addMember,
@@ -35,7 +36,7 @@ import { mediaUrl } from "#lib/types.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 async function managed(locals: App.Locals, handle: string) {
-	const { session } = requireActor(locals);
+	const session = requireLogin(locals);
 	const actor = await getManagedActor(locals.db, handle, session.user.id);
 	if (!actor) error(404, "そのページは見つからないか、編集できません");
 	return actor;
@@ -44,11 +45,12 @@ async function managed(locals: App.Locals, handle: string) {
 // ページの中身（紹介・写真・ポスター）は、運営者（ADMIN_HANDLE の本人）も直せる。店に頼まれたときと、明らかな誤りを直すとき。
 // 管理者・予定表・壁は、引き取った本人だけ（managed）
 async function editable(locals: App.Locals, handle: string) {
-	const { session, actor: me } = requireActor(locals);
+	// 店の X で引き取っただけの人は、自分のページ（人）を持たない
+	const session = requireLogin(locals);
 	const own = await getManagedActor(locals.db, handle, session.user.id);
 	if (own) return { actor: own, asOperator: false };
 	const claimed =
-		env.ADMIN_HANDLE && me.handle === env.ADMIN_HANDLE
+		env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE
 			? await getClaimedActor(locals.db, handle)
 			: null;
 	if (!claimed) error(404, "そのページは見つからないか、編集できません");
@@ -96,7 +98,7 @@ async function linkedOf(db: App.Locals["db"], actor: ManagedActor) {
 
 const str = (form: FormData, k: string) => String(form.get(k) ?? "");
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { actor, asOperator } = await editable(locals, params.handle);
 	const members =
 		actor.kind === "person" || asOperator
@@ -121,6 +123,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		headerUrl: mediaUrl(actor.headerKey),
 		posterUrl: mediaUrl(actor.posterKey),
 		calendarUrl: actor.calendarUrl ?? "",
+		// 登録のときに入れた予定表が読めなかった（/spaces/new から）。ここで入れ直してもらう
+		calendarTried: actor.calendarUrl ? null : url.searchParams.get("calendar"),
+		embedCode: embedCode(url.origin, actor.handle),
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
 		wallOpen: !actor.wallClosed,
