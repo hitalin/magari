@@ -1,12 +1,14 @@
 <script lang="ts">
+import { tick } from "svelte";
 import Field from "#lib/components/Field.svelte";
+import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
 	type ScheduleSpan,
 	scheduleDays,
 	scheduleRange,
 	scheduleText,
 } from "#lib/schedule.ts";
-import { drawSchedule } from "#lib/schedule-image.ts";
+import { drawCard, drawSchedule } from "#lib/schedule-image.ts";
 import { misskeyShareUrl, xShareUrl } from "#lib/share.ts";
 import { MISSKEY_ICON, SNS_ICON } from "#lib/sns.ts";
 import { page } from "$app/state";
@@ -37,17 +39,41 @@ const text = $derived(
 	range ? scheduleText(actor.name, range.label, days, url) : "",
 );
 
+const image = $derived(
+	range && {
+		name: actor.name,
+		label: range.label,
+		days,
+		url,
+		shortUrl: `${page.url.host}/@${actor.handle}`,
+	},
+);
 let canvas = $state<HTMLCanvasElement>();
 $effect(() => {
-	if (canvas && range)
-		drawSchedule(canvas, {
-			name: actor.name,
-			label: range.label,
-			days,
-			url,
-			shortUrl: `${page.url.host}/@${actor.handle}`,
-		});
+	if (canvas && image) drawSchedule(canvas, image);
 });
+// 店に置く札（QR）
+let card = $state<HTMLCanvasElement>();
+$effect(() => {
+	if (card && image) drawCard(card, image);
+});
+
+// 紙に刷る。予定は白地に黒で描き直した 1 枚、札はそのまま。刷るあいだだけ、その画像を紙（.print-sheet）に置く
+let printing = $state<{ what: "schedule" | "card"; src: string } | null>(null);
+let sheet = $state<HTMLElement>();
+async function print(what: "schedule" | "card") {
+	if (!image || !card) return;
+	let from = card;
+	if (what === "schedule") {
+		from = document.createElement("canvas");
+		drawSchedule(from, image, true);
+	}
+	printing = { what, src: from.toDataURL("image/png") };
+	await tick();
+	await printSheet(sheet, () => {
+		printing = null;
+	});
+}
 
 const pngFile = () =>
 	new Promise<File | null>((resolve) => {
@@ -109,6 +135,15 @@ async function copy() {
 	<a href="/@{actor.handle}" class="btn">ページを見る ›</a>
 </div>
 
+{#snippet printButton(what: 'schedule' | 'card', label: string)}
+	<button type="button" class="btn gap-2" onclick={() => print(what)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{label}</button>
+{/snippet}
+
+<!-- 刷るあいだだけ置く紙（画面には出さない） -->
+{#if printing}
+	<div class="print-sheet hidden" bind:this={sheet}><img src={printing.src} alt="" /></div>
+{/if}
+
 <div class="mb-8 flex flex-wrap items-center gap-2">
 	{#each SPANS as s (s.span)}
 		<button type="button" class="chip {span === s.span ? 'chip-tape' : 'chip-plain'}" aria-pressed={span === s.span} onclick={() => { span = s.span; copied = false; }}>{s.label}</button>
@@ -122,6 +157,14 @@ async function copy() {
 		<div class="mt-5 flex flex-wrap gap-3">
 			<button type="button" class="btn btn-primary" onclick={save}>画像を保存</button>
 			{#if canShare}<button type="button" class="btn" onclick={share}>画像つきで共有</button>{/if}
+			{@render printButton('schedule', '紙に刷る')}
+		</div>
+
+		<div class="section-head mt-12"><h2 class="section-title text-[1.25rem]">店に置く札</h2></div>
+		<p class="mb-4 text-sm text-muted">読むとこのページが開く QR です。刷って、店の卓や壁に置けます。</p>
+		<canvas bind:this={card} class="h-auto w-full max-w-[14rem]" aria-label="{actor.name}のページへ飛ぶ QR の札"></canvas>
+		<div class="mt-5 flex flex-wrap gap-3">
+			{@render printButton('card', '札を刷る')}
 		</div>
 	</section>
 

@@ -8,6 +8,7 @@ import PostEmbed from "#lib/components/PostEmbed.svelte";
 import { eventDays, formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
+import { eventJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { postEmbed } from "#lib/post-embed.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
@@ -182,6 +183,8 @@ async function printFlyer() {
 	{#if data.xImage}<meta name="twitter:image" content="{page.url.origin}{data.xImage}" />{/if}
 	<!-- 写した会と、ハコが載せたほかの人の会は元の告知が正。検索には元を出してもらう。URL を知っている人だけの会も載せない -->
 	{#if event.source || event.postedBySpace || !r.index}<meta name="robots" content="noindex" />{/if}
+	<!-- 検索に載せる会には、検索エンジン向けの構造化データを添える -->
+	{#if !event.source && !event.postedBySpace && r.index && event.status !== 'draft' && !event.hidden}{@html jsonLdScript(eventJsonLd(event, page.url.origin))}{/if}
 </svelte:head>
 
 {#snippet flyerShare()}

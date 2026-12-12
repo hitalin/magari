@@ -19,7 +19,7 @@ const DAY_W = 190;
 const TIME_W = 130;
 // これより多い会は「ほか n 件」にまとめる（縦に長すぎる画像は、貼った先で読めない）
 const MAX_ITEMS = 40;
-const COLOR = {
+const DARK = {
 	bg: "#0a0b0c",
 	text: "#f1efe9",
 	muted: "#a9a49c",
@@ -27,7 +27,49 @@ const COLOR = {
 	tape: "#c4874a",
 	tapeInk: "#1c1206",
 	accent: "#d9a263",
+	qrBg: "#f1efe9",
+	qrInk: "#0a0b0c",
 };
+// 紙に刷るとき。地を塗らず、インクを使わない
+const PAPER: typeof DARK = {
+	bg: "#fff",
+	text: "#111",
+	muted: "#555",
+	line: "rgb(0 0 0 / 0.25)",
+	tape: "#111",
+	tapeInk: "#fff",
+	accent: "#7a3c0e",
+	qrBg: "#fff",
+	qrInk: "#000",
+};
+
+function fonts() {
+	const css = getComputedStyle(document.documentElement);
+	return {
+		serif: css.getPropertyValue("--font-serif") || "serif",
+		sans: css.getPropertyValue("--font-sans") || "sans-serif",
+		mono: css.getPropertyValue("--font-mono") || "monospace",
+	};
+}
+
+function drawQr(
+	c: CanvasRenderingContext2D,
+	url: string,
+	x: number,
+	y: number,
+	size: number,
+	color: typeof DARK,
+) {
+	const qr = flyerQr(url);
+	c.fillStyle = color.qrBg;
+	c.fillRect(x, y, size, size);
+	c.save();
+	c.translate(x, y);
+	c.scale(size / qr.size, size / qr.size);
+	c.fillStyle = color.qrInk;
+	c.fill(new Path2D(qr.d));
+	c.restore();
+}
 
 // 幅に収まるように字の単位で折る（日本語は語で切れない）。lines 行を越える分は「…」にする
 function wrap(
@@ -56,13 +98,16 @@ function wrap(
 	return out;
 }
 
-export function drawSchedule(canvas: HTMLCanvasElement, m: ScheduleImage) {
+export function drawSchedule(
+	canvas: HTMLCanvasElement,
+	m: ScheduleImage,
+	// 紙に刷る用（白地に黒）
+	paper = false,
+) {
 	const ctx = canvas.getContext("2d");
 	if (!ctx) return;
-	const css = getComputedStyle(document.documentElement);
-	const serif = css.getPropertyValue("--font-serif") || "serif";
-	const sans = css.getPropertyValue("--font-sans") || "sans-serif";
-	const mono = css.getPropertyValue("--font-mono") || "monospace";
+	const COLOR = paper ? PAPER : DARK;
+	const { serif, sans, mono } = fonts();
 	const FONT = {
 		tape: `700 30px ${sans}`,
 		name: `700 68px ${serif}`,
@@ -181,18 +226,8 @@ export function drawSchedule(canvas: HTMLCanvasElement, m: ScheduleImage) {
 	// 足元に、ページへ飛ぶ QR と URL
 	y += 48;
 	const QR = 150;
-	const qr = flyerQr(m.url);
 	const qrY = y;
-	ops.push((c) => {
-		c.fillStyle = COLOR.text;
-		c.fillRect(PAD, qrY, QR, QR);
-		c.save();
-		c.translate(PAD, qrY);
-		c.scale(QR / qr.size, QR / qr.size);
-		c.fillStyle = COLOR.bg;
-		c.fill(new Path2D(qr.d));
-		c.restore();
-	});
+	ops.push((c) => drawQr(c, m.url, PAD, qrY, QR, COLOR));
 	ops.push(
 		text("くわしくは", PAD + QR + 32, qrY + 54, FONT.with, COLOR.muted),
 		text(m.shortUrl, PAD + QR + 32, qrY + 104, FONT.url, COLOR.text),
@@ -205,4 +240,37 @@ export function drawSchedule(canvas: HTMLCanvasElement, m: ScheduleImage) {
 	ctx.fillRect(0, 0, W, y);
 	ctx.textBaseline = "middle";
 	for (const op of ops) op(ctx);
+}
+
+// 店に置く札。読むとページが開く QR を大きく刷る（A5 の縦横比、白地に黒）
+export function drawCard(
+	canvas: HTMLCanvasElement,
+	m: Pick<ScheduleImage, "name" | "url" | "shortUrl">,
+) {
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return;
+	const { serif, sans, mono } = fonts();
+	const H = 1697;
+	const QR = 640;
+	canvas.width = W;
+	canvas.height = H;
+	ctx.fillStyle = PAPER.bg;
+	ctx.fillRect(0, 0, W, H);
+	ctx.textBaseline = "middle";
+	ctx.textAlign = "center";
+	ctx.fillStyle = PAPER.text;
+	ctx.font = `700 84px ${serif}`;
+	let y = 250;
+	for (const line of wrap(ctx, m.name, W - PAD * 2, 2)) {
+		ctx.fillText(line, W / 2, y);
+		y += 108;
+	}
+	ctx.font = `44px ${sans}`;
+	ctx.fillStyle = PAPER.muted;
+	ctx.fillText("これからの予定は、こちらから", W / 2, y + 30);
+	drawQr(ctx, m.url, (W - QR) / 2, y + 130, QR, PAPER);
+	ctx.font = `48px ${mono}`;
+	ctx.fillStyle = PAPER.text;
+	ctx.fillText(m.shortUrl, W / 2, y + 130 + QR + 90);
+	ctx.textAlign = "start";
 }

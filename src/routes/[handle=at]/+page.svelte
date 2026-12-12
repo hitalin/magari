@@ -25,6 +25,7 @@ import { dayKey, eventDays } from "#lib/date.ts";
 import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { firstOfRepeats } from "#lib/group.ts";
+import { actorJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
@@ -172,6 +173,8 @@ let solid = $state(false);
 const description = $derived(actor.catch ?? actor.summary ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
+// 検索エンジン向けの構造化データ（ハコと団体だけ）
+const ld = $derived(actorJsonLd(actor, page.url.origin));
 let sheet = $state<HTMLElement>();
 let printing = $state(false);
 async function printPoster() {
@@ -189,7 +192,7 @@ async function printPoster() {
 	<meta property="og:title" content={actor.name} />
 	{#if description}<meta property="og:description" content={description} />{/if}
 	<!-- 非公式のページは、店の名前で検索した人に公式より先に見せない。引き取られたら載る -->
-	{#if unofficial}<meta name="robots" content="noindex" />{/if}
+	{#if unofficial}<meta name="robots" content="noindex" />{:else if ld}{@html jsonLdScript(ld)}{/if}
 </svelte:head>
 
 {#if actor.headerUrl && actor.kind !== 'space'}

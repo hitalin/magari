@@ -10,6 +10,7 @@ import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
+import { reportView } from "#lib/views.ts";
 import { afterNavigate, onNavigate } from "$app/navigation";
 import { navigating, page } from "$app/state";
 import type { LayoutProps } from "./$types";
@@ -17,7 +18,11 @@ import "./layout.css";
 
 let { children }: LayoutProps = $props();
 // だれが見ているかは HTML に入っていない（公開ページは全員に同じものを配る）。開いた直後と、ページを移るたびに Cookie から読む
-afterNavigate(refreshViewer);
+afterNavigate(() => {
+	refreshViewer();
+	// 見られた回数（管理者に見せる）。載せる側が自分で見たぶんは数えない
+	if (!viewer.loggedIn) reportView(location.pathname);
+});
 // 回線が切れているあいだ出ているのは、前に見たときの中身（src/service-worker/index.ts）。そのことを言う
 let offline = $state(false);
 const checkOnline = () => {

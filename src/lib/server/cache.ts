@@ -32,6 +32,7 @@ export function cacheHeaders(
 const QUIET = [
 	/^\/api\/graffiti/,
 	/^\/api\/push$/,
+	/^\/api\/views$/,
 	/^\/api\/auth\//,
 	/^\/logout$/,
 	/^\/contact$/,

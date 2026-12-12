@@ -25,6 +25,7 @@ import {
 	setPosterKey,
 	updateActorPage,
 } from "#lib/server/spaces.ts";
+import { viewTotals } from "#lib/server/views.ts";
 import { actorSns } from "#lib/sns.ts";
 import {
 	parseSpaceForm,
@@ -118,6 +119,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				: [],
 		handle: actor.handle,
 		kind: actor.kind,
+		// 見られた回数（この 7 日と 30 日）。見せるのは管理者にだけ
+		views: await viewTotals(locals.db, actor.id),
 		asOperator,
 		headerUrl: mediaUrl(actor.headerKey),
 		posterUrl: mediaUrl(actor.posterKey),

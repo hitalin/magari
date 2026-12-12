@@ -295,3 +295,18 @@ export const pushSubscriptions = sqliteTable(
 	},
 	(t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );
+
+// ページと会が見られた回数（src/lib/views.ts）。1 行 = その日（JST）の合計。誰が見たかは持たない。
+// 見せるのは管理者にだけ（編集画面）。公開のページには出さない
+export const views = sqliteTable(
+	"views",
+	{
+		kind: text("kind", { enum: ["actor", "event"] }).notNull(),
+		// actors.id か events.id
+		targetId: text("target_id").notNull(),
+		// 2026-12-13
+		day: text("day").notNull(),
+		count: integer("count").notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.kind, t.targetId, t.day] })],
+);

@@ -47,6 +47,17 @@ const KIND_WORD: Record<string, string> = {
 {/snippet}
 
 <section class="mb-12">
+	<div class="section-head"><h2 class="section-title text-[1.25rem]">見られた数</h2></div>
+	<dl class="defs">
+		<dt>このページ</dt>
+		<dd class="tabular-nums">この 7 日に {data.views.page.week} 回、30 日に {data.views.page.month} 回</dd>
+		<dt>{person ? '主催する間' : 'ここの間'}</dt>
+		<dd class="tabular-nums">この 7 日に {data.views.events.week} 回、30 日に {data.views.events.month} 回</dd>
+	</dl>
+	<p class="mt-3 text-xs text-dim">見えるのは管理者だけです。数えるのは回数だけで、誰が見たかは残しません。ログインしている人が見たぶんは入りません。</p>
+</section>
+
+<section class="mb-12">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">写真</h2></div>
 	{@render error('header')}
 	{#if data.headerUrl}

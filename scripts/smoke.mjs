@@ -1130,6 +1130,36 @@ check(
 	},
 );
 
+check(
+	"見られた数は、ログインしていない人のぶんだけ数え、管理者にだけ見せる",
+	async () => {
+		const view = (cookie) =>
+			get("/api/views", {
+				method: "POST",
+				cookie,
+				headers: { origin: BASE, "content-type": "application/json" },
+				body: JSON.stringify({ kind: "actor", key: "smoke_kept" }),
+			});
+		assert.equal((await view()).status, 204);
+		assert.equal((await view(KEEPER)).status, 204);
+		const edit = await (
+			await get("/@smoke_kept/edit", { cookie: KEEPER })
+		).text();
+		assert.match(edit, /この 7 日に 1 回、30 日に 1 回/);
+		assert.doesNotMatch(await (await get("/@smoke_kept")).text(), /見られた数/);
+	},
+);
+
+check(
+	"引き取った店のページには、検索エンジン向けの構造化データが付く",
+	async () => {
+		const html = await (await get("/@smoke_kept")).text();
+		const [, ld] =
+			/<script type="application\/ld\+json">(.+?)<\/script>/.exec(html) ?? [];
+		assert.equal(JSON.parse(ld).name, "引き取った店");
+	},
+);
+
 let failed = 0;
 try {
 	for (let i = 0; ; i++) {

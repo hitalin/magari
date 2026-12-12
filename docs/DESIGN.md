@@ -81,7 +81,7 @@ UI/UX の型は「意識が低すぎる、しょぼい Luma」。Luma から借�
 | `/@{handle}` | Actor ページ | Accept: activity+json で Actor オブジェクト |
 | `/@{handle}/feed.ics` | Actor のこれからの間の iCal。ページの「カレンダーで購読」（`webcal://`）から。主催の名前を説明に、上げたフライヤーを添付に入れ、1 時間ごとに取り直すよう書く | — |
 | `/@{handle}/embed` | Actor のこれからの間（20 件まで）を、よそのサイトに iframe で貼れる 1 枚にしたもの。上げたフライヤーの縮小版と、相手（主催かハコ）の名前を添える。`?theme=light\|dark`（既定は見る人の端末に合わせる）と `?flyers=0` で見せ方を選べる（編集画面の「サイトに貼る」がコードを作る） | — |
-| `/@{handle}/schedule` | Actor のこれからの間（7 日間・今月・来月）を、1 枚の画像と告知文にまとめる。画像はブラウザの canvas で描く（Browser Run の枠を使わない）。誰でも開けるが、入口は編集画面の「まとめて告知する」だけで、検索には載せない | — |
+| `/@{handle}/schedule` | Actor のこれからの間（7 日間・今月・来月）を、1 枚の画像と告知文にまとめる。予定は白地に黒で紙にも刷れ、店に置く QR の札も刷れる。画像はブラウザの canvas で描く（Browser Run の枠を使わない）。誰でも開けるが、入口は編集画面の「まとめて告知する」だけで、検索には載せない | — |
 | `/e/{id}/event.ics` | 会 1 件の iCal。会のページの「カレンダーに入れる」から。下書きと非表示は出さない（形は `src/lib/ics.ts`、出してよいかは `getEvent`） | — |
 | `/e/{id}` | 会ページ（短い。X で共有しやすい） | Event オブジェクト |
 | `/sitemap.xml` | 検索に出してよいページだけ（固定ページ、管理者のいるページ、手で立てた「公開」か「ページだけ」の会。ハコが載せたほかの人の会は除く。`listIndexable`）。写した会と非公式のページは noindex なので載せない | — |
@@ -107,6 +107,8 @@ UI/UX の型は「意識が低すぎる、しょぼい Luma」。Luma から借�
 ## 安全の決め事
 
 - **別のサイトからの書き込みは断る。** GET・HEAD・OPTIONS 以外で `Origin` がこのサイトと違えば 403（`hooks.server.ts`、判定は `src/lib/server/cross-site.ts`）。SvelteKit が自前で見るのはフォームの送信だけなので、JSON や本文の種類が無い要求もここで止める。`Origin` を付けない呼び出し（curl）は通る。Cron は自分の `PUBLIC_ORIGIN` を `Origin` に付けて叩くので、同じサイトとして通る。
+- **見られた回数は、回数だけを数えて管理者にだけ見せる**（`views` の表、`src/lib/views.ts`）。公開のページはキャッシュから配っていて Worker を通らないので、ブラウザが `POST /api/views` で知らせる（同じタブでは 1 ページ 1 回。ログイン中の人のぶんは数えない。同じ IP からは 1 分に 30 回まで）。持つのは「どのページ・会が、その日（JST）に何回」だけで、誰が見たかは持たない。出すのはページの編集画面だけ（この 7 日と 30 日）。公開のページには出さない（数を誇らない）。
+- **検索に載せるページには、構造化データ（JSON-LD）を添える**（`src/lib/jsonld.ts`）。本人が載せた会は Event、引き取られたハコは LocalBusiness（住所が無ければ Place）、団体は Organization。非公式のページ・写した会・人のページには書かない。
 - **読み込んでよい先は CSP で縛る**（`vite.config.ts` の `csp`）。スクリプトは自サイトのファイルと、SvelteKit が吐くインライン（ハッシュ）だけ。nonce にしないのは、公開ページを CDN に載せても同じ HTML を配れるようにするため。外部のスクリプトや接続先を足すときは、ここを直す。スクリプトと接続先でいま許している外部は Cloudflare Web Analytics だけ（画像と iframe は `https:` を許す。外のアイコンと、告知のポストの埋め込みのため）（Cloudflare がブラウザ向けの HTML にだけ差し込むので、ローカルでは出ない。CSP を変えたら本番をブラウザで開いて確かめる）。`{@html}` は使わない。よそのサイトに貼れるのは `/@handle/embed` だけ（`src/lib/embed.ts`）。これからの間をリンクだけで並べた 1 枚の HTML で、スクリプトもフォームも Cookie で変わる中身も無い。ここだけ `frame-ancestors *` にして `x-frame-options` を付けない（`hooks.server.ts`）。貼り付け用のコードは編集画面の「サイトに貼る」に出す。手で書いたインラインの `<script>` は `src/app.html` の 1 つだけ（覚えている絞り込みを戻し終わるまで一覧を隠す）で、その sha256 を `vite.config.ts` に書いて許す（中身を変えたらハッシュも直す。`saved-filter.spec.ts` が見張る）。
 - **どの応答にも付けるヘッダー**は `hooks.server.ts` の `SECURITY_HEADERS`（nosniff、Referrer-Policy、X-Frame-Options、HSTS、Permissions-Policy）。Worker を通らない静的ファイル（`/_app/…`、`static/`）には付かない。
 - 利用者が入れたホストへの通信は `remoteJson` を通す（下の「ログイン方法と ID の対応」）。

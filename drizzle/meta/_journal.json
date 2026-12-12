@@ -190,6 +190,13 @@
       "when": 1796977148009,
       "tag": "0026_wall_closed",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1797105039662,
+      "tag": "0027_views",
+      "breakpoints": true
     }
   ]
 }

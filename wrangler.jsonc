@@ -38,6 +38,12 @@
 			"name": "GRAFFITI_LIMIT",
 			"namespace_id": "1001",
 			"simple": { "limit": 20, "period": 60 }
+		},
+		// 見られた回数の知らせ（POST /api/views）も誰でも送れる。同じ IP からは 1 分に 30 回まで（越えた分は数えない）
+		{
+			"name": "VIEW_LIMIT",
+			"namespace_id": "1002",
+			"simple": { "limit": 30, "period": 60 }
 		}
 	],
 	// いま描いている落書きを、見ている全員に配る部屋（src/lib/server/graffiti-room.ts。WebSocket、保存はしない）。
