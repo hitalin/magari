@@ -92,6 +92,7 @@ function pickOthers(on: boolean) {
 // 残りの補足は畳んでおき、何か書いてあるとき（編集・複製）だけ開く
 const more = $derived(
 	!!(
+		values.endDate ||
 		values.locationAddress ||
 		values.onlineUrl ||
 		values.description ||
@@ -203,6 +204,10 @@ function clearFile() {
 	</div>
 {/snippet}
 
+{#snippet endDateField()}
+	<Field label="終わりの日" hint="何日も続くときだけ。空欄ならその日だけ"><input type="date" name="endDate" bind:value={v.endDate} min={v.date} class="input" /></Field>
+{/snippet}
+
 {#snippet fields()}
 	{#if error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{error}</p>{/if}
 
@@ -210,13 +215,13 @@ function clearFile() {
 		<input name="title" bind:value={v.title} required maxlength="200" class="input font-serif text-[1.4rem] font-bold" placeholder="18時から店にいます" />
 	</Field>
 
+	<!-- 終わりの日（何日も続く会）は使う人が少ないので、「もっと書く」の中。空いた右に「終日」を置く -->
 	<div class="grid grid-cols-2 gap-4">
 		<Field label="日付"><input type="date" name="date" bind:value={v.date} required class="input" /></Field>
-		<Field label="終わりの日"><input type="date" name="endDate" bind:value={v.endDate} min={v.date} class="input" /></Field>
+		<label class="flex items-center gap-2 self-end pb-2.5 text-sm"><input type="checkbox" name="allDay" bind:checked={v.allDay} class="accent-accent" /> 終日（時刻を決めない）</label>
 		<Field label="開始"><input type="time" name="startTime" bind:value={v.startTime} class="input" disabled={v.allDay} /></Field>
 		<Field label="終了"><input type="time" name="endTime" bind:value={v.endTime} class="input" disabled={v.allDay} /></Field>
 	</div>
-	<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="allDay" bind:checked={v.allDay} class="accent-accent" /> 終日（時刻を決めない）</label>
 
 	{#if repeatable}
 		<div class="grid gap-4 sm:grid-cols-2">
@@ -254,12 +259,14 @@ function clearFile() {
 	{#if roomUp || posting}{@render roomField()}{/if}
 
 	{#if posting}
+		{@render endDateField()}
 		{@render urlField()}
 	{:else}
 	<details open={more} class="border-t border-line pt-4">
-		<summary class="cursor-pointer text-sm text-muted hover:text-accent-ink">もっと書く（住所・説明・料金・告知の URL など）</summary>
+		<summary class="cursor-pointer text-sm text-muted hover:text-accent-ink">もっと書く（終わりの日・住所・説明・料金など）</summary>
 		<div class="mt-6 space-y-6">
 			{#if !roomUp}{@render roomField()}{/if}
+			{@render endDateField()}
 			<Field label="住所"><input name="locationAddress" value={values.locationAddress} class="input" /></Field>
 			<Field label="場所の見せ方">
 				<select name="locationVisibility" class="input">
@@ -314,8 +321,9 @@ function clearFile() {
 			<div hidden={!!preview && !posting}><FlyerPicker bind:look={chosen} {...flyer} /></div>
 			<!-- ほかの人の会は、主催の画像を載せないので自動のビラだけ。選んだ画像は送らずに持っておく -->
 			<div class="mt-4" hidden={posting}>
+				<label for="flyer-file" class="label mb-1 block">画像のフライヤーを使う</label>
 				<div class="flex items-center gap-2">
-					<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" bind:this={fileInput} onchange={pickFile} disabled={posting} class="input min-w-0 flex-1 text-sm" />
+					<input id="flyer-file" type="file" name="flyer" accept="image/jpeg,image/png,image/webp" bind:this={fileInput} onchange={pickFile} disabled={posting} class="input min-w-0 flex-1 text-sm" />
 					{#if preview}<button type="button" class="btn shrink-0 px-4 py-1.5 text-sm" onclick={clearFile}>やめる</button>{/if}
 				</div>
 			</div>

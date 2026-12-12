@@ -53,7 +53,7 @@ async function unlink(id: string) {
 		{#if data.actor.avatarUrl}
 			<img src={data.actor.avatarUrl} alt="" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
 		{:else}
-			<span class="h-20 w-20 shrink-0 rounded-full bg-accent-soft sm:h-24 sm:w-24"></span>
+			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...data.actor.name][0]}</span>
 		{/if}
 		<div class="min-w-0">
 			<p class="label">自分</p>

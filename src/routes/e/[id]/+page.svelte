@@ -216,7 +216,8 @@ async function printFlyer() {
 
 	<!-- 左にフライヤー（上げた画像が無ければ自動のビラ）、右に会の情報 -->
 	<div class="detail-cols mt-8">
-		<div class="detail-flyer">
+		<!-- 狭い画面では、印刷のボタンを会の情報の下へ送る（ビラのすぐ下に題と共有が来るように。枠を外して、並びの順だけ変える） -->
+		<div class="detail-flyer max-md:contents">
 			<div class="flyer-pin print-sheet mx-auto w-full max-w-[20rem] md:max-w-none" style="--tilt: {flyerStyle(event.id).tilt / 2}deg" bind:this={sheet}>
 				{#if event.flyerUrl && printing}
 					<!-- 刷るときは、縮小版でなく元の画像 -->
@@ -227,7 +228,7 @@ async function printFlyer() {
 					<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
 				{/if}
 			</div>
-			<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>
+			<p class="mt-7 text-center max-md:order-1 max-md:mt-0"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>
 		</div>
 		<div class="min-w-0">
 			<h1 class="text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>

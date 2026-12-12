@@ -42,10 +42,11 @@ const KIND_WORD: Record<string, string> = {
 	{#if data.headerUrl}
 		<img src={data.headerUrl} alt="" class="mb-3 aspect-[3/1] w-full max-w-xl rounded-lg border border-line object-cover" />
 	{/if}
+	<!-- 選んだらそのまま送る（選ぶ → 押すの 2 手にしない）。スクリプトの無いときだけ、送るボタンを出す -->
 	<div class="flex flex-wrap items-center gap-3">
 		<form method="POST" action="?/header" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
-			<input type="file" name="header" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" />
-			<button type="submit" class="btn">{data.headerUrl ? '差し替える' : 'アップロード'}</button>
+			<input type="file" name="header" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" onchange={(e) => e.currentTarget.form?.requestSubmit()} />
+			<noscript><button type="submit" class="btn">{data.headerUrl ? '差し替える' : 'アップロード'}</button></noscript>
 		</form>
 		{#if data.headerUrl}
 			<form method="POST" action="?/removeHeader"><button type="submit" class="btn">外す</button></form>
@@ -66,8 +67,8 @@ const KIND_WORD: Record<string, string> = {
 		{/if}
 		<div class="flex flex-wrap items-center gap-3">
 			<form method="POST" action="?/poster" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
-				<input type="file" name="poster" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" />
-				<button type="submit" class="btn">{data.posterUrl ? '差し替える' : 'アップロード'}</button>
+				<input type="file" name="poster" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" onchange={(e) => e.currentTarget.form?.requestSubmit()} />
+				<noscript><button type="submit" class="btn">{data.posterUrl ? '差し替える' : 'アップロード'}</button></noscript>
 			</form>
 			{#if data.posterUrl}
 				<form method="POST" action="?/removePoster"><button type="submit" class="btn">外す</button></form>

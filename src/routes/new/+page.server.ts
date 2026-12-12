@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { fail, redirect } from "@sveltejs/kit";
+import { dayKey } from "#lib/date.ts";
 import {
 	EMPTY_EVENT_FORM,
 	type EventFormValues,
@@ -37,8 +38,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const { session, actor } = requireActor(locals, url.pathname + url.search);
 	const from = url.searchParams.get("from");
 	// ハコのページの「ここでまがりする」から来たら、ハコを入れておく
+	// 日付は今日を入れておく（ひとことだけで開けられるように）。複製は、日を選び直してもらうので空のまま
 	let values: EventFormValues = {
 		...EMPTY_EVENT_FORM,
+		date: dayKey(new Date()),
 		space: url.searchParams.get("space") ?? "",
 	};
 	// 運営者にだけ、管理者のいないハコ。そこへは店の許しを得て代わりに載せるので、はじめから「ほかの人の会」にしておく

@@ -116,9 +116,13 @@ $effect(() => {
 					{#each items.slice(0, MAX_VISIBLE) as item, j (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${j}`)}
 						{#if item.kind === 'event'}
 							{@const event = item.event}
+							<!-- 何日も続く会の 2 日目から先は、薄い字の 1 行に縮める（同じ題が毎日の升の頭を埋めないように）。
+							     週の頭の升では、前の週から続く会も題が読めるよう、そのまま出す -->
+							{@const cont = i !== 0 && dayKey(event.startsAt) !== day}
 							<a
 								href="/e/{event.id}"
-								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight text-text hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
+								title={cont ? event.title : undefined}
+								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight hover:bg-accent-soft sm:text-xs {cont ? 'truncate text-dim' : 'text-text'} {week && !cont ? 'week-item mb-1.5' : cont && week ? 'mb-1.5' : 'mb-0.5 truncate'}"
 								onpointerenter={(e) => showPreview(e, event)}
 								onpointerleave={hidePreview}
 								onclick={hidePreview}

@@ -194,7 +194,8 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 					{#if viewer.me?.avatarUrl}
 						<img src={viewer.me.avatarUrl} alt="" class="h-7 w-7 rounded-full object-cover" />
 					{:else}
-						<span class="block h-7 w-7 rounded-full bg-accent-soft"></span>
+						<!-- 顔が無ければ、ページ（/@handle）と同じく名前の 1 文字目 -->
+						<span class="grid h-7 w-7 place-items-center rounded-full bg-accent-soft font-serif text-sm leading-none text-accent-ink" aria-hidden="true">{[...(viewer.me?.name ?? '')][0] ?? ''}</span>
 					{/if}
 				</a>
 			{/if}
