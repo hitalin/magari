@@ -75,6 +75,8 @@ export const SOURCES: Source[] = [
 			name: "イベントバーエデン",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/",
+			// エデンの公式 X（@Eventbar_Eden）のアイコン。本店と同じもの
+			icon: "https://pbs.twimg.com/profile_images/1536944061898141696/Qm7wKaHz_400x400.jpg",
 		},
 		role: "host",
 	},
