@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { checkX, claimX } from "#lib/server/claim.ts";
 import { getActorByHandle } from "#lib/server/events.ts";
@@ -20,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, params }) => ({
 	...(await claimable(locals, params.handle)),
 	handle: params.handle,
 	loggedIn: !!locals.session,
+	xEnabled: !!env.X_CLIENT_ID,
 });
 
 export const actions: Actions = {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isShortId, isValidHandle, parseHandleInput, shortId } from "./id";
+import {
+	isShortId,
+	isValidHandle,
+	parseHandleInput,
+	shortId,
+	suggestHandle,
+} from "./id";
 
 describe("shortId", () => {
 	it("既定で 10 文字、許可した文字だけを使う", () => {
@@ -49,5 +55,16 @@ describe("parseHandleInput", () => {
 		expect(parseHandleInput("")).toBeNull();
 		expect(parseHandleInput("@a")).toBeNull();
 		expect(parseHandleInput("@ひたりん")).toBeNull();
+	});
+});
+
+describe("suggestHandle", () => {
+	it("X の ID を小文字にして、まがりの ID の候補にする", () => {
+		expect(suggestHandle("Curry_Shop")).toBe("curry_shop");
+	});
+	it("ID に使えないもの（予約語など）や、X をつないでいない人には、候補を出さない", () => {
+		expect(suggestHandle("admin")).toBe("");
+		expect(suggestHandle(null)).toBe("");
+		expect(suggestHandle(undefined)).toBe("");
 	});
 });

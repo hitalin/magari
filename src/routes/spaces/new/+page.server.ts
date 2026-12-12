@@ -1,19 +1,20 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { parseCalendarInput } from "#lib/server/import/calendar-url.ts";
 import { CalendarFetchError, connectCalendar } from "#lib/server/import/run.ts";
-import { requireActor } from "#lib/server/me.ts";
+import { requireLogin } from "#lib/server/me.ts";
 import { createManagedActor } from "#lib/server/spaces.ts";
 import { parseNewActorForm } from "#lib/space-form.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals, url }) => {
-	requireActor(locals, url.pathname + url.search);
+	// 自分のページ（人）は要らない。店のアカウントで入って、店のページだけを作れる
+	requireLogin(locals, url.pathname + url.search);
 	return {};
 };
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		const { session } = requireActor(locals);
+		const session = requireLogin(locals);
 		const form = await request.formData();
 		const raw = {
 			handle: String(form.get("handle") ?? ""),

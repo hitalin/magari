@@ -43,3 +43,9 @@ export function parseHandleInput(input: string): string | null {
 	const handle = input.trim().replace(/^@/, "").toLowerCase();
 	return isValidHandle(handle) ? handle : null;
 }
+
+// はじめての人に出す ID の候補。X の ID をそのまま使えるなら、それ
+export function suggestHandle(xUsername: string | null | undefined): string {
+	const handle = (xUsername ?? "").toLowerCase();
+	return isValidHandle(handle) ? handle : "";
+}

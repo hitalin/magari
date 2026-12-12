@@ -11,7 +11,12 @@ import {
 	sql,
 } from "drizzle-orm";
 import { eventArea } from "#lib/area.ts";
-import { type ParsedEvent, pickRoom } from "#lib/event-form.ts";
+import {
+	type ParsedEvent,
+	parseWelcomeForm,
+	pickRoom,
+} from "#lib/event-form.ts";
+import { suggestHandle } from "#lib/id.ts";
 import { withNext } from "#lib/next.ts";
 import type { Db } from "./db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "./db/schema.ts";
@@ -181,6 +186,54 @@ export async function createPersonActor(
 			avatarUrl: actors.avatarUrl,
 		});
 	return row;
+}
+
+export type FirstPage = { handle: string; name: string };
+
+// はじめての人が、間を開ける（引き取る）画面でそのまま決める、自分のページの ID と名前。
+// 最初に入れておく値は、X の ID（空いていれば）と、ログインしたアカウントの名前
+export async function firstPageDefaults(
+	db: Db,
+	session: NonNullable<App.Locals["session"]>,
+): Promise<FirstPage> {
+	let handle = suggestHandle(session.user.xUsername);
+	if (handle) {
+		const [taken] = await db
+			.select({ id: actors.id })
+			.from(actors)
+			.where(eq(actors.handle, handle))
+			.limit(1);
+		if (taken || (await isBlockedHandle(db, handle))) handle = "";
+	}
+	return { handle, name: session.user.name.slice(0, 50) };
+}
+
+// フォームから読む、自分のページの ID と名前（FirstPage.svelte の欄）
+export const readFirstPage = (form: FormData): FirstPage => ({
+	handle: String(form.get("pageHandle") ?? ""),
+	name: String(form.get("pageName") ?? ""),
+});
+
+// 自分のページ（人）がまだ無ければ、フォームの ID と名前で作る。/welcome と同じことを、その場でする
+export async function ensureActor(
+	locals: App.Locals,
+	form: FormData,
+): Promise<MyActor | { error: string }> {
+	if (locals.actor) return locals.actor;
+	const session = requireLogin(locals);
+	const page = readFirstPage(form);
+	const parsed = parseWelcomeForm(page.handle, page.name);
+	if (!parsed.ok) return { error: parsed.error };
+	const made = await createPersonActor(locals.db, {
+		userId: session.user.id,
+		handle: parsed.handle,
+		name: parsed.name,
+		avatarUrl: session.user.image ?? null,
+		xHandle: session.user.xUsername ?? null,
+	});
+	// 表示専用の Cookie（hooks）が、この応答から新しいページを指すように
+	if (!("error" in made)) locals.actor = made;
+	return made;
 }
 
 // 管理者のいないハコ（非公式のページ）
@@ -381,7 +434,8 @@ export type EventValues = Omit<ParsedEvent, "spaceHandle"> & {
 export async function createEvent(
 	db: Db,
 	input: EventValues & { flyerVariant?: string; flyerColor?: string },
-	hostActorId: string,
+	// ハコが載せたほかの人の会では使わない（載せる人は、自分のページを持たなくてよい）
+	hostActorId: string | null,
 	userId: string,
 	// 作成画面が先に決めた ID（画面で見たビラと同じ見た目にするため）。もう使われていたら null を返す
 	id?: string,
@@ -393,7 +447,7 @@ export async function createEvent(
 		.returning({ id: events.id });
 	if (!row) return null;
 	// ハコが載せたほかの人の会は、主催を持たない
-	if (!input.postedBySpace)
+	if (!input.postedBySpace && hostActorId)
 		await db
 			.insert(eventHosts)
 			.values({ eventId: row.id, actorId: hostActorId, role: "host" });

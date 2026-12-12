@@ -22,6 +22,7 @@ const ADMIN_TOKEN = "smoke-admin-token";
 const KEEPER_TOKEN = "smoke-keeper-token";
 const LEAVER_TOKEN = "smoke-leaver-token";
 const SHOP_TOKEN = "smoke-shop-token";
+const FIRST_TOKEN = "smoke-first-token";
 // アカウントを消す人が R2 に置いている画像（フライヤー、ページの写真、会のカード）
 const LEAVER_MEDIA = [
 	"flyers/smkleaving/leave.png",
@@ -79,7 +80,9 @@ INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u6','店のアカウント','shop@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s6','${SHOP_TOKEN}','u6',${now + 3600}000,${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]',${now},${now});
-INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});`,
+INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});
+INSERT INTO user (id,name,email,email_verified,x_username,created_at,updated_at) VALUES ('u7','はじめての人','first@example.invalid',0,'Smoke_First',${now}000,${now}000);
+INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s7','${FIRST_TOKEN}','u7',${now + 3600}000,${now}000,${now}000);`,
 );
 wrangler(
 	"d1",
@@ -126,6 +129,8 @@ const KEEPER = sessionCookie(KEEPER_TOKEN);
 const LEAVER = sessionCookie(LEAVER_TOKEN);
 // 店の X でハコ（smoke_shop）を引き取っただけの人。自分のページ（人）は無い
 const SHOP = sessionCookie(SHOP_TOKEN);
+// ログインしただけの、はじめての人。X の ID は Smoke_First
+const FIRST = sessionCookie(FIRST_TOKEN);
 
 const server = spawn(
 	"pnpm",
@@ -966,10 +971,72 @@ check(
 		);
 		assert.equal(saved.status, 303);
 		assert.equal((await json("/api/actors/smoke_shop")).actor.region, "大阪府");
-		// 自分の名前で間を開けるときに、はじめて自分のページを作る
-		const open = await get("/new", opts);
-		assert.equal(open.status, 303);
-		assert.match(open.headers.get("location"), /^\/welcome/);
+		// ほかの人の会は主催を持たないので、自分のページを作らずに載せられる
+		const lent = await post(
+			"/new?/save",
+			{
+				title: "店が載せた会",
+				date: day(3),
+				startTime: "19:00",
+				status: "published",
+				space: "smoke_shop",
+				postedBySpace: "on",
+				url: "https://example.invalid/lent",
+			},
+			opts,
+		);
+		assert.equal(lent.status, 303);
+		assert.match(lent.headers.get("location"), /^\/e\/[a-z0-9]+\?opened$/);
+		assert.doesNotMatch(
+			(await get("/me", opts)).headers.get("set-cookie") ?? "",
+			/handle/,
+		);
+		// ハコの登録も、自分のページ無しで開く
+		assert.equal((await get("/spaces/new", opts)).status, 200);
+	},
+);
+
+check(
+	"はじめての人は、開ける画面で自分のページも決めて、そのまま開けられる",
+	async () => {
+		const opts = { cookie: FIRST };
+		const page = await get("/new", opts);
+		assert.equal(page.status, 200);
+		// ID の候補は X の ID、名前はログインしたアカウントのもの
+		const html = await page.text();
+		assert.match(html, /name="pageHandle"[^>]*value="smoke_first"/);
+		assert.match(html, /name="pageName"[^>]*value="はじめての人"/);
+		const event = {
+			title: "はじめての会",
+			date: day(4),
+			startTime: "19:00",
+			status: "published",
+		};
+		// 使えない ID は断り、会も作らない
+		const bad = await post(
+			"/new?/save",
+			{ ...event, pageHandle: "smoke_test", pageName: "はじめての人" },
+			opts,
+		);
+		assert.equal(bad.status, 400);
+		assert.match(await bad.text(), /その ID は使われています/);
+		const res = await post(
+			"/new?/save",
+			{ ...event, pageHandle: "smoke_first", pageName: "はじめての人" },
+			opts,
+		);
+		assert.equal(res.status, 303);
+		const id = /^\/e\/([a-z0-9]+)\?opened$/.exec(
+			res.headers.get("location"),
+		)?.[1];
+		assert(id, `転送先: ${res.headers.get("location")}`);
+		const made = await json(`/api/events/${id}`);
+		assert.deepEqual(
+			made.hosts.map((h) => h.handle),
+			["smoke_first"],
+		);
+		// 2 度目からは、欄は出ない
+		assert.doesNotMatch(await (await get("/new", opts)).text(), /pageHandle/);
 	},
 );
 

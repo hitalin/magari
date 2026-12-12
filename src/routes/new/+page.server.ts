@@ -16,10 +16,13 @@ import { toFormValues } from "#lib/server/event-values.ts";
 import { checkFlyer, putFlyer } from "#lib/server/flyer-upload.ts";
 import {
 	createEvent,
+	ensureActor,
+	firstPageDefaults,
 	getEditableEvent,
 	listManagedActorIds,
 	listUnmanagedSpaces,
-	requireActor,
+	readFirstPage,
+	requireLogin,
 	setEventFlyer,
 	toEventValues,
 } from "#lib/server/me.ts";
@@ -31,11 +34,14 @@ import { listManagedActors, resolveSpace } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 運営者（ADMIN_HANDLE の本人）。店の許しを得て代わりに載せるので、元の告知の URL が無くてもよい
-const isOperator = (actor: { handle: string }) =>
-	!!env.ADMIN_HANDLE && actor.handle === env.ADMIN_HANDLE;
+const isOperator = (actor: { handle: string } | null) =>
+	!!env.ADMIN_HANDLE && actor?.handle === env.ADMIN_HANDLE;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const { session, actor } = requireActor(locals, url.pathname + url.search);
+	// はじめての人は、自分のページの ID と名前もこの画面で決める（/welcome を挟まない）
+	const session = requireLogin(locals, url.pathname + url.search);
+	const actor = locals.actor;
+	const first = actor ? null : await firstPageDefaults(locals.db, session);
 	const from = url.searchParams.get("from");
 	// ハコのページの「ここでまがりする」から来たら、ハコを入れておく
 	// 日付は今日を入れておく（ひとことだけで開けられるように）。複製は、日を選び直してもらうので空のまま
@@ -81,7 +87,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		values,
 		look,
 		id: shortId(),
-		host: actor.name,
+		host: actor?.name ?? first?.name ?? null,
+		first,
 		rooms,
 		// 管理しているハコ（運営者は、管理者のいないハコも）。ここを「ハコ」に書いたときだけ、ほかの人の会として載せられる
 		spaces: [
@@ -96,7 +103,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	save: async ({ request, locals, url }) => {
-		const { session, actor } = requireActor(locals);
+		const session = requireLogin(locals);
+		const actor = locals.actor;
 		const form = await request.formData();
 		const values = readEventForm((k) => (form.get(k) as string | null) ?? null);
 		const look = parseFlyerLook(
@@ -106,7 +114,13 @@ export const actions: Actions = {
 		const repeat = parseRepeat(form.get("repeat") as string | null);
 		const repeatUntil = String(form.get("repeatUntil") ?? "");
 		// 送り直しで、打った内容を欄に戻す
-		const again = { values, look, repeat, repeatUntil };
+		const again = {
+			values,
+			look,
+			repeat,
+			repeatUntil,
+			first: actor ? null : readFirstPage(form),
+		};
 		const parsed = parseEventForm(values, !isOperator(actor));
 		if (!parsed.ok) return fail(400, { error: parsed.error, ...again });
 		const until = parseUntil(repeat ? repeatUntil : "", parsed.event.startsAt);
@@ -140,11 +154,15 @@ export const actions: Actions = {
 				error: "ほかの人の会を載せられるのは、自分が管理しているハコだけです",
 				...again,
 			});
+		// はじめての人は、ここで自分のページも作る。ほかの人の会は主催を持たないので、作らない
+		const host = others ? actor : await ensureActor(locals, form);
+		if (host && "error" in host)
+			return fail(400, { error: host.error, ...again });
 		const wanted = (form.get("id") as string | null) ?? "";
 		const id = await createEvent(
 			locals.db,
 			{ ...ev, flyerVariant: look?.variant, flyerColor: look?.color },
-			actor.id,
+			host?.id ?? null,
 			session.user.id,
 			isShortId(wanted) ? wanted : undefined,
 		);

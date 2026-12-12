@@ -1,7 +1,18 @@
 <script lang="ts">
+import { authClient } from "#lib/auth-client.ts";
 import type { PageProps } from "./$types";
 
 let { data, form }: PageProps = $props();
+let busy = $state(false);
+
+// ログインの画面を挟まず、ここからそのまま X へ。引き取りに使えるのは X だけ
+async function x() {
+	busy = true;
+	await authClient.signIn.social({
+		provider: "twitter",
+		callbackURL: `/claim/${data.handle}`,
+	});
+}
 </script>
 
 <svelte:head>
@@ -20,6 +31,8 @@ let { data, form }: PageProps = $props();
 		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
 		{#if data.loggedIn}
 			<form method="POST"><button type="submit" class="btn btn-primary">@{data.x} として引き取る</button></form>
+		{:else if data.xEnabled}
+			<button type="button" class="btn btn-primary" onclick={x} disabled={busy}>@{data.x} でログインする</button>
 		{:else}
 			<a href="/login?next={encodeURIComponent(`/claim/${data.handle}`)}" class="btn btn-primary">@{data.x} でログインする</a>
 		{/if}

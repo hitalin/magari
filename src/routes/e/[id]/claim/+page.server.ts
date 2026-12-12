@@ -4,7 +4,14 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { checkX } from "#lib/server/claim.ts";
 import { eventHosts, events } from "#lib/server/db/schema.ts";
-import { claimEvent, requireActor, setEventFlyer } from "#lib/server/me.ts";
+import {
+	claimEvent,
+	ensureActor,
+	firstPageDefaults,
+	readFirstPage,
+	requireLogin,
+	setEventFlyer,
+} from "#lib/server/me.ts";
 import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -39,16 +46,26 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		url,
 		id: params.id,
 		loggedIn: !!locals.session,
+		xEnabled: !!env.X_CLIENT_ID,
+		// はじめての人は、自分のページの ID と名前もこの画面で決める
+		first:
+			locals.session && !locals.actor
+				? await firstPageDefaults(locals.db, locals.session)
+				: null,
 	};
 };
 
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { id } = params;
-		const { actor: me } = requireActor(locals, `/e/${id}/claim`);
+		requireLogin(locals, `/e/${id}/claim`);
+		const form = await request.formData();
+		const first = locals.actor ? null : readFirstPage(form);
 		const { x, url, coverKey } = await claimable(locals, id);
 		const no = await checkX(locals, request, x);
-		if (no) return fail(no.status, { error: no.error });
+		if (no) return fail(no.status, { error: no.error, first });
+		const me = await ensureActor(locals, form);
+		if ("error" in me) return fail(400, { error: me.error, first });
 		await claimEvent(locals.db, id, me.id);
 		// 告知が本人のポストなら、付いている画像をフライヤーにする。
 		// 告知の URL を差し替えたときのフライヤーがもう付いていれば、そのまま（同じポストの画像を写し直して、前のを R2 に残さない）

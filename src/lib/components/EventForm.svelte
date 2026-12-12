@@ -1,5 +1,6 @@
 <script lang="ts">
 import Field from "#lib/components/Field.svelte";
+import FirstPage from "#lib/components/FirstPage.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import FlyerDraw from "#lib/components/FlyerDraw.svelte";
@@ -26,7 +27,10 @@ let {
 	rooms = [],
 	spaces = null,
 	proxySpaces = null,
+	first = null,
 }: {
+	// はじめての人にだけ渡す。自分のページの ID と名前を、この画面で決める
+	first?: { handle: string; name: string } | null;
 	values: EventFormValues;
 	error?: string;
 	submitLabel?: string;
@@ -292,6 +296,9 @@ function clearFile() {
 	{/if}
 
 	{@render visibilityField()}
+
+	<!-- ほかの人の会は主催を持たないので、載せる人のページは要らない -->
+	{#if first && !posting}<FirstPage handle={first.handle} name={first.name} />{/if}
 
 	<div class="flex flex-wrap gap-3 pt-2">
 		<button type="submit" name="status" value="published" class="btn btn-primary">{posting && spaces !== null ? '載せる' : submitLabel}</button>
