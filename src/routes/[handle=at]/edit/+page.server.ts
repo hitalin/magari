@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { type LinkedSns, shownSns } from "#lib/actor.ts";
-import { embedCode } from "#lib/embed.ts";
 import { wallKey } from "#lib/graffiti.ts";
 import { parseHandleInput, shortId } from "#lib/id.ts";
 import { linkedSns } from "#lib/server/events.ts";
@@ -125,7 +124,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		calendarUrl: actor.calendarUrl ?? "",
 		// 登録のときに入れた予定表が読めなかった（/spaces/new から）。ここで入れ直してもらう
 		calendarTried: actor.calendarUrl ? null : url.searchParams.get("calendar"),
-		embedCode: embedCode(url.origin, actor.handle),
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
 		wallOpen: !actor.wallClosed,

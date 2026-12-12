@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { EMBED_CSP, embedHtml } from "#lib/embed.ts";
+import { EMBED_CSP, embedHtml, parseEmbedOptions } from "#lib/embed.ts";
 import { CACHE_PUBLIC } from "#lib/server/cache.ts";
 import { getActorByHandle, listUpcomingEvents } from "#lib/server/events.ts";
 import type { RequestHandler } from "./$types";
@@ -12,11 +12,14 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 		actorId: actor.id,
 		limit: 20,
 	});
-	return new Response(embedHtml(actor, events, url.origin), {
-		headers: {
-			"content-type": "text/html; charset=utf-8",
-			"cache-control": CACHE_PUBLIC,
-			"content-security-policy": EMBED_CSP,
+	return new Response(
+		embedHtml(actor, events, url.origin, parseEmbedOptions(url.searchParams)),
+		{
+			headers: {
+				"content-type": "text/html; charset=utf-8",
+				"cache-control": CACHE_PUBLIC,
+				"content-security-policy": EMBED_CSP,
+			},
 		},
-	});
+	);
 };

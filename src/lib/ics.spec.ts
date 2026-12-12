@@ -142,6 +142,36 @@ describe("toIcs", () => {
 		expect(parseIcs(out).events[0].summary).toBe(title);
 	});
 
+	it("主催の名前を説明に添え、上げたフライヤーを添付にする", () => {
+		const out = toIcs(
+			[
+				{
+					...base,
+					description: "持ち寄りです",
+					hosts: [
+						{ handle: "taro", name: "太郎", kind: "person" },
+						{ handle: "hana", name: "花", kind: "person" },
+					],
+					flyerUrl: "/i/flyers/k3m9-600x800.png",
+				},
+			],
+			opts,
+		);
+		expect(parseIcs(out).events[0].description).toBe(
+			"持ち寄りです\n\n主催: 太郎、花\n\nhttps://magari.cc/e/abc123defg",
+		);
+		expect(lines(out).join("").replace(/ /g, "")).toContain(
+			"ATTACH;FMTTYPE=image/png:https://magari.cc/i/flyers/k3m9-600x800.png",
+		);
+	});
+
+	it("購読する予定表には、1 時間ごとに取り直すよう書く", () => {
+		const feed = toIcs([base], { ...opts, name: "ハコ" });
+		expect(feed).toContain("REFRESH-INTERVAL;VALUE=DURATION:PT1H");
+		expect(feed).toContain("X-PUBLISHED-TTL:PT1H");
+		expect(toIcs([base], opts)).not.toContain("REFRESH-INTERVAL");
+	});
+
 	it("名前を渡すと予定表の名前になる", () => {
 		const out = toIcs([base, { ...base, id: "zzz" }], {
 			...opts,

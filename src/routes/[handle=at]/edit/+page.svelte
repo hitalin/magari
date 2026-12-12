@@ -2,7 +2,9 @@
 import Field from "#lib/components/Field.svelte";
 import PlanField from "#lib/components/PlanField.svelte";
 import WallControl from "#lib/components/WallControl.svelte";
+import { type EmbedOptions, embedCode } from "#lib/embed.ts";
 import { SNS_ICON, SNS_NAME } from "#lib/sns.ts";
+import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data, form }: PageProps = $props();
@@ -12,6 +14,14 @@ const v = $derived(
 const err = (section: string) =>
 	form?.section === section && "error" in form ? form.error : null;
 const person = $derived(data.kind === "person");
+// サイトに貼る一覧の見せ方。選ぶと、貼り付けるコードと見え方のリンクが変わる
+let embed = $state<EmbedOptions>({ theme: "auto", flyers: true });
+const code = $derived(embedCode(page.url.origin, data.handle, embed));
+const EMBED_THEMES = [
+	{ theme: "auto", label: "見る人の端末に合わせる" },
+	{ theme: "light", label: "明るい" },
+	{ theme: "dark", label: "暗い" },
+] as const;
 const KIND_WORD: Record<string, string> = {
 	space: "ハコ",
 	group: "団体",
@@ -168,12 +178,26 @@ const KIND_WORD: Record<string, string> = {
 
 {#if !data.asOperator}
 	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">まとめて告知する</h2></div>
+		<p class="mb-4 text-sm text-muted">これからの予定を 1 枚の画像と告知文にして、X や Misskey に貼れます。</p>
+		<a href="/@{data.handle}/schedule" class="btn">予定を画像にする ›</a>
+	</section>
+{/if}
+
+{#if !data.asOperator}
+	<section class="mb-12">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">サイトに貼る</h2></div>
 		<p class="mb-4 text-sm text-muted">これからの間の一覧を、自分のサイトやブログに貼れます。下のコードを、出したい所に貼ってください。予定が変われば、貼った先も変わります。</p>
+		<div class="mb-4 flex flex-wrap items-center gap-2">
+			{#each EMBED_THEMES as t (t.theme)}
+				<button type="button" class="chip {embed.theme === t.theme ? 'chip-tape' : 'chip-plain'}" aria-pressed={embed.theme === t.theme} onclick={() => (embed.theme = t.theme)}>{t.label}</button>
+			{/each}
+			<button type="button" class="chip {embed.flyers ? 'chip-tape' : 'chip-plain'}" aria-pressed={embed.flyers} onclick={() => (embed.flyers = !embed.flyers)}>フライヤーを出す</button>
+		</div>
 		<Field label="貼り付けるコード">
-			<textarea readonly rows="3" class="input font-mono text-xs" onfocus={(e) => e.currentTarget.select()}>{data.embedCode}</textarea>
+			<textarea readonly rows="3" class="input font-mono text-xs" onfocus={(e) => e.currentTarget.select()}>{code}</textarea>
 		</Field>
-		<p class="text-xs text-dim"><a href="/@{data.handle}/embed" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-accent-ink">貼ったときの見え方 ›</a></p>
+		<p class="text-xs text-dim"><a href={/src="([^"]+)"/.exec(code)?.[1]} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-accent-ink">貼ったときの見え方 ›</a></p>
 	</section>
 {/if}
 

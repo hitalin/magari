@@ -14,7 +14,7 @@ export type IcsSource = Pick<
 	| "onlineUrl"
 	| "space"
 > &
-	Partial<Pick<EventSummary, "room">> &
+	Partial<Pick<EventSummary, "room" | "hosts" | "flyerUrl">> &
 	Partial<
 		Pick<
 			EventDetail,
@@ -70,12 +70,29 @@ function place(e: IcsSource): string | null {
 	);
 }
 
+const IMAGE_TYPES: Record<string, string> = {
+	jpg: "image/jpeg",
+	jpeg: "image/jpeg",
+	png: "image/png",
+	webp: "image/webp",
+};
+
+// 上げたフライヤーを添付にする（添付を出すカレンダーアプリで、会の絵が見られる）
+function flyer(e: IcsSource, origin: string): string[] {
+	if (!e.flyerUrl?.startsWith("/i/")) return [];
+	const type = IMAGE_TYPES[e.flyerUrl.split(".").pop() ?? ""];
+	return [`ATTACH${type ? `;FMTTYPE=${type}` : ""}:${origin}${e.flyerUrl}`];
+}
+
 function vevent(e: IcsSource, origin: string, stamp: string): string[] {
 	const start = new Date(e.startsAt);
 	const end = e.endsAt ? new Date(e.endsAt) : null;
 	const url = `${origin}/e/${e.id}`;
 	const cancelled = e.status === "cancelled";
 	const where = place(e);
+	const hosts = e.hosts?.length
+		? `主催: ${e.hosts.map((h) => h.name).join("、")}`
+		: null;
 	const times = e.allDay
 		? [
 				`DTSTART;VALUE=DATE:${jstDate(start)}`,
@@ -95,8 +112,9 @@ function vevent(e: IcsSource, origin: string, stamp: string): string[] {
 		`SUMMARY:${escapeText(cancelled ? `【中止】${e.title}` : e.title)}`,
 		...(where ? [`LOCATION:${escapeText(where)}`] : []),
 		// URL を出さないアプリが多いので、説明の末尾にも会のページを書く
-		`DESCRIPTION:${escapeText([e.description, url].filter(Boolean).join("\n\n"))}`,
+		`DESCRIPTION:${escapeText([e.description, hosts, url].filter(Boolean).join("\n\n"))}`,
 		`URL:${url}`,
+		...flyer(e, origin),
 		...(cancelled ? ["STATUS:CANCELLED"] : []),
 		"END:VEVENT",
 	];
@@ -113,7 +131,14 @@ export function toIcs(
 		"PRODID:-//magari.cc//magari//JA",
 		"CALSCALE:GREGORIAN",
 		"METHOD:PUBLISH",
-		...(opts.name ? [`X-WR-CALNAME:${escapeText(opts.name)}`] : []),
+		// 名前を付けるのは購読する予定表。取り直す間隔を書いておく（書かないと、1 日に 1 度しか取りに来ないアプリがある）
+		...(opts.name
+			? [
+					`X-WR-CALNAME:${escapeText(opts.name)}`,
+					"REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+					"X-PUBLISHED-TTL:PT1H",
+				]
+			: []),
 		...events.flatMap((e) => vevent(e, opts.origin, stamp)),
 		"END:VCALENDAR",
 		"",

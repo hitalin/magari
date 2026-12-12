@@ -1113,6 +1113,22 @@ check("予定の一覧だけは、よそのサイトに貼れる", async () => {
 		/frame-ancestors 'none'/,
 	);
 });
+check("貼る一覧は、URL で暗い見た目にできる", async () => {
+	const res = await get("/@smoke_kept/embed?theme=dark&flyers=0");
+	assert.equal(res.status, 200);
+	const html = await res.text();
+	assert.doesNotMatch(html, /prefers-color-scheme/);
+	assert.match(html, /webcal:\/\/[^"]+\/@smoke_kept\/feed\.ics/);
+});
+
+check(
+	"予定をまとめて告知するページは、誰でも開けて検索に載らない",
+	async () => {
+		const res = await get("/@smoke_kept/schedule");
+		assert.equal(res.status, 200);
+		assert.match(await res.text(), /<meta name="robots" content="noindex"/);
+	},
+);
 
 let failed = 0;
 try {

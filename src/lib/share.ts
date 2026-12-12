@@ -19,6 +19,20 @@ export function eventPlace(e: ShareEvent): string | null {
 	return e.space?.name ?? e.locationName ?? (e.onlineUrl ? "オンライン" : null);
 }
 
+// そのページ（handle）から見た、会の相手。ページ自身を除いた主催と場所を「・」でつなぐ。
+// 店のページなら主催、主催のページならハコが残る
+export function eventWith(
+	e: ShareEvent & Pick<EventSummary, "hosts">,
+	handle: string,
+): string {
+	return [
+		...e.hosts.filter((h) => h.handle !== handle).map((h) => h.name),
+		e.space?.handle === handle ? null : eventPlace(e),
+	]
+		.filter(Boolean)
+		.join("・");
+}
+
 export function eventShareText(e: ShareEvent): string {
 	const place = eventPlace(e);
 	return [e.title, formatWhen(e), place && `📍${place}`]

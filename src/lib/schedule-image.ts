@@ -1,0 +1,208 @@
+// 「まとめて告知する」の画像を canvas に描く（ブラウザの中だけで作る。サーバーの撮影の枠を使わない）。
+// 見た目はサイトと同じ: 黒いアスファルトにガムテープの札、名前と題は明朝
+import { flyerQr } from "./flyer";
+import type { ScheduleDay } from "./schedule";
+
+export type ScheduleImage = {
+	name: string;
+	label: string;
+	days: ScheduleDay[];
+	// QR にするページの URL と、その下に書く短い形（magari.cc/@handle）
+	url: string;
+	shortUrl: string;
+};
+
+const W = 1200;
+const PAD = 72;
+// 日付の列と時刻の列の幅
+const DAY_W = 190;
+const TIME_W = 130;
+// これより多い会は「ほか n 件」にまとめる（縦に長すぎる画像は、貼った先で読めない）
+const MAX_ITEMS = 40;
+const COLOR = {
+	bg: "#0a0b0c",
+	text: "#f1efe9",
+	muted: "#a9a49c",
+	line: "rgb(241 239 233 / 0.14)",
+	tape: "#c4874a",
+	tapeInk: "#1c1206",
+	accent: "#d9a263",
+};
+
+// 幅に収まるように字の単位で折る（日本語は語で切れない）。lines 行を越える分は「…」にする
+function wrap(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	width: number,
+	lines: number,
+): string[] {
+	const out: string[] = [];
+	let cur = "";
+	for (const ch of text) {
+		if (ctx.measureText(cur + ch).width <= width) {
+			cur += ch;
+			continue;
+		}
+		if (out.length === lines - 1) {
+			while (cur && ctx.measureText(`${cur}…`).width > width)
+				cur = [...cur].slice(0, -1).join("");
+			out.push(`${cur}…`);
+			return out;
+		}
+		out.push(cur);
+		cur = ch;
+	}
+	out.push(cur);
+	return out;
+}
+
+export function drawSchedule(canvas: HTMLCanvasElement, m: ScheduleImage) {
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return;
+	const css = getComputedStyle(document.documentElement);
+	const serif = css.getPropertyValue("--font-serif") || "serif";
+	const sans = css.getPropertyValue("--font-sans") || "sans-serif";
+	const mono = css.getPropertyValue("--font-mono") || "monospace";
+	const FONT = {
+		tape: `700 30px ${sans}`,
+		name: `700 68px ${serif}`,
+		date: `700 44px ${serif}`,
+		weekday: `26px ${sans}`,
+		time: `600 32px ${sans}`,
+		title: `700 36px ${serif}`,
+		with: `24px ${sans}`,
+		note: `26px ${sans}`,
+		url: `34px ${mono}`,
+	};
+
+	// 描くものを上から順に並べ、高さが決まってから canvas の大きさを決める（大きさを変えると、描いたものと設定が消える）
+	const ops: ((c: CanvasRenderingContext2D) => void)[] = [];
+	const text =
+		(s: string, x: number, y: number, font: string, color: string) =>
+		(c: CanvasRenderingContext2D) => {
+			c.font = font;
+			c.fillStyle = color;
+			c.fillText(s, x, y);
+		};
+	const rule = (y: number) => (c: CanvasRenderingContext2D) => {
+		c.fillStyle = COLOR.line;
+		c.fillRect(PAD, y, W - PAD * 2, 2);
+	};
+	let y = PAD;
+
+	// 期間を書いたガムテープの札
+	const tape = `${m.label} の予定`;
+	ctx.font = FONT.tape;
+	const tapeW = ctx.measureText(tape).width + 56;
+	const tapeY = y;
+	ops.push((c) => {
+		c.save();
+		c.translate(PAD - 12, tapeY + 30);
+		c.rotate(-0.02);
+		c.fillStyle = COLOR.tape;
+		c.fillRect(0, -30, tapeW, 60);
+		c.font = FONT.tape;
+		c.fillStyle = COLOR.tapeInk;
+		c.fillText(tape, 28, 2);
+		c.restore();
+	});
+	y += 60 + 44;
+
+	ctx.font = FONT.name;
+	for (const line of wrap(ctx, m.name, W - PAD * 2, 2)) {
+		ops.push(text(line, PAD, y + 40, FONT.name, COLOR.text));
+		y += 88;
+	}
+	y += 20;
+	ops.push(rule(y));
+	y += 2;
+
+	const titleX = PAD + DAY_W + TIME_W;
+	let left = MAX_ITEMS;
+	let dropped = 0;
+	for (const day of m.days) {
+		if (left === 0) {
+			dropped += day.items.length;
+			continue;
+		}
+		y += 34;
+		ops.push(text(day.date, PAD, y + 22, FONT.date, COLOR.text));
+		ctx.font = FONT.date;
+		const dateW = ctx.measureText(day.date).width;
+		ops.push(
+			text(
+				day.weekday,
+				PAD + dateW + 12,
+				y + 24,
+				FONT.weekday,
+				day.weekday === "土" || day.weekday === "日"
+					? COLOR.accent
+					: COLOR.muted,
+			),
+		);
+		for (const item of day.items) {
+			if (left === 0) {
+				dropped++;
+				continue;
+			}
+			left--;
+			ops.push(text(item.time, PAD + DAY_W, y + 22, FONT.time, COLOR.accent));
+			ctx.font = FONT.title;
+			for (const line of wrap(ctx, item.title, W - PAD - titleX, 2)) {
+				ops.push(text(line, titleX, y + 22, FONT.title, COLOR.text));
+				y += 50;
+			}
+			if (item.with) {
+				ctx.font = FONT.with;
+				const [line] = wrap(ctx, item.with, W - PAD - titleX, 1);
+				ops.push(text(line, titleX, y + 14, FONT.with, COLOR.muted));
+				y += 36;
+			}
+			y += 14;
+		}
+		y += 20;
+		ops.push(rule(y));
+		y += 2;
+	}
+	if (m.days.length === 0 || dropped) {
+		y += 56;
+		ops.push(
+			text(
+				dropped ? `ほか ${dropped} 件` : "いま決まっている予定はありません。",
+				PAD,
+				y,
+				FONT.note,
+				COLOR.muted,
+			),
+		);
+		y += 30;
+	}
+
+	// 足元に、ページへ飛ぶ QR と URL
+	y += 48;
+	const QR = 150;
+	const qr = flyerQr(m.url);
+	const qrY = y;
+	ops.push((c) => {
+		c.fillStyle = COLOR.text;
+		c.fillRect(PAD, qrY, QR, QR);
+		c.save();
+		c.translate(PAD, qrY);
+		c.scale(QR / qr.size, QR / qr.size);
+		c.fillStyle = COLOR.bg;
+		c.fill(new Path2D(qr.d));
+		c.restore();
+	});
+	ops.push(
+		text("くわしくは", PAD + QR + 32, qrY + 54, FONT.with, COLOR.muted),
+		text(m.shortUrl, PAD + QR + 32, qrY + 104, FONT.url, COLOR.text),
+	);
+	y += QR + PAD;
+
+	canvas.width = W;
+	canvas.height = y;
+	ctx.fillStyle = COLOR.bg;
+	ctx.fillRect(0, 0, W, y);
+	ctx.textBaseline = "middle";
+	for (const op of ops) op(ctx);
+}
