@@ -20,6 +20,7 @@ import {
 	getClaimedActor,
 	getGroupRef,
 	getManagedActor,
+	getUnmanagedSpace,
 	listGroupSpaces,
 	listMembers,
 	type ManagedActor,
@@ -47,18 +48,26 @@ async function managed(locals: App.Locals, handle: string) {
 }
 
 // ページの中身（紹介・写真・ポスター）は、運営者（ADMIN_HANDLE の本人）も直せる。店に頼まれたときと、明らかな誤りを直すとき。
-// 管理者・予定表・壁は、引き取った本人だけ（managed）
-async function editable(locals: App.Locals, handle: string) {
+// 管理者・予定表・壁は、引き取った本人だけ（managed）。
+// 管理者のいないハコは、運営者がポスターだけ替えられる（posterOnly。紹介と写真は取り込みが毎時書き戻すので、sources.ts で直す）
+async function editable(
+	locals: App.Locals,
+	handle: string,
+	// ポスターを見せる・替える・外すときだけ、管理者のいないハコも通す
+	poster = false,
+) {
 	// 店の X で引き取っただけの人は、自分のページ（人）を持たない
 	const session = requireLogin(locals);
 	const own = await getManagedActor(locals.db, handle, session.user.id);
-	if (own) return { actor: own, asOperator: false };
-	const claimed =
-		env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE
-			? await getClaimedActor(locals.db, handle)
-			: null;
-	if (!claimed) error(404, "そのページは見つからないか、編集できません");
-	return { actor: claimed, asOperator: true };
+	if (own) return { actor: own, asOperator: false, posterOnly: false };
+	const operator =
+		env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE;
+	const claimed = operator ? await getClaimedActor(locals.db, handle) : null;
+	if (claimed) return { actor: claimed, asOperator: true, posterOnly: false };
+	const vacant =
+		operator && poster ? await getUnmanagedSpace(locals.db, handle) : null;
+	if (!vacant) error(404, "そのページは見つからないか、編集できません");
+	return { actor: vacant, asOperator: true, posterOnly: true };
 }
 
 // いまの値をフォームの形に
@@ -105,7 +114,11 @@ async function linkedOf(db: App.Locals["db"], actor: ManagedActor) {
 const str = (form: FormData, k: string) => String(form.get(k) ?? "");
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-	const { actor, asOperator } = await editable(locals, params.handle);
+	const { actor, asOperator, posterOnly } = await editable(
+		locals,
+		params.handle,
+		true,
+	);
 	const members =
 		actor.kind === "person" || asOperator
 			? []
@@ -128,6 +141,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// 見られた回数（この 7 日と 30 日）。見せるのは管理者にだけ
 		views: await viewTotals(locals.db, actor.id),
 		asOperator,
+		posterOnly,
 		headerUrl: mediaUrl(actor.headerKey),
 		posterUrl: mediaUrl(actor.posterKey),
 		calendarUrl: actor.calendarUrl ?? "",
@@ -224,7 +238,7 @@ export const actions: Actions = {
 	},
 	// ハコのポスターを上げる。ページに、会のフライヤーと同じように貼る
 	poster: async ({ request, locals, params }) => {
-		const { actor } = await editable(locals, params.handle);
+		const { actor } = await editable(locals, params.handle, true);
 		if (actor.kind !== "space") error(404, "見つかりません");
 		const form = await request.formData();
 		const file = form.get("poster");
@@ -243,7 +257,7 @@ export const actions: Actions = {
 		return { section: "poster", ok: true };
 	},
 	removePoster: async ({ locals, params }) => {
-		const { actor } = await editable(locals, params.handle);
+		const { actor } = await editable(locals, params.handle, true);
 		if (actor.posterKey) {
 			await setPosterKey(locals.db, actor.id, null);
 			await deleteMedia(env.MEDIA, actor.posterKey);

@@ -38,7 +38,7 @@ const KIND_WORD: Record<string, string> = {
 	<div>
 		<p class="label">{KIND_WORD[data.kind]}のページを編集 · @{data.handle}</p>
 		<h1 class="mt-2 text-2xl">{data.values.name}</h1>
-		{#if data.asOperator}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
+		{#if data.posterOnly}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、管理者のいないハコのポスターを替えています。替えるのは、店の許しを得たときだけ。紹介と写真は取り込み元（sources.ts）で直します。</p>{:else if data.asOperator}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
 		{#if data.hidden}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1 underline">運営に連絡</a>してください。</p>{/if}
 	</div>
 	<a href="/@{data.handle}" class="btn">ページを見る ›</a>
@@ -49,6 +49,7 @@ const KIND_WORD: Record<string, string> = {
 	{#if e}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{e}</p>{/if}
 {/snippet}
 
+{#if !data.posterOnly}
 <section class="mb-12">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">見られた数</h2></div>
 	<dl class="defs">
@@ -82,6 +83,8 @@ const KIND_WORD: Record<string, string> = {
 	</p>
 </section>
 
+{/if}
+
 {#if data.kind === 'space'}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">ポスター</h2></div>
@@ -102,6 +105,7 @@ const KIND_WORD: Record<string, string> = {
 	</section>
 {/if}
 
+{#if !data.posterOnly}
 <section class="mb-12">
 	<div class="section-head"><h2 class="section-title text-[1.25rem]">紹介</h2></div>
 	<form method="POST" action="?/profile" class="space-y-6">
@@ -307,4 +311,5 @@ const KIND_WORD: Record<string, string> = {
 			<button type="submit" class="btn mb-6 shrink-0">加える</button>
 		</form>
 	</section>
+{/if}
 {/if}

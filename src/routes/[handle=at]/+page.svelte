@@ -57,9 +57,12 @@ const anchorDays = $derived(
 	new Set([...upcoming, ...data.past].flatMap(eventDays)),
 );
 const canEdit = $derived(viewer.managed.includes(actor.handle));
-// 運営者は、引き取られたハコ・団体のページの中身を直せる（管理者・予定表・壁は触れない）
+// 運営者は、引き取られたハコ・団体のページの中身を直せる（管理者・予定表・壁は触れない）。管理者のいないハコは、ポスターだけ替えられる
 const canEditAsOperator = $derived(
-	!canEdit && !!viewer.admin && actor.kind !== "person" && actor.hasManager,
+	!canEdit &&
+		!!viewer.admin &&
+		// 管理者のいないページは、ハコのポスターだけ
+		(actor.hasManager ? actor.kind !== "person" : actor.kind === "space"),
 );
 
 // カレンダーで見ている週（月）。移っても、ページは替えずにこの升目だけを替える。開いたときは今週。
@@ -225,7 +228,7 @@ async function printPoster() {
 			</p>
 			{#if canEditAsOperator}
 				<div class="mt-2 flex flex-wrap gap-2">
-					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">運営として直す</a>
+					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">{actor.hasManager ? '運営として直す' : '運営としてポスターを替える'}</a>
 				</div>
 			{/if}
 			{#if canEdit}
