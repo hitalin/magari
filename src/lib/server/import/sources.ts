@@ -174,7 +174,7 @@ export const SOURCES: Source[] = [
 			name: "イベントバーエデン京都",
 			address: "京都府京都市東山区祇園町北側347-152 加納ビル2階",
 			summary: "誰でも1日店長になれるイベントバー。",
-			url: "https://eventbareden.com/bar-list/kyoto/",
+			url: "https://morio0220.github.io/edenkyoto_links/",
 			photo:
 				"https://eventbareden.com/wp-content/uploads/2022/12/kyoto_1-100.jpg",
 			xHandle: "EBE_Kyoto",
