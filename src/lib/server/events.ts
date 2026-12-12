@@ -431,9 +431,10 @@ export async function listUpcomingEvents(
 		? and(upcoming, ofActor(db, opts.actorId))
 		: upcoming;
 
+	// 始まりが同じ会は、ハコの名前の順（取り直すたびに入れ替わらないよう、最後は ID で決める）
 	const rows = await selectEvents(db)
 		.where(where)
-		.orderBy(asc(events.startsAt))
+		.orderBy(asc(events.startsAt), asc(actors.name), asc(events.id))
 		.limit(opts.limit ?? 100);
 	const hosts = await hostsByEvent(
 		db,
@@ -444,7 +445,8 @@ export async function listUpcomingEvents(
 
 // いま開いている会。始まっていて、まだ終わっていないもの（終わりの時刻が無い会は、開いているか分からないので入れない）。
 // 終日の会は、店の営業時間のあいだだけ入れる（allDayOpenAt）。
-// 開いたばかりの順に並べて、何日も続く会が上を占めないようにする
+// もうすぐ終わる順に並べる（いまから行って間に合うかで読める。何日も続く会は終わりが遠いので下へ行く）。
+// 終わりが同じなら開いたばかりの会を先に、それも同じならハコの名前の順
 export async function listOpenEvents(
 	db: Db,
 	now = new Date(),
@@ -459,7 +461,12 @@ export async function listOpenEvents(
 				notHidden(db),
 			),
 		)
-		.orderBy(desc(events.startsAt))
+		.orderBy(
+			asc(events.endsAt),
+			desc(events.startsAt),
+			asc(actors.name),
+			asc(events.id),
+		)
 		.limit(100);
 	const hosts = await hostsByEvent(
 		db,
