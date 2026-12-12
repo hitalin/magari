@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { detectArea } from "#lib/area.ts";
+import { cardKeys } from "#lib/card.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Db } from "../db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
@@ -370,6 +371,7 @@ async function importCalendar(
 	for (let i = 0; i < stale.length; i += 90) {
 		await db.delete(events).where(inArray(events.id, stale.slice(i, i + 90)));
 	}
+	await dropCards(stale);
 
 	return {
 		source: src.id,
@@ -441,6 +443,7 @@ async function importManual(
 		.where(eq(events.source, sourceKey));
 	const stale = existing.map((e) => e.id).filter((id) => !keep.includes(id));
 	if (stale.length) await db.delete(events).where(inArray(events.id, stale));
+	await dropCards(stale);
 	return {
 		source: src.id,
 		calendar: "manual",
@@ -483,6 +486,12 @@ export async function connectCalendar(
 	return result;
 }
 
+// 消した会のカード画像を R2 から消す（R2 は 1 度に 1000 個まで）
+async function dropCards(ids: string[]): Promise<void> {
+	for (let i = 0; i < ids.length; i += 400)
+		await env.MEDIA.delete(cardKeys(ids.slice(i, i + 400)));
+}
+
 // 予定表を写すのをやめる。この先の写した会は消し、済んだ会は残す
 export async function disconnectCalendar(
 	db: Db,
@@ -492,14 +501,16 @@ export async function disconnectCalendar(
 		.update(actors)
 		.set({ calendarUrl: null, updatedAt: new Date() })
 		.where(eq(actors.id, actor.id));
-	await db
+	const gone = await db
 		.delete(events)
 		.where(
 			and(
 				eq(events.source, calendarSourceKey(sourceOf(actor))),
 				gte(events.startsAt, new Date()),
 			),
-		);
+		)
+		.returning({ id: events.id });
+	await dropCards(gone.map((g) => g.id));
 }
 
 export async function runImports(

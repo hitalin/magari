@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { redirect } from "@sveltejs/kit";
+import { cardKeys } from "#lib/card.ts";
 import {
 	deleteMyData,
 	listManagedActorIds,
@@ -71,7 +72,10 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 export const actions: Actions = {
 	deleteAccount: async ({ request, locals }) => {
 		const session = requireLogin(locals);
-		await deleteMyData(locals.db, session.user.id, locals.actor);
+		const gone = await deleteMyData(locals.db, session.user.id, locals.actor);
+		// R2 は 1 度に 1000 個まで
+		for (let i = 0; i < gone.length; i += 400)
+			await env.MEDIA.delete(cardKeys(gone.slice(i, i + 400)));
 		await locals.auth.api.deleteUser({ headers: request.headers, body: {} });
 		// 表示専用の Cookie を hooks が消すように
 		locals.session = null;

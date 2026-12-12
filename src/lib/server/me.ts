@@ -94,12 +94,14 @@ export function soleHostedEventIds(
 }
 
 // アカウント削除: 本人が作った間、主催が本人だけの間、本人のアクターを消す。ユーザー本体は better-auth が消す。
-// ほかに主催のいる間は消さず、本人が主催から外れるだけ（event_hosts はアクターの削除で消える）
+// ほかに主催のいる間は消さず、本人が主催から外れるだけ（event_hosts はアクターの削除で消える）。
+// 消した間の ID を返す（呼ぶ側が、R2 のカード画像を消す）
 export async function deleteMyData(
 	db: Db,
 	userId: string,
 	actor: MyActor | null,
-): Promise<void> {
+): Promise<string[]> {
+	const gone: { id: string }[] = [];
 	if (actor) {
 		const hosted = await db
 			.select({ id: eventHosts.eventId })
@@ -113,15 +115,22 @@ export async function deleteMyData(
 				.where(inArray(eventHosts.eventId, ids));
 			const sole = soleHostedEventIds(rows, actor.id);
 			if (sole.length)
-				await db
-					.delete(events)
-					.where(and(isNull(events.source), inArray(events.id, sole)));
+				gone.push(
+					...(await db
+						.delete(events)
+						.where(and(isNull(events.source), inArray(events.id, sole)))
+						.returning({ id: events.id })),
+				);
 		}
 		await db.delete(actors).where(eq(actors.id, actor.id));
 	}
-	await db
-		.delete(events)
-		.where(and(isNull(events.source), eq(events.createdByUserId, userId)));
+	gone.push(
+		...(await db
+			.delete(events)
+			.where(and(isNull(events.source), eq(events.createdByUserId, userId)))
+			.returning({ id: events.id })),
+	);
+	return gone.map((g) => g.id);
 }
 
 export async function createPersonActor(
