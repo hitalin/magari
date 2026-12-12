@@ -435,8 +435,24 @@ export const SOURCES: Source[] = [
 	// イベントバーABEER の 3 店。店のリンク集（lit.link/eventbarabeer）にあるフリカレ。
 	// 浜松町店と目黒店は 1 つのカレンダーに書かれ、会ごとに ＜浜松町＞ ＜目黒＞ の札が付く。六本木店は別のカレンダー。
 	// X と Instagram は 3 店で 1 つなので、アイコン（ロゴ）とバナー（X のヘッダー）も 3 店で同じ
+	// ABEER の 3 店を束ねる団体。会は持たず、各店の会がこのページに並ぶ
+	{
+		id: "eventbar-abeer",
+		actor: {
+			handle: "eventbar_abeer",
+			kind: "group",
+			name: "イベントバーABEER",
+			summary: "",
+			url: "https://lit.link/eventbarabeer",
+			xHandle: "eventbarabeer",
+			instagram: "eventbarabeer",
+			icon: ABEER_LOGO,
+		},
+		role: "host",
+	},
 	{
 		id: "abeer-hamamatsucho",
+		group: "eventbar_abeer",
 		area: "東京",
 		actor: {
 			handle: "abeer_hamamatsucho",
@@ -456,6 +472,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "abeer-meguro",
+		group: "eventbar_abeer",
 		area: "東京",
 		actor: {
 			handle: "abeer_meguro",
@@ -475,6 +492,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "abeer-roppongi",
+		group: "eventbar_abeer",
 		area: "東京",
 		actor: {
 			handle: "abeer_roppongi",
