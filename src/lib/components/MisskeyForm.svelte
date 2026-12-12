@@ -8,7 +8,17 @@ let {
 	callbackURL,
 	action,
 	disabled = false,
-}: { callbackURL: string; action: string; disabled?: boolean } = $props();
+	nested = false,
+	before,
+}: {
+	callbackURL: string;
+	action: string;
+	disabled?: boolean;
+	// ほかのフォームの中に置くとき。form を入れ子にできないので、自分は form にならない
+	nested?: boolean;
+	// 許可画面へ飛ぶ前にすること（書きかけを持っておく）。false を返したら飛ばない
+	before?: () => Promise<boolean>;
+} = $props();
 
 const STORAGE_KEY = "misskey-hosts";
 let input = $state("");
@@ -39,6 +49,7 @@ async function go(value: string) {
 			"サーバー名が正しくありません。misskey.io のようなドメインか、@you@misskey.io を入れてください。";
 		return;
 	}
+	if (before && !(await before())) return;
 	busy = true;
 	const res = await startMiAuth(host, callbackURL);
 	if ("error" in res) {
@@ -61,8 +72,9 @@ async function go(value: string) {
 <!-- Misskey から「戻る」で帰ってきたときに、押せないままにしない -->
 <svelte:window onpageshow={() => (busy = false)} />
 
-<form
-	onsubmit={(e) => {
+<svelte:element
+	this={nested ? 'div' : 'form'}
+	onsubmit={(e: SubmitEvent) => {
 		e.preventDefault();
 		go(input);
 	}}
@@ -79,9 +91,16 @@ async function go(value: string) {
 			spellcheck="false"
 			inputmode="url"
 			enterkeyhint="go"
-			required
+			required={!nested}
+			onkeydown={(e) => {
+				// 入れ子のときは、Enter で外のフォームを送らせない
+				if (nested && e.key === 'Enter') {
+					e.preventDefault();
+					go(input);
+				}
+			}}
 		/>
-		<button type="submit" class="btn shrink-0" disabled={busy || disabled}>{busy ? '確かめています…' : action}</button>
+		<button type={nested ? 'button' : 'submit'} class="btn shrink-0" disabled={busy || disabled} onclick={nested ? () => go(input) : undefined}>{busy ? '確かめています…' : action}</button>
 	</div>
 	{#if recent.length}
 		<div class="mt-3 flex flex-wrap items-center gap-2">
@@ -92,4 +111,4 @@ async function go(value: string) {
 		</div>
 	{/if}
 	{#if error}<p class="mt-2 text-sm text-accent-ink" role="alert">{error}</p>{/if}
-</form>
+</svelte:element>

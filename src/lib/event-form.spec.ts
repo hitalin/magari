@@ -260,4 +260,21 @@ describe("parseWelcomeForm", () => {
 		expect(parseWelcomeForm("me", "x").ok).toBe(false);
 		expect(parseWelcomeForm("abc", "").ok).toBe(false);
 	});
+	it("空欄は、ログインしたアカウントのもので埋める（ログインの前に書いた人）", () => {
+		const account = { handle: "curry_shop", name: "カレー屋" };
+		expect(parseWelcomeForm("", " ", account)).toEqual({
+			ok: true,
+			handle: "curry_shop",
+			name: "カレー屋",
+		});
+		// 打ってあれば、そちら
+		expect(parseWelcomeForm("taka_01", "taka", account)).toEqual({
+			ok: true,
+			handle: "taka_01",
+			name: "taka",
+		});
+		// アカウントから ID を決められないとき（Misskey で入った人など）は、打ってもらう
+		const r = parseWelcomeForm("", "", { handle: "", name: "カレー屋" });
+		expect(r.ok).toBe(false);
+	});
 });

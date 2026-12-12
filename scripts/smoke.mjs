@@ -204,13 +204,38 @@ check("公開と書いていない応答は、キャッシュに載せない", a
 });
 
 check("ログインの要るページは、未ログインなら /login へ送る", async () => {
-	for (const path of ["/me", "/new", "/spaces/new", "/me/export.json"]) {
+	for (const path of ["/me", "/me/export.json", "/@smoke_test/edit"]) {
 		const res = await get(path);
 		assert.equal(res.status, 303, path);
 		assert.match(res.headers.get("location"), /^\/login/, path);
 		assert.equal(cacheControl(res), "private, no-store", path);
 	}
 });
+
+check(
+	"開ける画面とハコの登録は、ログインの前から書ける（送るのはログインのあと）",
+	async () => {
+		for (const [path, verb] of [
+			["/new", "開ける"],
+			["/spaces/new", "作る"],
+		]) {
+			const res = await get(path);
+			assert.equal(res.status, 200, path);
+			assert.equal(cacheControl(res), "private, no-store", path);
+			const html = await res.text();
+			assert.match(html, new RegExp(`パスキーで${verb}`), path);
+			assert.doesNotMatch(html, /type="submit"/, path);
+		}
+		// ログインしていない人の書き込みは通さない
+		const res = await post(
+			"/new?/save",
+			{ title: "名無しの会", date: day(1), status: "published" },
+			{ cookie: "" },
+		);
+		assert.equal(res.status, 303);
+		assert.match(res.headers.get("location"), /^\/login/);
+	},
+);
 
 check("別のサイトからの書き込みは断る", async () => {
 	const res = await post("/logout", {}, { origin: "https://evil.example" });
@@ -1020,9 +1045,10 @@ check(
 		);
 		assert.equal(bad.status, 400);
 		assert.match(await bad.text(), /その ID は使われています/);
+		// 空のままなら、X の ID とアカウントの名前（ログインの前に書いた人は、空のまま送れる）
 		const res = await post(
 			"/new?/save",
-			{ ...event, pageHandle: "smoke_first", pageName: "はじめての人" },
+			{ ...event, pageHandle: "", pageName: "" },
 			opts,
 		);
 		assert.equal(res.status, 303);
@@ -1032,8 +1058,8 @@ check(
 		assert(id, `転送先: ${res.headers.get("location")}`);
 		const made = await json(`/api/events/${id}`);
 		assert.deepEqual(
-			made.hosts.map((h) => h.handle),
-			["smoke_first"],
+			made.hosts.map((h) => [h.handle, h.name]),
+			[["smoke_first", "はじめての人"]],
 		);
 		// 2 度目からは、欄は出ない
 		assert.doesNotMatch(await (await get("/new", opts)).text(), /pageHandle/);

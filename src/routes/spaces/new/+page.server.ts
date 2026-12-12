@@ -1,4 +1,6 @@
+import { env } from "cloudflare:workers";
 import { fail, redirect } from "@sveltejs/kit";
+import { RESUME } from "#lib/resume.ts";
 import { parseCalendarInput } from "#lib/server/import/calendar-url.ts";
 import { CalendarFetchError, connectCalendar } from "#lib/server/import/run.ts";
 import { requireLogin } from "#lib/server/me.ts";
@@ -6,11 +8,13 @@ import { createManagedActor } from "#lib/server/spaces.ts";
 import { parseNewActorForm } from "#lib/space-form.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = ({ locals, url }) => {
-	// 自分のページ（人）は要らない。店のアカウントで入って、店のページだけを作れる
-	requireLogin(locals, url.pathname + url.search);
-	return {};
-};
+// ログインしていなくても開く。書いてから、ログインしてそのまま作る（GuestSubmit.svelte）。
+// 自分のページ（人）は要らない。店のアカウントで入って、店のページだけを作れる
+export const load: PageServerLoad = ({ locals, url }) => ({
+	guest: locals.session ? null : { xEnabled: !!env.X_CLIENT_ID },
+	// ログインから戻ってきた。ログインの前に書いた中身を、そのまま送る
+	resume: !!locals.session && url.searchParams.has(RESUME),
+});
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {

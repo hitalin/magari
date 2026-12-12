@@ -11,6 +11,7 @@ import {
 import { type FlyerLook, parseFlyerLook } from "#lib/flyer.ts";
 import { isShortId, shortId } from "#lib/id.ts";
 import { parseRepeat, parseUntil, repeatRule } from "#lib/repeat.ts";
+import { RESUME } from "#lib/resume.ts";
 import { warmCard } from "#lib/server/card.ts";
 import { toFormValues } from "#lib/server/event-values.ts";
 import { checkFlyer, putFlyer } from "#lib/server/flyer-upload.ts";
@@ -38,10 +39,14 @@ const isOperator = (actor: { handle: string } | null) =>
 	!!env.ADMIN_HANDLE && actor?.handle === env.ADMIN_HANDLE;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
+	// ログインしていなくても開く。書いてから、ログインしてそのまま開ける（GuestSubmit.svelte）。
 	// はじめての人は、自分のページの ID と名前もこの画面で決める（/welcome を挟まない）
-	const session = requireLogin(locals, url.pathname + url.search);
-	const actor = locals.actor;
-	const first = actor ? null : await firstPageDefaults(locals.db, session);
+	const { session, actor } = locals;
+	const first = actor
+		? null
+		: session
+			? await firstPageDefaults(locals.db, session)
+			: { handle: "", name: "" };
 	const from = url.searchParams.get("from");
 	// ハコのページの「ここでまがりする」から来たら、ハコを入れておく
 	// 日付は今日を入れておく（ひとことだけで開けられるように）。複製は、日を選び直してもらうので空のまま
@@ -58,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	if (proxySpaces?.includes(values.space.toLowerCase()))
 		values = { ...values, postedBySpace: true, visibility: "home" };
 	let look: FlyerLook | null = null;
-	if (from) {
+	if (from && session) {
 		const actorIds = await listManagedActorIds(
 			locals.db,
 			session.user.id,
@@ -91,13 +96,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		first,
 		rooms,
 		// 管理しているハコ（運営者は、管理者のいないハコも）。ここを「ハコ」に書いたときだけ、ほかの人の会として載せられる
-		spaces: [
-			...(await listManagedActors(locals.db, session.user.id))
-				.filter((a) => a.kind === "space")
-				.map((a) => a.handle),
-			...(proxySpaces ?? []),
-		],
+		spaces: session
+			? [
+					...(await listManagedActors(locals.db, session.user.id))
+						.filter((a) => a.kind === "space")
+						.map((a) => a.handle),
+					...(proxySpaces ?? []),
+				]
+			: [],
 		proxySpaces,
+		guest: session ? null : { xEnabled: !!env.X_CLIENT_ID },
+		// ログインから戻ってきた。ログインの前に書いた中身を、そのまま送る
+		resume: !!session && url.searchParams.has(RESUME),
 	};
 };
 

@@ -1,10 +1,12 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import Field from "#lib/components/Field.svelte";
 import FirstPage from "#lib/components/FirstPage.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import FlyerDraw from "#lib/components/FlyerDraw.svelte";
 import FlyerPicker from "#lib/components/FlyerPicker.svelte";
+import GuestSubmit from "#lib/components/GuestSubmit.svelte";
 import { dayKey } from "#lib/date.ts";
 import type { EventFormValues } from "#lib/event-form.ts";
 import type { Room } from "#lib/floor-plan.ts";
@@ -28,7 +30,13 @@ let {
 	spaces = null,
 	proxySpaces = null,
 	first = null,
+	guest = null,
+	file = null,
 }: {
+	// ログインしていない人にだけ渡す。「開ける」の代わりに、ログインしてそのまま開けるボタンを出す
+	guest?: { xEnabled: boolean } | null;
+	// ログインの前に選んでいたフライヤーの画像（持ち越したもの）。欄に戻す
+	file?: File | null;
 	// はじめての人にだけ渡す。自分のページの ID と名前を、この画面で決める
 	first?: { handle: string; name: string } | null;
 	values: EventFormValues;
@@ -159,6 +167,10 @@ function drawn(file: File) {
 	fileInput.files = files.files;
 	pickFile();
 }
+let formEl = $state<HTMLFormElement>();
+onMount(() => {
+	if (file) drawn(file);
+});
 function clearFile() {
 	if (fileInput) fileInput.value = "";
 	pickFile();
@@ -298,12 +310,17 @@ function clearFile() {
 	{@render visibilityField()}
 
 	<!-- ほかの人の会は主催を持たないので、載せる人のページは要らない -->
-	{#if first && !posting}<FirstPage handle={first.handle} name={first.name} />{/if}
+	{#if first && !posting}<FirstPage handle={first.handle} name={first.name} guest={!!guest} />{/if}
 
+	{#if guest}
+		<input type="hidden" name="status" value="published" />
+		<GuestSubmit form={formEl} key="/new" verb="開ける" xEnabled={guest.xEnabled} />
+	{:else}
 	<div class="flex flex-wrap gap-3 pt-2">
 		<button type="submit" name="status" value="published" class="btn btn-primary">{posting && spaces !== null ? '載せる' : submitLabel}</button>
 		<button type="submit" name="status" value="draft" class="btn">下書きで保存</button>
 	</div>
+	{/if}
 	<p class="text-xs text-dim">載せる内容（題・説明・画像）は、自分に権利があるか、載せてよいものだけにしてください。<a href="/terms" class="underline underline-offset-2 hover:text-accent-ink">利用規約</a></p>
 {/snippet}
 
@@ -311,7 +328,7 @@ function clearFile() {
 	{@const flyer = { id: v.id, title: v.title || 'ひとこと', startsAt, endsAt, allDay: v.allDay, place, host: posting ? null : host, url: `${page.url.origin}/e/${v.id}` }}
 	<!-- 会のページと同じ組み。左のビラは打つそばから刷り上がり、保存後もこの見た目のまま。
 	     打つ欄を 1 画面に収めたいので、ビラの列は会のページ（25rem）より細くする -->
-	<form method="POST" action="?/save" enctype="multipart/form-data" class="detail-cols md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+	<form method="POST" action="?/save" enctype="multipart/form-data" bind:this={formEl} class="detail-cols md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
 		<input type="hidden" name="id" value={v.id} />
 		<div class="detail-flyer">
 			<!-- スマホでは大きいビラを出さず、型の見本だけにして、打つ欄を最初の画面に入れる（選んだ画像と、描いている紙は出す） -->
@@ -338,7 +355,7 @@ function clearFile() {
 		<div class="tight min-w-0 space-y-4">{@render fields()}</div>
 	</form>
 {:else}
-	<form method="POST" action="?/save" class="space-y-6">{@render fields()}</form>
+	<form method="POST" action="?/save" bind:this={formEl} class="space-y-6">{@render fields()}</form>
 {/if}
 
 <style>

@@ -222,7 +222,12 @@ export async function ensureActor(
 	if (locals.actor) return locals.actor;
 	const session = requireLogin(locals);
 	const page = readFirstPage(form);
-	const parsed = parseWelcomeForm(page.handle, page.name);
+	// 空欄は、X の ID（空いていれば）とアカウントの名前で埋める
+	const parsed = parseWelcomeForm(
+		page.handle,
+		page.name,
+		await firstPageDefaults(locals.db, session),
+	);
 	if (!parsed.ok) return { error: parsed.error };
 	const made = await createPersonActor(locals.db, {
 		userId: session.user.id,

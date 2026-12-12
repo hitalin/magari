@@ -251,9 +251,12 @@ export function statusAfterEdit(
 export function parseWelcomeForm(
 	handle: string,
 	name: string,
+	// 空欄を埋めるもの（ログインしたアカウントから決めた ID と名前）。ログインの前に書いた人は、空のまま送れる
+	account?: { handle: string; name: string },
 ): { ok: true; handle: string; name: string } | { ok: false; error: string } {
-	const h = handle.trim().toLowerCase();
-	const n = name.trim();
+	const h = handle.trim().toLowerCase() || (account?.handle ?? "");
+	const n = name.trim() || (account?.name ?? "");
+	if (!h) return { ok: false, error: "自分のページの ID を入れてください" };
 	if (!isValidHandle(h))
 		return {
 			ok: false,

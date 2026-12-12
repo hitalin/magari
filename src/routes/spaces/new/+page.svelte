@@ -1,8 +1,21 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import Field from "#lib/components/Field.svelte";
+import GuestSubmit from "#lib/components/GuestSubmit.svelte";
+import { resumeStash } from "#lib/guest.ts";
 import type { PageProps } from "./$types";
 
-let { form }: PageProps = $props();
+let { data, form }: PageProps = $props();
+let formEl = $state<HTMLFormElement>();
+// svelte-ignore state_referenced_locally -- 戻ってきた直後だけ。送り終えたら、いつもの画面
+let resuming = $state(data.resume);
+
+onMount(async () => {
+	if (!data.resume) return;
+	// ログインから戻った。書いておいた中身を、そのまま送る。通らなかったら、エラーと打った中身でフォームを出す
+	const sent = await resumeStash("/spaces/new", "/spaces/new");
+	if (!sent?.done) resuming = false;
+});
 // 予定表の欄は場のときだけ出す。送り直しで戻ってきたら、選んでいた種類から
 let kind = $derived(form?.kind ?? "space");
 </script>
@@ -18,7 +31,10 @@ let kind = $derived(form?.kind ?? "space");
 		いま使っている予定表があれば、URL を貼るだけで、あとは何もしなくても載り続けます。
 	</p>
 
-	<form method="POST" class="mt-8 space-y-5 border-t border-line pt-6">
+	{#if resuming}
+		<p class="mt-8 text-sm text-muted" role="status">作っています…</p>
+	{:else}
+	<form method="POST" bind:this={formEl} class="mt-8 space-y-5 border-t border-line pt-6">
 		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
 		<Field label="種類">
 			<select name="kind" class="input" bind:value={kind}>
@@ -40,6 +56,11 @@ let kind = $derived(form?.kind ?? "space");
 				<input name="calendar" value={form?.calendar ?? ''} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" />
 			</Field>
 		{/if}
-		<button type="submit" class="btn btn-primary">作る</button>
+		{#if data.guest}
+			<GuestSubmit form={formEl} key="/spaces/new" verb="作る" xEnabled={data.guest.xEnabled} />
+		{:else}
+			<button type="submit" class="btn btn-primary">作る</button>
+		{/if}
 	</form>
+	{/if}
 </section>

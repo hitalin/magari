@@ -1,19 +1,37 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { authClient } from "#lib/auth-client.ts";
 import type { PageProps } from "./$types";
 
 let { data, form }: PageProps = $props();
 let busy = $state(false);
+let formEl = $state<HTMLFormElement>();
+
+// 「ログインして引き取る」を押した印。X から戻ったところで、もう一度押させずに引き取る。
+// 印はこのタブにだけ置く。よそのサイトからは置けないので、リンクを踏ませるだけでは引き取らせられない
+const INTENT = "claim";
+onMount(() => {
+	const wanted = sessionStorage.getItem(INTENT) === `/claim/${data.handle}`;
+	sessionStorage.removeItem(INTENT);
+	if (wanted && data.loggedIn) {
+		busy = true;
+		formEl?.requestSubmit();
+	}
+});
 
 // ログインの画面を挟まず、ここからそのまま X へ。引き取りに使えるのは X だけ
 async function x() {
 	busy = true;
+	sessionStorage.setItem(INTENT, `/claim/${data.handle}`);
 	await authClient.signIn.social({
 		provider: "twitter",
 		callbackURL: `/claim/${data.handle}`,
 	});
 }
 </script>
+
+<!-- X の許可画面から「戻る」で帰ってきたときに、押せないままにしない -->
+<svelte:window onpageshow={() => (busy = false)} />
 
 <svelte:head>
 	<title>{data.name} のページを引き取る | ◱</title>
@@ -30,7 +48,7 @@ async function x() {
 	<div class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
 		{#if data.loggedIn}
-			<form method="POST"><button type="submit" class="btn btn-primary">@{data.x} として引き取る</button></form>
+			<form method="POST" bind:this={formEl}><button type="submit" class="btn btn-primary" disabled={busy}>{busy ? '引き取っています…' : `@${data.x} として引き取る`}</button></form>
 		{:else if data.xEnabled}
 			<button type="button" class="btn btn-primary" onclick={x} disabled={busy}>@{data.x} でログインする</button>
 		{:else}
