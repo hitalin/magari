@@ -77,6 +77,8 @@ export const SOURCES: Source[] = [
 			kind: "group",
 			name: "Misskeyバー",
 			summary: "",
+			// Misskey のアイコン（misskey-dev/assets、CC BY-NC-SA 4.0）
+			icon: "https://raw.githubusercontent.com/misskey-dev/assets/main/public/icon.png",
 		},
 		role: "host",
 		titles: ["Misskeyバー", "Misskeyを語る"],
@@ -88,6 +90,8 @@ export const SOURCES: Source[] = [
 			kind: "group",
 			name: "死にたいバー",
 			summary: "",
+			// 死にたいバー公式の X（@shinitai_bar）のアイコン
+			icon: "https://pbs.twimg.com/profile_images/2011878565709848576/CjULu_Sm_400x400.jpg",
 		},
 		role: "host",
 		titles: ["死にたいバー", "死にたいカフェ"],
