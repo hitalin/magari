@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import {
 	areaFilter,
 	emptyTitle,
@@ -13,6 +13,7 @@ import EventViews from "#lib/components/EventViews.svelte";
 import { dayKey, weekBack } from "#lib/date.ts";
 import { nearView } from "#lib/near-view.ts";
 import { eventText } from "#lib/search.ts";
+import { tagHref } from "#lib/tags.ts";
 import { type EventSummary, pastBefore } from "#lib/types.ts";
 import type { PageProps, Snapshot } from "./$types";
 
@@ -39,7 +40,8 @@ const getEvents = async (from: Date, to: Date) => {
 // これからの間。下の端に近づくたびに、次の 7 日ぶんを足す
 let more = $state<EventSummary[]>([]);
 let moreWeeks = $state(0);
-let moreState = $state<Paging>("idle");
+// タグで絞ったときは、この先をまとめて取ってあるので足さない（+page.ts）
+let moreState = $state<Paging>(untrack(() => data.group) ? "end" : "idle");
 const comingEvents = $derived(
 	inQuery(inArea(uniq([...data.events, ...more])), eventText),
 );
@@ -90,6 +92,19 @@ async function loadPast() {
 	scrollBy(0, head.getBoundingClientRect().top - top);
 }
 
+// タグを替えたら、足したぶんは前のタグのものなので捨てる（同じページのまま中身だけ替わる）
+let shownGroup = untrack(() => data.group);
+$effect.pre(() => {
+	if (data.group === shownGroup) return;
+	shownGroup = data.group;
+	more = [];
+	moreWeeks = 0;
+	moreState = data.group ? "end" : "idle";
+	past = [];
+	weeks = 0;
+	pastState = "idle";
+});
+
 // 会を開いて戻ってきたとき、足したぶんを元に戻す（送っていた位置にそのまま帰れる）
 export const snapshot: Snapshot = {
 	capture: () => ({ more, moreWeeks, moreState, past, weeks, pastState }),
@@ -106,7 +121,7 @@ export const snapshot: Snapshot = {
 
 <EventViews>
 	<!-- 記録の入口。さかのぼる前は、見せ方の切り替えと同じ行に置く（最初だけ押してもらう） -->
-	{#if weeks === 0}
+	{#if weeks === 0 && !data.group}
 		<p class="text-sm text-muted">
 			<button type="button" class="more" onclick={loadPast}>‹ これまでの間を見る</button>
 			{#if pastState === 'error'}<span class="ml-3">取得できませんでした。</span>{/if}
@@ -152,7 +167,7 @@ export const snapshot: Snapshot = {
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}
-		{#if comingEvents.length}ここまでです。<a href="/calendar" class="more">カレンダーで見る ›</a>{/if}
+		{#if comingEvents.length}ここまでです。<a href={tagHref('/calendar', data.group)} class="more">カレンダーで見る ›</a>{/if}
 	{:else if moreState === 'error'}
 		取得できませんでした。<button type="button" class="more ml-3" onclick={loadMore}>もう一度</button>
 	{:else}

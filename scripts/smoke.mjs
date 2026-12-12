@@ -875,6 +875,23 @@ check(
 				(e) => e.title === "煙のまとめの会",
 			).length;
 		assert.equal(await inScene(), 2);
+		// 団体はタグになる: 一覧を ?group= で絞れて、タグの並びに会の数つきで出る
+		const tagged = await json("/api/events?group=smoke_scene");
+		assert.equal(tagged.length, 2);
+		assert(tagged.every((e) => e.title === "煙のまとめの会"));
+		const tags = await json("/api/groups");
+		assert.equal(tags.find((t) => t.handle === "smoke_scene").upcoming, 2);
+		for (const path of ["/events", "/wall", "/calendar", "/spaces"]) {
+			const page = await get(`${path}?group=smoke_scene`);
+			assert.equal(page.status, 200, path);
+		}
+		assert.match(
+			await (await get("/events?group=smoke_scene")).text(),
+			/煙のまとめの会/,
+		);
+		// 団体でないページや、無いタグでは絞れない
+		assert.equal((await get("/api/events?group=smoke_house")).status, 404);
+		assert.equal((await get("/events?group=smoke_nowhere")).status, 404);
 		// 団体の管理者は、会を直せなくても外せる
 		assert.equal((await setGroup("", { cookie: SESSION })).status, 303);
 		assert.equal(await inScene(), 0);

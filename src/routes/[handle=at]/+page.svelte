@@ -274,7 +274,7 @@ async function printPoster() {
 			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
 			{#if actor.closedDays}<dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd>{/if}
 			{#if actor.operator}<dt>運営</dt><dd>{actor.operator}</dd>{/if}
-			{#if actor.group}<dt>界隈</dt><dd><a href="/@{actor.group.handle}" class="text-accent-ink hover:underline">{actor.group.name} ›</a></dd>{/if}
+			{#if actor.group}<dt>界隈</dt><dd><a href="/spaces?group={actor.group.handle}" class="chip">{actor.group.name}</a></dd>{/if}
 		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}

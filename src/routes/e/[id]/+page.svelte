@@ -290,7 +290,8 @@ async function printFlyer() {
 				{#if event.group}
 					<!-- 同じ名前であちこちで開かれる会のまとめ（団体のページ） -->
 					<dt>界隈</dt>
-					<dd><a href="/@{event.group.handle}" class="text-accent-ink hover:underline">{event.group.name} ›</a></dd>
+					<!-- タグ: 押すと、一覧をこの団体で絞る -->
+					<dd><a href="/events?group={event.group.handle}" class="chip">{event.group.name}</a></dd>
 				{/if}
 				<!-- ハコと場所は、題の下の「どこ」に出してある。ここには間取りだけ -->
 				{#if event.space && event.plan.length}

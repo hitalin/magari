@@ -11,13 +11,22 @@ import Picture from "#lib/components/Picture.svelte";
 import { spaceText } from "#lib/search.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
+import { tagHref } from "#lib/tags.ts";
+import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
 const sort = $derived(spaceSort.value);
+// タグ（団体）。選んだタグは URL の ?group= に持つ
+const group = $derived(page.url.searchParams.get("group"));
 const spaces = $derived(
-	sortSpaces(inQuery(inArea(data.spaces), spaceText), sort),
+	sortSpaces(
+		inQuery(inArea(data.spaces), spaceText).filter(
+			(s) => !group || s.group?.handle === group,
+		),
+		sort,
+	),
 );
 // 界隈の帯。選んだエリアにハコのある団体だけ（探す欄の語では絞らない）
 const groups = $derived(spaceGroups(data.spaces, inArea(data.spaces)));
@@ -39,20 +48,27 @@ const words = (name: string) =>
 	{/each}
 </div>
 {#if groups.length}
-	<!-- 界隈（系列）: ハコを束ねている団体。札の升目には混ぜず、1 行の帯で団体のページへ送る -->
-	<nav class="pills mb-6" aria-label="界隈">
+	<!-- タグ: ハコを束ねている団体（界隈・系列）。札の升目には混ぜず、1 行の帯に並べる。押すと絞り、もう一度押すと外れる -->
+	<nav class="pills mb-6" aria-label="タグで絞る">
 		{#each groups as g (g.handle)}
-			<a href="/@{g.handle}" class="chip gap-1.5">
+			{@const on = g.handle === group}
+			<a href={tagHref('/spaces', g.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll>
 				{#if g.avatarUrl}<img src={g.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
-				{g.name}<span class="tabular-nums text-muted">{g.count} 軒</span>
+				{g.name}<span class="tabular-nums opacity-70">{g.count} 軒</span>
 			</a>
 		{/each}
 	</nav>
 {/if}
 <section>
 	<div class="section-head">
-		<h1 class="section-title">ハコ</h1>
-		<a href="/spaces/new" class="more text-sm">自分のハコを載せる ›</a>
+		<!-- タグで絞っているあいだは、その団体を見出しにして、右から団体のページへ -->
+		{#if group}
+			<h1 class="section-title">{groups.find((g) => g.handle === group)?.name ?? `@${group}`} のハコ</h1>
+			<a href="/@{group}" class="more text-sm">ページを見る ›</a>
+		{:else}
+			<h1 class="section-title">ハコ</h1>
+			<a href="/spaces/new" class="more text-sm">自分のハコを載せる ›</a>
+		{/if}
 	</div>
 	{#if spaces.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} />

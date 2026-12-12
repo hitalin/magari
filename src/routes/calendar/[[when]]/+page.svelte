@@ -7,6 +7,7 @@ import EventViews from "#lib/components/EventViews.svelte";
 import MonthGrid from "#lib/components/MonthGrid.svelte";
 import { dayKey, eventDays } from "#lib/date.ts";
 import { eventText } from "#lib/search.ts";
+import { tagHref } from "#lib/tags.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -46,12 +47,12 @@ const weekHref = $derived(
 <EventViews>
 	<nav class="flex items-center gap-2 text-sm" aria-label="{span}の移動">
 		<span class="span-switch mr-2">
-			<a href={data.week ? page.url.pathname : weekHref} aria-current={data.week ? 'page' : undefined}>週</a>
-			<a href="/calendar/{ym}" aria-current={data.week ? undefined : 'page'}>月</a>
+			<a href={tagHref(data.week ? page.url.pathname : weekHref, data.group)} aria-current={data.week ? 'page' : undefined}>週</a>
+			<a href={tagHref(`/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
 		</span>
-		<a href="/calendar/{prev}" class="btn px-3 py-1.5" aria-label="前の{span}">‹</a>
-		<a href={data.week ? '/calendar' : '/calendar/month'} class="btn px-3 py-1.5">今日</a>
-		<a href="/calendar/{next}" class="btn px-3 py-1.5" aria-label="次の{span}">›</a>
+		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn px-3 py-1.5" aria-label="前の{span}">‹</a>
+		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn px-3 py-1.5">今日</a>
+		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn px-3 py-1.5" aria-label="次の{span}">›</a>
 	</nav>
 </EventViews>
 <MonthGrid year={data.year} month={data.month} grid={data.grid} week={!!data.week} {events} {anchorDays} />

@@ -1,6 +1,7 @@
 import {
 	and,
 	asc,
+	count,
 	desc,
 	eq,
 	gt,
@@ -22,6 +23,7 @@ import { wallKey } from "#lib/graffiti.ts";
 import { ruleLabel } from "#lib/repeat.ts";
 import { mentionHandles } from "#lib/share.ts";
 import { actorSns } from "#lib/sns.ts";
+import type { Tag } from "#lib/tags.ts";
 import {
 	type ActorProfile,
 	type ActorRef,
@@ -417,6 +419,8 @@ export async function listUpcomingEvents(
 	db: Db,
 	opts: {
 		actorId?: string;
+		// タグ（団体）で絞る。actorId と違って、出すのは一覧に出してよい会だけ
+		groupId?: string;
 		limit?: number;
 		from?: Date;
 		to?: Date;
@@ -441,9 +445,8 @@ export async function listUpcomingEvents(
 		notHidden(db),
 	);
 	// actorId 指定時は、その Actor が場または主催の会に絞る
-	const where = opts.actorId
-		? and(upcoming, ofActor(db, opts.actorId))
-		: upcoming;
+	const of = opts.actorId ?? opts.groupId;
+	const where = of ? and(upcoming, ofActor(db, of)) : upcoming;
 
 	// 始まりが同じ会は、ハコの名前の順（取り直すたびに入れ替わらないよう、最後は ID で決める）
 	const rows = await selectEvents(db)
@@ -464,6 +467,8 @@ export async function listUpcomingEvents(
 export async function listOpenEvents(
 	db: Db,
 	now = new Date(),
+	// タグ（団体）で絞る
+	groupId?: string,
 ): Promise<EventSummary[]> {
 	const rows = await selectEvents(db)
 		.where(
@@ -473,6 +478,7 @@ export async function listOpenEvents(
 				lt(events.startsAt, now),
 				gt(events.endsAt, now),
 				notHidden(db),
+				groupId ? ofActor(db, groupId) : undefined,
 			),
 		)
 		.orderBy(
@@ -501,6 +507,53 @@ export async function listOpenEvents(
 				),
 		)
 		.slice(0, 20);
+}
+
+// タグ（?group=handle）の団体の ID。団体でないページや、運営が非表示にした団体は無いものとする
+export async function tagId(db: Db, handle: string): Promise<string | null> {
+	const [row] = await db
+		.select({ id: actors.id })
+		.from(actors)
+		.where(
+			and(
+				eq(actors.handle, handle),
+				eq(actors.kind, "group"),
+				isNull(actors.hiddenAt),
+			),
+		)
+		.limit(1);
+	return row?.id ?? null;
+}
+
+// イベントの一覧に出すタグ: 今から先の会が入っている団体。会の多い順。
+// ハコを束ねているだけの団体（系列）は出さない（そちらはハコの一覧のタグ）
+export async function listTags(db: Db, now = new Date()): Promise<Tag[]> {
+	const groups = alias(actors, "tag_group");
+	const rows = await db
+		.select({
+			handle: groups.handle,
+			name: groups.name,
+			avatarUrl: groups.avatarUrl,
+			upcoming: count(),
+		})
+		.from(events)
+		.innerJoin(
+			groups,
+			and(eq(groups.id, events.groupId), isNull(groups.hiddenAt)),
+		)
+		.leftJoin(actors, eq(events.spaceActorId, actors.id))
+		.where(
+			and(
+				eq(events.status, "published"),
+				listed(),
+				gte(events.startsAt, now),
+				notHidden(db),
+			),
+		)
+		.groupBy(groups.id);
+	return rows.sort(
+		(a, b) => b.upcoming - a.upcoming || a.name.localeCompare(b.name, "ja"),
+	);
 }
 
 export async function getEvent(
