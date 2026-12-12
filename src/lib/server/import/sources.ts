@@ -379,8 +379,20 @@ export const SOURCES: Source[] = [
 		storeHours: { hours: ["19:00", "24:00"] },
 	},
 	// 京橋URA。サイトは無く、公開 Google カレンダーと X で告知している
+	// 京橋URA とスパイスカレーミルズ大阪店を束ねる団体。ミルズは引き取られているので、ページの側で入れてある
+	{
+		id: "miyakojima-wonderland",
+		actor: {
+			handle: "miyakojimawonderland",
+			kind: "group",
+			name: "都島ワンダーランド",
+			summary: "",
+		},
+		role: "host",
+	},
 	{
 		id: "kyobashi-ura",
+		group: "miyakojimawonderland",
 		area: "大阪",
 		actor: {
 			handle: "kyobashi_ura",
