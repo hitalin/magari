@@ -16,11 +16,15 @@ import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
 	addMember,
+	dropFromGroup,
 	getClaimedActor,
+	getGroupRef,
 	getManagedActor,
+	listGroupSpaces,
 	listMembers,
 	type ManagedActor,
 	removeMember,
+	setGroup,
 	setHeaderKey,
 	setPosterKey,
 	updateActorPage,
@@ -132,6 +136,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
 		wallOpen: !actor.wallClosed,
+		// ハコが入っている界隈と、団体が束ねているハコ
+		group: actor.groupId ? await getGroupRef(locals.db, actor.groupId) : null,
+		spaces:
+			actor.kind === "group" ? await listGroupSpaces(locals.db, actor.id) : [],
 		values,
 		members,
 		myUserId: locals.session?.user.id ?? null,
@@ -272,6 +280,32 @@ export const actions: Actions = {
 				calendar: input,
 			});
 		}
+	},
+	// ハコを界隈（団体のページ）に入れる・抜ける。空で送ると抜ける
+	group: async ({ request, locals, params }) => {
+		const actor = await managed(locals, params.handle);
+		if (actor.kind !== "space") error(404, "見つかりません");
+		const form = await request.formData();
+		const input = str(form, "group").trim();
+		const handle = input ? parseHandleInput(input) : null;
+		if (input && !handle)
+			return fail(400, {
+				section: "group",
+				error: "団体の @ID を入れてください",
+				group: input,
+			});
+		const result = await setGroup(locals.db, actor.id, handle);
+		if ("error" in result)
+			return fail(400, { section: "group", error: result.error, group: input });
+		return { section: "group", ok: true };
+	},
+	// 団体の側から、入ってきたハコを外す
+	dropSpace: async ({ request, locals, params }) => {
+		const actor = await managed(locals, params.handle);
+		if (actor.kind !== "group") error(404, "見つかりません");
+		const form = await request.formData();
+		await dropFromGroup(locals.db, actor.id, str(form, "space"));
+		return { section: "spaces", ok: true };
 	},
 	// このページだけの落書きの壁を開ける・閉じる
 	wall: async ({ request, locals, params }) => {

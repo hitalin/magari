@@ -21,6 +21,25 @@ describe("SOURCES", () => {
 			if (a !== ADDRESS_HIDDEN) expect(a.startsWith(s.area ?? "")).toBe(true);
 		}
 	});
+
+	it("控えた界隈は、団体の控えを指す。ハコだけが入る", () => {
+		const joined = SOURCES.filter((s) => s.group);
+		expect(joined.length).toBeGreaterThan(0);
+		for (const s of joined) {
+			expect(s.actor.kind).toBe("space");
+			expect(SOURCES.find((g) => g.actor.handle === s.group)?.actor.kind).toBe(
+				"group",
+			);
+		}
+	});
+
+	it("エデンの各店は、エデンの団体に入る", () => {
+		const eden = SOURCES.filter(
+			(s) => s.id.startsWith("eden-") || s.id === "eden",
+		);
+		expect(eden.length).toBeGreaterThan(5);
+		for (const s of eden) expect(s.group).toBe("eventbar_eden");
+	});
 });
 
 describe("skipTitles", () => {

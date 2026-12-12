@@ -14,6 +14,7 @@ import {
 	or,
 	sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { type LinkedSns, nameOnlyIfUnmanaged, shownSns } from "#lib/actor.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
 import { parseFlyerLook } from "#lib/flyer.ts";
@@ -44,6 +45,7 @@ import {
 import { SOURCES } from "./import/sources.ts";
 import { canEditEvent } from "./me.ts";
 import { allDayOpenAt } from "./open-now.ts";
+import { getGroupRef, listGroupSpaces } from "./spaces.ts";
 
 function selectEvents(db: Db) {
 	return db
@@ -361,10 +363,18 @@ function toSummary(detail: EventDetail): EventSummary {
 	};
 }
 
-// その Actor が場または主催の会
+// その Actor が場または主催の会。団体なら、束ねているハコで開かれる会も
 function ofActor(db: Db, actorId: string) {
+	const spaces = alias(actors, "group_spaces");
 	return or(
 		eq(events.spaceActorId, actorId),
+		inArray(
+			events.spaceActorId,
+			db
+				.select({ id: spaces.id })
+				.from(spaces)
+				.where(eq(spaces.groupId, actorId)),
+		),
 		inArray(
 			events.id,
 			db
@@ -567,6 +577,7 @@ export async function getActorByHandle(
 			operator: actors.operator,
 			links: actors.links,
 			wallClosed: actors.wallClosed,
+			groupId: actors.groupId,
 		})
 		.from(actors)
 		// 運営が非表示にしたページは、無いものとして扱う
@@ -578,7 +589,19 @@ export async function getActorByHandle(
 		.from(actorMembers)
 		.where(eq(actorMembers.actorId, row.id))
 		.limit(1);
-	const { headerKey, posterKey, userId, floorPlan, wallClosed, ...rest } = row;
+	const {
+		headerKey,
+		posterKey,
+		userId,
+		floorPlan,
+		wallClosed,
+		groupId,
+		...rest
+	} = row;
+	const [group, spaces] = await Promise.all([
+		groupId ? getGroupRef(db, groupId) : null,
+		row.kind === "group" ? listGroupSpaces(db, row.id) : [],
+	]);
 	const linked =
 		row.kind === "person" && userId
 			? (await linkedSns(db, [userId])).get(userId)
@@ -592,6 +615,8 @@ export async function getActorByHandle(
 			headerUrl: mediaUrl(headerKey),
 			posterUrl: mediaUrl(posterKey),
 			wall: wallClosed ? null : wallKey("actor", row.id),
+			group,
+			spaces,
 		},
 		showSamples,
 	);

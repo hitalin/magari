@@ -49,6 +49,8 @@ export type Source = {
 	role: "space" | "host";
 	// 場の所在エリア（都道府県名）。会のエリアに使う
 	area?: string;
+	// このハコが入る界隈（団体の控えの handle）。管理者のいないあいだ、ページの界隈（actors.group_id）に入れておく
+	group?: string;
 	// 写してくる予定表。管理者のいないあいだ、ページの予定表（actors.calendar_url）に入れておく。引き取った管理者は編集画面で差し替えられる
 	calendar?: string;
 	// 1 つのフリカレに何店かを書く店の、この店の札（＜浜松町＞ の中身）。この札の会だけを写す
@@ -64,10 +66,23 @@ const ABEER_LOGO =
 	"https://prd.storage.lit.link/images/creators/9c2bed52-c7b3-4b9c-bf90-67bfd7d3f9bb/f3a2cd12-b8a6-4bf5-a65b-f685bf2cb305.png";
 
 export const SOURCES: Source[] = [
+	// エデンの各店を束ねる団体。会は持たず、各店の会がこのページに並ぶ
+	{
+		id: "eventbar-eden",
+		actor: {
+			handle: "eventbar_eden",
+			kind: "group",
+			name: "イベントバーエデン",
+			summary: "誰でも1日店長になれるイベントバー。",
+			url: "https://eventbareden.com/",
+		},
+		role: "host",
+	},
 	// イベントバーエデン各店。店舗ページに埋め込まれた Google カレンダーの公開 iCal（神戸だけフリカレ）。
 	// Fu は予定なしのため未登録。
 	{
 		id: "eden",
+		group: "eventbar_eden",
 		area: "東京",
 		actor: {
 			handle: "eden",
@@ -87,6 +102,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-kanda",
+		group: "eventbar_eden",
 		area: "東京",
 		actor: {
 			handle: "eden_kanda",
@@ -106,6 +122,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-nippori",
+		group: "eventbar_eden",
 		area: "東京",
 		actor: {
 			handle: "eden_nippori",
@@ -131,6 +148,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-yokohama",
+		group: "eventbar_eden",
 		area: "神奈川",
 		actor: {
 			handle: "eden_yokohama",
@@ -150,6 +168,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-nagoya",
+		group: "eventbar_eden",
 		area: "愛知",
 		actor: {
 			handle: "eden_nagoya",
@@ -169,6 +188,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-kyoto",
+		group: "eventbar_eden",
 		area: "京都",
 		actor: {
 			handle: "eden_kyoto",
@@ -190,6 +210,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-namba",
+		group: "eventbar_eden",
 		area: "大阪",
 		actor: {
 			handle: "eden_namba",
@@ -209,6 +230,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-kobe",
+		group: "eventbar_eden",
 		area: "兵庫",
 		actor: {
 			handle: "eden_kobe",
@@ -257,6 +279,7 @@ export const SOURCES: Source[] = [
 	},
 	{
 		id: "eden-fukuoka",
+		group: "eventbar_eden",
 		area: "福岡",
 		actor: {
 			handle: "eden_fukuoka",
@@ -278,6 +301,7 @@ export const SOURCES: Source[] = [
 	// 店長の告知（https://x.com/FWTK_banba/status/2127018091389579581）にある Google カレンダーから写す。
 	{
 		id: "eden-ikebukuro",
+		group: "eventbar_eden",
 		area: "東京",
 		actor: {
 			handle: "eden_ikebukuro",

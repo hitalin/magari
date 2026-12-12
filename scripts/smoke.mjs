@@ -780,6 +780,53 @@ check("自分のデータを JSON で書き出せる", async () => {
 	assert.equal(doc.events.filter((e) => e.repeat === "FREQ=WEEKLY").length, 2);
 });
 
+check("ハコは団体（界隈）に入れて、団体のページに会が並ぶ", async () => {
+	assert.equal(
+		(
+			await post("/spaces/new", {
+				handle: "smoke_scene",
+				name: "煙の界隈",
+				kind: "group",
+			})
+		).status,
+		303,
+	);
+	const join = (group, opts) =>
+		post("/@smoke_kept/edit?/group", { group }, { cookie: KEEPER, ...opts });
+	// ハコの管理者でない人、人のページは断る
+	assert.equal((await join("@smoke_scene", { cookie: GUEST })).status, 404);
+	assert.equal(
+		(await post("/@smoke_test/edit?/group", { group: "@smoke_scene" })).status,
+		404,
+	);
+	// 団体でないページ、無いページには入れない
+	assert.equal((await join("@smoke_house")).status, 400);
+	assert.equal((await join("@smoke_nowhere")).status, 400);
+	assert.equal((await join("@smoke_scene")).status, 200);
+	const kept = await json("/api/actors/smoke_kept");
+	assert.equal(kept.actor.group.handle, "smoke_scene");
+	assert(kept.events.length > 0);
+	const scene = await json("/api/actors/smoke_scene");
+	assert.deepEqual(
+		scene.actor.spaces.map((s) => s.handle),
+		["smoke_kept"],
+	);
+	for (const e of kept.events) assert(scene.events.some((x) => x.id === e.id));
+	// 団体の側から外せる（団体の管理者だけ）
+	const drop = (opts) =>
+		post("/@smoke_scene/edit?/dropSpace", { space: "smoke_kept" }, opts);
+	assert.equal((await drop({ cookie: KEEPER })).status, 404);
+	assert.equal((await drop()).status, 200);
+	const after = await json("/api/actors/smoke_scene");
+	assert.deepEqual(after.actor.spaces, []);
+	assert.deepEqual(after.events, []);
+	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
+	// ハコの側から、空で保存しても抜けられる
+	assert.equal((await join("@smoke_scene")).status, 200);
+	assert.equal((await join("")).status, 200);
+	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
+});
+
 check("ハコの予定表は、読めるものだけつなげる", async () => {
 	const connect = (calendar, opts) =>
 		post("/@smoke_house/edit?/calendar", { calendar }, opts);

@@ -124,7 +124,8 @@ const hasAccess = $derived(
 		actor.access ||
 		actor.hours ||
 		actor.closedDays ||
-		actor.operator
+		actor.operator ||
+		actor.group
 	),
 );
 // 管理者のいないハコ・団体は、店や団体の公式ページではない。名前とリンクと店の写真だけを出す（アイコンと紹介文はサーバーが落とす）
@@ -270,6 +271,7 @@ async function printPoster() {
 			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
 			{#if actor.closedDays}<dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd>{/if}
 			{#if actor.operator}<dt>運営</dt><dd>{actor.operator}</dd>{/if}
+			{#if actor.group}<dt>界隈</dt><dd><a href="/@{actor.group.handle}" class="text-accent-ink hover:underline">{actor.group.name} ›</a></dd>{/if}
 		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}
@@ -305,6 +307,24 @@ async function printPoster() {
 	</div>
 {/if}
 </header>
+
+{#if actor.spaces.length}
+	<!-- 団体が束ねているハコ。下の一覧には、ここで開かれる会も並ぶ -->
+	<section class="mb-8">
+		<div class="section-head">
+			<h2 class="section-title text-[1.25rem]">ハコ</h2>
+			<span class="chip">{actor.spaces.length} 軒</span>
+		</div>
+		<div class="pills">
+			{#each actor.spaces as s (s.handle)}
+				<a href="/@{s.handle}" class="chip gap-1.5">
+					{#if s.avatarUrl}<img src={s.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
+					{s.name}{#if s.region}<span class="text-muted">{s.region}</span>{/if}
+				</a>
+			{/each}
+		</div>
+	</section>
+{/if}
 
 {#if canEdit && actor.kind === 'space' && !actor.rooms.length}
 	<!-- 見取り図は任意だが、管理者には載せるよう促す -->

@@ -206,6 +206,42 @@ const KIND_WORD: Record<string, string> = {
 	</section>
 {/if}
 
+{#if data.kind === 'space' && !data.asOperator}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">界隈</h2></div>
+		<p class="mb-4 text-sm text-muted">系列や界隈の団体のページに入ると、そのページにこのハコと、ここで開かれる会が並びます。入れるのは 1 つまでです。</p>
+		{@render error('group')}
+		<form method="POST" action="?/group" class="flex max-w-md items-end gap-2">
+			<div class="min-w-0 flex-1"><Field label="入る団体" hint="団体のページの @ID。空にして保存すると抜けます"><input name="group" value={form?.section === 'group' && 'group' in form ? form.group : data.group ? `@${data.group.handle}` : ''} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example" /></Field></div>
+			<button type="submit" class="btn mb-6 shrink-0">保存する</button>
+		</form>
+		{#if data.group}<p class="text-xs text-dim">いまは <a href="/@{data.group.handle}" class="underline underline-offset-2 hover:text-accent-ink">{data.group.name}</a> に入っています。</p>{/if}
+	</section>
+{/if}
+
+{#if data.kind === 'group' && !data.asOperator}
+	<section class="mb-12">
+		<div class="section-head"><h2 class="section-title text-[1.25rem]">ハコ</h2></div>
+		<p class="mb-4 text-sm text-muted">この団体に入っているハコです。ハコの管理者が、ハコの編集画面からこのページの @{data.handle} を入れると並びます。心当たりのないハコは外せます。</p>
+		<div class="rule-list">
+			{#each data.spaces as s (s.handle)}
+				<div class="row items-center">
+					<span class="text-xs text-muted">{s.region ?? ''}</span>
+					<span class="flex flex-wrap items-center gap-3">
+						<a href="/@{s.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{s.name}</a>
+						<span class="text-xs text-muted">@{s.handle}</span>
+						<form method="POST" action="?/dropSpace" onsubmit={(e) => { if (!confirm(`${s.name} をこの団体から外しますか？`)) e.preventDefault(); }}>
+							<input type="hidden" name="space" value={s.handle} />
+							<button type="submit" class="text-xs text-muted hover:text-accent-ink">外す</button>
+						</form>
+					</span>
+				</div>
+			{/each}
+		</div>
+		{#if data.spaces.length === 0}<p class="text-sm text-muted">まだありません。</p>{/if}
+	</section>
+{/if}
+
 {#if !data.asOperator}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-title text-[1.25rem]">まとめて告知する</h2></div>

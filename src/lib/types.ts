@@ -113,7 +113,13 @@ export type ActorProfile = ActorRef & {
 	links: { label: string; url: string }[];
 	// 管理者がこのページの落書きの壁を開けていれば、その鍵（無ければ共有の地面）
 	wall: string | null;
+	// ハコが入っている界隈（団体のページ）
+	group: ActorRef | null;
+	// 団体が束ねているハコ
+	spaces: GroupSpace[];
 };
+
+export type GroupSpace = ActorRef & { region: string | null };
 
 export type ActorPage = {
 	actor: ActorProfile;

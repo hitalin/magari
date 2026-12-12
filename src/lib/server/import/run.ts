@@ -108,6 +108,15 @@ async function upsertActor(
 ): Promise<{ id: string; headerKey: string | null; avatarUrl: string | null }> {
 	const a = src.actor;
 	const summary = withSamples() ? { summary: a.summary } : {};
+	// 控えの界隈（団体のページ）。まだ無ければ入れず、次の取り込みで入る
+	const [group] = src.group
+		? await db
+				.select({ id: actors.id })
+				.from(actors)
+				.where(and(eq(actors.handle, src.group), eq(actors.kind, "group")))
+				.limit(1)
+		: [];
+	const groupId = group?.id ?? null;
 	const [row] = await db
 		.insert(actors)
 		.values({
@@ -123,6 +132,7 @@ async function upsertActor(
 			address: a.address ?? null,
 			region: src.area ?? null,
 			calendarUrl: src.calendar ?? null,
+			groupId,
 		})
 		.onConflictDoUpdate({
 			target: actors.handle,
@@ -137,6 +147,7 @@ async function upsertActor(
 				address: a.address ?? null,
 				region: src.area ?? null,
 				calendarUrl: src.calendar ?? null,
+				groupId,
 				updatedAt: new Date(),
 			},
 		})

@@ -15,7 +15,12 @@ import { nameOnlyIfUnmanaged } from "#lib/actor.ts";
 import { compareArea, detectArea } from "#lib/area.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
 import type { ParsedSpace } from "#lib/space-form.ts";
-import { mediaUrl, type SpaceSummary } from "#lib/types.ts";
+import {
+	type ActorRef,
+	type GroupSpace,
+	mediaUrl,
+	type SpaceSummary,
+} from "#lib/types.ts";
 import { visibilitiesWhere } from "#lib/visibility.ts";
 import { user } from "./db/auth-schema.ts";
 import type { Db } from "./db/index.ts";
@@ -351,4 +356,110 @@ export async function removeMember(
 			and(eq(actorMembers.actorId, actorId), eq(actorMembers.userId, userId)),
 		);
 	return true;
+}
+
+// ハコが入っている界隈（団体のページ）。運営が非表示にした団体は出さない
+export async function getGroupRef(
+	db: Db,
+	groupId: string,
+): Promise<ActorRef | null> {
+	const [row] = await db
+		.select({
+			handle: actors.handle,
+			name: actors.name,
+			kind: actors.kind,
+			avatarUrl: actors.avatarUrl,
+		})
+		.from(actors)
+		.where(
+			and(
+				eq(actors.id, groupId),
+				eq(actors.kind, "group"),
+				isNull(actors.hiddenAt),
+			),
+		)
+		.limit(1);
+	return row ?? null;
+}
+
+// 団体が束ねているハコ。エリア順、同じエリアでは名前の順
+export async function listGroupSpaces(
+	db: Db,
+	groupId: string,
+): Promise<GroupSpace[]> {
+	const rows = await db
+		.select({
+			handle: actors.handle,
+			name: actors.name,
+			kind: actors.kind,
+			avatarUrl: actors.avatarUrl,
+			headerKey: actors.headerKey,
+			region: actors.region,
+		})
+		.from(actors)
+		.where(
+			and(
+				eq(actors.groupId, groupId),
+				eq(actors.kind, "space"),
+				isNull(actors.hiddenAt),
+			),
+		);
+	return rows
+		.map(({ headerKey, avatarUrl, ...r }) => ({
+			...r,
+			// アイコンが無ければ、ハコのページと同じく店の写真を丸く切り抜く
+			avatarUrl:
+				avatarUrl ?? (headerKey ? `${mediaUrl(headerKey)}?w=480` : null),
+		}))
+		.sort(
+			(a, b) =>
+				compareArea(detectArea(a.region), detectArea(b.region)) ||
+				a.name.localeCompare(b.name, "ja"),
+		);
+}
+
+// ハコを界隈（団体）に入れる。handle が null なら抜ける。入れるのは 1 つまで（入り直すと移る）。
+// 管理者のいない団体には入れない（勝手に入ったハコを外せる人がいないため。そういう団体のハコは sources.ts で書く）
+export async function setGroup(
+	db: Db,
+	spaceId: string,
+	groupHandle: string | null,
+): Promise<{ ok: true } | { error: string }> {
+	let groupId: string | null = null;
+	if (groupHandle) {
+		const [group] = await db
+			.select({ id: actors.id })
+			.from(actors)
+			.innerJoin(actorMembers, eq(actorMembers.actorId, actors.id))
+			.where(
+				and(
+					eq(actors.handle, groupHandle),
+					eq(actors.kind, "group"),
+					isNull(actors.hiddenAt),
+				),
+			)
+			.limit(1);
+		if (!group)
+			return {
+				error: `@${groupHandle} という団体のページは無いか、まだ管理者がいません`,
+			};
+		groupId = group.id;
+	}
+	await db
+		.update(actors)
+		.set({ groupId, updatedAt: new Date() })
+		.where(and(eq(actors.id, spaceId), eq(actors.kind, "space")));
+	return { ok: true };
+}
+
+// 団体の側から、入ってきたハコを外す
+export async function dropFromGroup(
+	db: Db,
+	groupId: string,
+	spaceHandle: string,
+): Promise<void> {
+	await db
+		.update(actors)
+		.set({ groupId: null, updatedAt: new Date() })
+		.where(and(eq(actors.handle, spaceHandle), eq(actors.groupId, groupId)));
 }

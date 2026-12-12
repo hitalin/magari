@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+	type AnySQLiteColumn,
 	index,
 	integer,
 	primaryKey,
@@ -61,6 +62,10 @@ export const actors = sqliteTable(
 		access: text("access"),
 		operator: text("operator"),
 		instagram: text("instagram"),
+		// ハコが入っている界隈（団体）。1 つまで。その団体のページに、このハコとここの会が並ぶ。人は入らない
+		groupId: text("group_id").references((): AnySQLiteColumn => actors.id, {
+			onDelete: "set null",
+		}),
 		// 運営が非表示にした時刻。入っている間は、ページも、そこで開かれる会も公開しない
 		hiddenAt: timestamp("hidden_at"),
 		// 使わなくなった列（壁は wallClosed で見る）
@@ -81,6 +86,7 @@ export const actors = sqliteTable(
 	(t) => [
 		uniqueIndex("actors_handle_idx").on(t.handle),
 		uniqueIndex("actors_user_idx").on(t.userId),
+		index("actors_group_idx").on(t.groupId),
 	],
 );
 
