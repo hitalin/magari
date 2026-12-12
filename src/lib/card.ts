@@ -48,6 +48,14 @@ export type CardShape = "wide" | "center";
 export const parseCardShape = (v: string | null): CardShape =>
 	v === "center" ? "center" : "wide";
 
+// R2 に置く場所
+export const cardKey = (id: string, shape: CardShape): string =>
+	`cards/${id}${shape === "center" ? "-center" : ""}.png`;
+
+// 会を消すときに消すカード。どの形も残さない
+export const cardKeys = (ids: string[]): string[] =>
+	ids.flatMap((id) => [cardKey(id, "wide"), cardKey(id, "center")]);
+
 // 版を URL に入れる（X は画像を URL ごとに覚えるので、編集したら取り直させる）
 export function cardImagePath(e: CardEvent, shape: CardShape = "wide"): string {
 	return `/e/${e.id}/og.png?v=${cardVersion(e)}${shape === "center" ? "&shape=center" : ""}`;

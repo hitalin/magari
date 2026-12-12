@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardImagePath, cardVersion } from "./card";
+import { cardImagePath, cardKey, cardKeys, cardVersion } from "./card";
 
 const base = {
 	id: "abc123",
@@ -58,5 +58,22 @@ describe("cardImagePath", () => {
 		expect(cardImagePath(base, "center")).toBe(
 			`/e/abc123/og.png?v=${cardVersion(base)}&shape=center`,
 		);
+	});
+});
+
+describe("cardKey", () => {
+	it("形ごとに別の場所に置く", () => {
+		expect(cardKey("abc123", "wide")).toBe("cards/abc123.png");
+		expect(cardKey("abc123", "center")).toBe("cards/abc123-center.png");
+	});
+
+	it("会を消すときは、どの形のカードも消す", () => {
+		expect(cardKeys(["abc123", "def456"])).toEqual([
+			"cards/abc123.png",
+			"cards/abc123-center.png",
+			"cards/def456.png",
+			"cards/def456-center.png",
+		]);
+		expect(cardKeys([])).toEqual([]);
 	});
 });

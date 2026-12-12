@@ -15,6 +15,7 @@ async function claimable(locals: App.Locals, id: string) {
 		.select({
 			title: events.title,
 			source: events.source,
+			coverKey: events.coverKey,
 			// 差し替えてあれば、そちらの告知の URL で照らす（人が選んだもののほうが確か）
 			url: sql<string | null>`coalesce(${events.urlOverride}, ${events.url})`,
 		})
@@ -27,26 +28,34 @@ async function claimable(locals: App.Locals, id: string) {
 		.where(eq(eventHosts.eventId, id));
 	const x = event && eventClaimX({ ...event, hosts });
 	if (!x) redirect(303, `/e/${id}`);
-	return { x, title: event.title, url: event.url };
+	return { x, title: event.title, url: event.url, coverKey: event.coverKey };
 }
 
-export const load: PageServerLoad = async ({ locals, params }) => ({
-	...(await claimable(locals, params.id)),
-	id: params.id,
-	loggedIn: !!locals.session,
-});
+export const load: PageServerLoad = async ({ locals, params }) => {
+	const { x, title, url } = await claimable(locals, params.id);
+	return {
+		x,
+		title,
+		url,
+		id: params.id,
+		loggedIn: !!locals.session,
+	};
+};
 
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { id } = params;
 		const { actor: me } = requireActor(locals, `/e/${id}/claim`);
-		const { x, url } = await claimable(locals, id);
+		const { x, url, coverKey } = await claimable(locals, id);
 		const no = await checkX(locals, request, x);
 		if (no) return fail(no.status, { error: no.error });
 		await claimEvent(locals.db, id, me.id);
-		// 告知が本人のポストなら、付いている画像をフライヤーにする
-		const key = await putPostFlyer(env.MEDIA, env.IMAGES, id, url);
-		if (key) await setEventFlyer(locals.db, id, key);
+		// 告知が本人のポストなら、付いている画像をフライヤーにする。
+		// 告知の URL を差し替えたときのフライヤーがもう付いていれば、そのまま（同じポストの画像を写し直して、前のを R2 に残さない）
+		if (!coverKey) {
+			const key = await putPostFlyer(env.MEDIA, env.IMAGES, id, url);
+			if (key) await setEventFlyer(locals.db, id, key);
+		}
 		redirect(303, `/e/${id}/edit`);
 	},
 };

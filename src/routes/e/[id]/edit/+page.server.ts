@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
+import { cardKeys } from "#lib/card.ts";
 import { dayKey } from "#lib/date.ts";
 import {
 	parseEventForm,
@@ -372,7 +373,7 @@ export const actions: Actions = {
 		const ev = await editable(locals, params.id);
 		await deleteEvent(locals.db, params.id);
 		await dropFlyer(locals, ev.coverKey);
-		await env.MEDIA.delete(`cards/${ev.id}.png`);
+		await env.MEDIA.delete(cardKeys([ev.id]));
 		redirect(303, "/me");
 	},
 	// 繰り返しの終わりの日を決め直す。手前にすると、その日より後の回は消える
@@ -385,8 +386,7 @@ export const actions: Actions = {
 		const gone = await setSeriesUntil(locals.db, ev.seriesId, until.until);
 		for (const key of new Set(gone.map((g) => g.coverKey)))
 			await dropFlyer(locals, key);
-		if (gone.length)
-			await env.MEDIA.delete(gone.map((g) => `cards/${g.id}.png`));
+		if (gone.length) await env.MEDIA.delete(cardKeys(gone.map((g) => g.id)));
 		return { untilSaved: true };
 	},
 	// この回から先の回をすべて消して、繰り返しを終える。前の回は残る
@@ -399,7 +399,7 @@ export const actions: Actions = {
 		});
 		for (const key of new Set(gone.map((g) => g.coverKey)))
 			await dropFlyer(locals, key);
-		await env.MEDIA.delete(gone.map((g) => `cards/${g.id}.png`));
+		if (gone.length) await env.MEDIA.delete(cardKeys(gone.map((g) => g.id)));
 		redirect(303, "/me");
 	},
 };

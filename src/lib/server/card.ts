@@ -1,13 +1,11 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { type CardShape, cardVersion } from "#lib/card.ts";
+import { type CardShape, cardKey, cardVersion } from "#lib/card.ts";
 import type { EventDetail } from "#lib/types.ts";
 import { dev } from "$app/env";
 import type { Db } from "./db";
 import { getEvent } from "./events.ts";
 
-// X で共有したときのカード画像。/e/{id}/card を Browser Run で撮って R2（cards/{id}.png）に置く。
-const cardKey = (id: string, shape: CardShape) =>
-	`cards/${id}${shape === "center" ? "-center" : ""}.png`;
+// 共有したときのカード画像。/e/{id}/card を Browser Run で撮って R2（cardKey）に置く。
 
 // 今の版（cardVersion）の画像が置いてあれば返す
 export async function storedCard(
