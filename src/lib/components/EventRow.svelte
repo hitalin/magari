@@ -30,18 +30,21 @@ const place = $derived.by(() => {
 });
 </script>
 
-<!-- つぶやきの形。左に顔、上の行に「誰が」と @ と時刻、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
+<!-- つぶやきの形。左に顔、上の行に時刻と「誰が」と @、その下にひとこと（会の名前）を大きく、場所はさらに下 -->
 <a href="/e/{event.id}" class="row group">
 	<span class="relative block min-w-0 {faced ? 'min-h-9 pl-12' : ''}">
 		{#if faced}<ActorFace {actor} seed={event.id} fallbackUrl={event.space?.avatarUrl} />{/if}
-		<!-- 名前・@・時刻は、入りきらなければ折り返す。区切りの点は時刻の左の余白に置き、行の頭に来たときは枠の外へ出して切る（.meta） -->
+		<!-- 時刻・名前・@ は、入りきらなければ折り返す。時刻はいつも行の頭（何時からかで拾えるように）。区切りの点は名前の左の余白に置き、行の頭に来たときは枠の外へ出して切る（.meta） -->
 		<span class="meta text-sm leading-snug text-muted">
 			<span>
+				<span class="whitespace-nowrap tabular-nums"><span class="font-bold text-text">{time[0]}</span>{time[1] ?? ''}</span>
 				{#if actor && !own}
-					<span class="min-w-0 font-bold text-text">{who}</span>
-					<span class="truncate text-dim">@{actor.handle}</span>
+					<!-- 名前と @ はひとまとまりで折り返し、@ だけが次の行に落ちない（入りきらない @ は切る） -->
+					<span class="meta-dot flex max-w-full min-w-0 items-baseline gap-3">
+						<span class="max-w-full shrink-0 font-bold text-text">{who}</span>
+						<span class="truncate text-dim">@{actor.handle}</span>
+					</span>
 				{/if}
-				<span class="whitespace-nowrap tabular-nums {actor && !own ? 'meta-dot' : ''}">{time[0]}{time[1] ?? ''}</span>
 			</span>
 		</span>
 		<span class="mt-0.5 block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
