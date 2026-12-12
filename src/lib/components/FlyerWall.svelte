@@ -7,7 +7,7 @@ import type { EventSummary } from "#lib/types.ts";
 import { page } from "$app/state";
 import Flyer from "./Flyer.svelte";
 
-// フライヤーの壁。上げた画像はそのままの縦横比で、無ければ自動のビラを貼る。
+// フライヤーの壁。上げた画像はそのままの縦横比で、無ければ自動のビラを貼る。近い順に、左上から横へ並べる。
 // 日ごとに、同じ主催者の多い会は 1 枚のまとめビラに畳む（一覧と同じ collapseByActor）。
 let {
 	events,
@@ -58,28 +58,27 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 </div>
 
 <style>
-	/* 縦横比の違うフライヤーを詰めて貼る（段組み） */
+	/* 横に読んで近い順になるよう、段組みではなく升に貼る（段組みは縦に流れてから次の列へ行くので、最上段に遠い日が並ぶ）。
+	   縦横比の違うフライヤーは上を揃え、下は空ける（上辺をテープで貼った紙なので） */
 	.wall {
-		columns: 150px;
-		column-gap: 1.5rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		align-items: start;
+		gap: 2rem 1.5rem;
 	}
-	/* 分割されない箱にして、次の列へ送られたときに上へはみ出したテープだけが前の列に残らないようにする */
 	.wall > :global(a) {
-		display: inline-block;
-		width: 100%;
-		break-inside: avoid;
-		margin-bottom: 2rem;
+		min-width: 0;
 	}
 	@media (min-width: 640px) {
 		.wall {
-			columns: 180px;
+			grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 			column-gap: 2rem;
 		}
 	}
 	/* デスクトップでは列の数を決めて貼る（最初は 4。壁のページで 3〜5 を選べる） */
 	@media (min-width: 768px) {
 		.wall {
-			columns: var(--cols, 4);
+			grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
 			column-gap: calc(7.5rem / var(--cols, 4));
 		}
 	}
