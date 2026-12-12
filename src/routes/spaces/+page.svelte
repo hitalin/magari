@@ -9,6 +9,7 @@ import {
 import Empty from "#lib/components/Empty.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { spaceText } from "#lib/search.ts";
+import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
@@ -18,6 +19,8 @@ const sort = $derived(spaceSort.value);
 const spaces = $derived(
 	sortSpaces(inQuery(inArea(data.spaces), spaceText), sort),
 );
+// 界隈の帯。選んだエリアにハコのある団体だけ（探す欄の語では絞らない）
+const groups = $derived(spaceGroups(data.spaces, inArea(data.spaces)));
 // 店名は語の切れ目でだけ折り返す（「エデン本/店」のように語の途中で切れない）
 const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
 const words = (name: string) =>
@@ -35,6 +38,17 @@ const words = (name: string) =>
 		<button type="button" class="chip {sort === o.key ? 'chip-tape' : 'chip-plain'}" aria-pressed={sort === o.key} onclick={() => (spaceSort.value = o.key)}>{o.label}</button>
 	{/each}
 </div>
+{#if groups.length}
+	<!-- 界隈（系列）: ハコを束ねている団体。札の升目には混ぜず、1 行の帯で団体のページへ送る -->
+	<nav class="pills mb-6" aria-label="界隈">
+		{#each groups as g (g.handle)}
+			<a href="/@{g.handle}" class="chip gap-1.5">
+				{#if g.avatarUrl}<img src={g.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
+				{g.name}<span class="tabular-nums text-muted">{g.count} 軒</span>
+			</a>
+		{/each}
+	</nav>
+{/if}
 <section>
 	<div class="section-head">
 		<h1 class="section-title">ハコ</h1>

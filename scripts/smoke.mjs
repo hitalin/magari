@@ -812,6 +812,16 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 		["smoke_kept"],
 	);
 	for (const e of kept.events) assert(scene.events.some((x) => x.id === e.id));
+	// ハコの一覧にも、入っている団体が付く（一覧の上の帯に使う）
+	const listedSpaces = await json("/api/spaces");
+	assert.equal(
+		listedSpaces.find((x) => x.handle === "smoke_kept").group.handle,
+		"smoke_scene",
+	);
+	assert.equal(
+		listedSpaces.find((x) => x.handle === "smoke_house").group,
+		null,
+	);
 	// 団体の側から外せる（団体の管理者だけ）
 	const drop = (opts) =>
 		post("/@smoke_scene/edit?/dropSpace", { space: "smoke_kept" }, opts);
@@ -1015,8 +1025,28 @@ check(
 				404,
 				action,
 			);
-		// 管理者のいないページ（取り込みが書き戻す）と人のページは、運営者にも開かない。ほかの人には、引き取られたページも開かない
-		assert.equal((await get("/@smoke_vacant/edit", opts)).status, 404);
+		// 管理者のいないハコは、運営者がポスターだけ替えられる（紹介と写真は取り込みが書き戻すので、触らせない）
+		const vacant = await get("/@smoke_vacant/edit", opts);
+		assert.equal(vacant.status, 200);
+		const vacantHtml = await vacant.text();
+		assert.match(vacantHtml, /\?\/poster/);
+		assert.doesNotMatch(vacantHtml, /\?\/profile|\?\/header|見られた数/);
+		for (const action of ["profile", "header", "removeHeader"])
+			assert.equal(
+				(await post(`/@smoke_vacant/edit?/${action}`, { name: "空き家" }, opts))
+					.status,
+				404,
+				action,
+			);
+		assert.equal(
+			(await post("/@smoke_vacant/edit?/removePoster", {}, opts)).status,
+			200,
+		);
+		assert.equal(
+			(await get("/@smoke_vacant/edit", { cookie: GUEST })).status,
+			404,
+		);
+		// 人のページは、運営者にも開かない。ほかの人には、引き取られたページも開かない
 		assert.equal((await get("/@smoke_guest/edit", opts)).status, 404);
 		assert.equal(
 			(await get("/@smoke_kept/edit", { cookie: GUEST })).status,

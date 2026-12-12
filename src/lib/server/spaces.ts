@@ -11,6 +11,7 @@ import {
 	ne,
 	sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { nameOnlyIfUnmanaged } from "#lib/actor.ts";
 import { compareArea, detectArea } from "#lib/area.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
@@ -63,6 +64,7 @@ export async function listSpaces(
 		.from(actorMembers)
 		.groupBy(actorMembers.actorId)
 		.as("managers");
+	const groups = alias(actors, "space_group");
 	const rows = await db
 		.select({
 			handle: actors.handle,
@@ -76,10 +78,20 @@ export async function listSpaces(
 			upcoming: upcoming.n,
 			nextAt: upcoming.nextAt,
 			createdAt: actors.createdAt,
+			group: {
+				handle: groups.handle,
+				name: groups.name,
+				avatarUrl: groups.avatarUrl,
+			},
 		})
 		.from(actors)
 		.leftJoin(upcoming, eq(upcoming.actorId, actors.id))
 		.leftJoin(managers, eq(managers.actorId, actors.id))
+		// 運営が非表示にした団体は出さない
+		.leftJoin(
+			groups,
+			and(eq(groups.id, actors.groupId), isNull(groups.hiddenAt)),
+		)
 		.where(and(eq(actors.kind, "space"), isNull(actors.hiddenAt)));
 	return rows
 		.map(
@@ -159,6 +171,21 @@ export async function getClaimedActor(
 		.where(and(eq(actors.handle, handle), ne(actors.kind, "person")))
 		.limit(1);
 	return row?.actor ?? null;
+}
+
+// 運営者がポスターだけ替えられるページ: 管理者のいない（非公式の）ハコ。
+// ポスターは取り込みが触らない。会のフライヤーを運営者が差し替えられるのと同じ扱い
+export async function getUnmanagedSpace(
+	db: Db,
+	handle: string,
+): Promise<ManagedActor | null> {
+	const [row] = await db
+		.select({ actor: actors, member: actorMembers.userId })
+		.from(actors)
+		.leftJoin(actorMembers, eq(actorMembers.actorId, actors.id))
+		.where(and(eq(actors.handle, handle), eq(actors.kind, "space")))
+		.limit(1);
+	return row && row.member === null ? row.actor : null;
 }
 
 export async function createManagedActor(

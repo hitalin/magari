@@ -158,6 +158,8 @@ export type SpaceSummary = {
 	nextAt: string | null;
 	// ハコを載せた日時（ISO）
 	createdAt: string;
+	// 入っている界隈（団体のページ）。一覧の上の帯に使う
+	group: { handle: string; name: string; avatarUrl: string | null } | null;
 };
 
 // R2 に置いた画像の公開 URL
