@@ -529,7 +529,8 @@ function toggle() {
 		gap: 0.6rem;
 		pointer-events: none;
 	}
-	.hand > * {
+	/* 道具箱は別のコンポーネント（GraffitiTools）なので、:global で当てる（当たらないと、押しても下の地面に抜ける） */
+	.hand > :global(*) {
 		pointer-events: auto;
 	}
 	/* 筆先の輪。いまの太さと色 */
