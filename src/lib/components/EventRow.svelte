@@ -47,7 +47,7 @@ const place = $derived.by(() => {
 				{/if}
 			</span>
 		</span>
-		<span class="mt-0.5 block font-serif text-[1.1rem] font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
+		<span class="mt-0.5 block font-serif text-md font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
 		{#if place}<span class="mt-0.5 block text-sm text-muted">{place}</span>{/if}
 	</span>
 </a>

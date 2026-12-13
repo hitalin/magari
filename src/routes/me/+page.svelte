@@ -86,7 +86,7 @@ async function unlink(id: string) {
 					<div class="row">
 						<span class="text-xs tabular-nums text-muted">{formatWhen(e).replace(' ', '\n')}</span>
 						<span class="min-w-0">
-							<a href="/e/{e.id}/edit" class="block font-serif text-[1.05rem] font-bold hover:text-accent-ink">{e.title}</a>
+							<a href="/e/{e.id}/edit" class="block font-serif text-md font-bold hover:text-accent-ink">{e.title}</a>
 							<span class="mt-1 flex flex-wrap gap-2 text-xs text-muted">
 								<!-- 下書きは見出しで分かり、公開は既定なので、札は中止だけ -->
 								{#if e.status === 'cancelled'}<span class="chip chip-plain">中止</span>{/if}
@@ -120,7 +120,7 @@ async function unlink(id: string) {
 				<div class="row items-center">
 					<span class="text-xs text-muted">{a.kind === 'space' ? 'ハコ' : '団体'}</span>
 					<span class="flex flex-wrap items-center gap-3">
-						<a href="/@{a.handle}/edit" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{a.name}</a>
+						<a href="/@{a.handle}/edit" class="font-serif text-md font-bold hover:text-accent-ink">{a.name}</a>
 						<span class="text-xs text-muted">@{a.handle}</span>
 						<a href="/@{a.handle}" class="text-xs text-muted hover:text-accent-ink">見る ›</a>
 					</span>

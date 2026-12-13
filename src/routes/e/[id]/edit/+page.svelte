@@ -117,7 +117,7 @@ function drawn(file: File) {
 				<div class="row items-center">
 					<span class="text-xs text-muted">{h.role === 'host' ? '主催' : '共同主催'}</span>
 					<span class="flex flex-wrap items-center gap-3">
-						<a href="/@{h.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{h.name}</a>
+						<a href="/@{h.handle}" class="font-serif text-md font-bold hover:text-accent-ink">{h.name}</a>
 						<span class="text-xs text-muted">@{h.handle}</span>
 						{#if data.hosts.length > 1}
 							{@const self = h.actorId === data.myActorId}

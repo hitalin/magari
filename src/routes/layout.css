@@ -2,13 +2,15 @@
 
 /* 生の値はここにだけ書く（liblib の tokens.css と同じ方針） */
 @theme {
-	/* 本文と UI はゴシック、見出しと名前は明朝。Web フォントは使わない */
+	/* 本文と UI はゴシック、見出しと名前は明朝。Web フォントは使わない。
+	   ゴシック: Hiragino Sans を先に（Kaku Gothic ProN は W3 と W6 しか無く、テープのボタンの 800 が出ない）。
+	   明朝: 見出しはどれも太字なので、太字の字形を持つ書体を先に（BIZ UDP 明朝は 1 ウェイトだけで、太字が機械的に太らせた字になる） */
 	--font-sans:
-		"Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic",
+		"Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic",
 		"Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", system-ui, sans-serif;
 	--font-serif:
-		"Hiragino Mincho ProN", "BIZ UDPMincho", "Noto Serif JP",
-		"Noto Serif CJK JP", "Yu Mincho", serif;
+		"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP",
+		"BIZ UDPMincho", serif;
 	--font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
 	/* 面: 黒アスファルトの上 */
@@ -40,6 +42,8 @@
 	/* 小さい字は 3 段: 2xs（札・ラベル）、xs（Tailwind の既定。チップ・表の見出し）、meta（添え書き） */
 	--text-2xs: 0.7rem;
 	--text-meta: 0.8125rem;
+	/* 名前と会の題、読ませる短い文。本文（1rem）より一段だけ大きい */
+	--text-md: 1.0625rem;
 
 	--spacing-header: 64px;
 	--container-content: 56rem;
@@ -199,7 +203,7 @@ h4 {
 
 	/* 小さなラベル: 太字・字間広め・muted */
 	.label {
-		font-size: var(--text-2xs);
+		font-size: var(--text-xs);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		color: var(--color-muted);
@@ -336,7 +340,7 @@ h4 {
 	}
 	.day-rule {
 		font-family: var(--font-serif);
-		font-size: 1.05rem;
+		font-size: var(--text-md);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		/* 一覧を送っても、いま見ているのがどの日か分かるよう、次の日付が来るまでナビの下に残す。
@@ -991,7 +995,7 @@ h4 {
 	.empty-title {
 		font-family: var(--font-serif);
 		font-weight: 700;
-		font-size: 1.1rem;
+		font-size: var(--text-md);
 	}
 
 	/* 固定のナビ。境界線は無く、下を通る本文だけをぼかす。ぼかしは下端へ向けて消えるので帯に見えない。
@@ -1066,7 +1070,7 @@ h4 {
 	}
 	.ticker-track > span {
 		padding-inline: 1.25rem;
-		font-size: 0.85rem;
+		font-size: var(--text-meta);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		white-space: nowrap;
@@ -1100,7 +1104,7 @@ h4 {
 	.doc ul,
 	.doc ol {
 		margin-top: 1rem;
-		font-size: 0.95rem;
+		font-size: 1rem;
 		line-height: 1.9;
 	}
 	.doc ul,
@@ -1213,7 +1217,7 @@ h4 {
 	.fact-main {
 		display: block;
 		font-family: var(--font-serif);
-		font-size: 1.05rem;
+		font-size: var(--text-md);
 		font-weight: 700;
 		line-height: 1.4;
 		transition: color 0.15s;
@@ -1262,7 +1266,7 @@ h4 {
 		color: var(--color-text);
 		padding: 0.35rem 0.8rem;
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: var(--text-meta);
 		font-weight: 700;
 		cursor: pointer;
 	}

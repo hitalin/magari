@@ -313,7 +313,7 @@ async function printFlyer() {
 				{/if}
 			</dl>
 			{#if event.description}
-				<div class="mt-8 whitespace-pre-line text-[1.05rem] leading-[2]">{event.description}</div>
+				<div class="mt-8 whitespace-pre-line text-md leading-[2]">{event.description}</div>
 			{/if}
 			{#if embed}
 				<PostEmbed {embed}>

@@ -231,7 +231,7 @@ const KIND_WORD: Record<string, string> = {
 				<div class="row items-center">
 					<span class="text-xs text-muted">{s.region ?? ''}</span>
 					<span class="flex flex-wrap items-center gap-3">
-						<a href="/@{s.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{s.name}</a>
+						<a href="/@{s.handle}" class="font-serif text-md font-bold hover:text-accent-ink">{s.name}</a>
 						<span class="text-xs text-muted">@{s.handle}</span>
 						{#if s.pinned}
 							<!-- 運営の控えで入っているハコ。ここで外しても次の取り込みで戻る -->
@@ -293,11 +293,11 @@ const KIND_WORD: Record<string, string> = {
 					<span class="text-xs text-muted">{m.role === 'owner' ? '作った人' : '管理者'}</span>
 					<span class="flex flex-wrap items-center gap-3">
 						{#if m.handle}
-							<a href="/@{m.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{m.name}</a>
+							<a href="/@{m.handle}" class="font-serif text-md font-bold hover:text-accent-ink">{m.name}</a>
 							<span class="text-xs text-muted">@{m.handle}</span>
 						{:else}
 							<!-- 店の X で引き取っただけの人。自分のページ（人）は持たない -->
-							<span class="font-serif text-[1.05rem] font-bold">{m.name}</span>
+							<span class="font-serif text-md font-bold">{m.name}</span>
 						{/if}
 						{#if data.members.length > 1}
 							{@const self = m.userId === data.myUserId}
