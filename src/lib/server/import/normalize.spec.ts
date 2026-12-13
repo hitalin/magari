@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { IcsEvent } from "./ics";
 import {
 	allDays,
+	describedFee,
+	describedTime,
+	describedTitle,
 	expandOccurrences,
+	hostHandleUrl,
 	parseEdenTitle,
 	plainDescription,
 	storeHoursFor,
@@ -197,6 +201,136 @@ describe("plainDescription", () => {
 		).toBeNull();
 		expect(plainDescription("  ")).toBeNull();
 		expect(plainDescription(null)).toBeNull();
+	});
+});
+
+describe("plainDescription（店の内輪の覚え書きを載せない）", () => {
+	it("名前や連絡の経路だけの切れ端は載せない", () => {
+		expect(plainDescription("たんぺ\nむい")).toBeNull();
+		expect(plainDescription("圭先生\n塩川DM")).toBeNull();
+		expect(plainDescription("エデン\n@root10_0522")).toBeNull();
+		expect(plainDescription("鍵1430")).toBeNull();
+		expect(plainDescription("LINE")).toBeNull();
+	});
+	it("ラベルのある短い説明は載せる", () => {
+		expect(plainDescription("主催: うなぎくん")).toBe("主催: うなぎくん");
+	});
+	it("覚え書きの行と、未確認の但し書きだけを落とす", () => {
+		expect(
+			plainDescription(
+				"主催：ニキ（X ID未確認）\nスタッフ:マジカル\n鍵 1430\n塩川DM\nみんなで鍋を囲む会です。",
+			),
+		).toBe("主催：ニキ\nみんなで鍋を囲む会です。");
+	});
+	it("電話番号・メールアドレス・Google Meet の行は落とす", () => {
+		expect(
+			plainDescription(
+				"ボードゲームを持ち寄る会です。\n連絡先 090-1234-5678\nyoyaku@example.com まで\nGoogle Meet に参加: https://meet.google.com/abc-defg-hij",
+			),
+		).toBe("ボードゲームを持ち寄る会です。");
+	});
+	it("ポストの URL の番号は電話番号とみなさない", () => {
+		expect(
+			plainDescription("告知：https://x.com/a/status/2130652598604869884"),
+		).toBe("告知：https://x.com/a/status/2130652598604869884");
+	});
+});
+
+describe("unwrapUrl（会議の URL）", () => {
+	it("Google Meet の URL は告知にしない", () => {
+		expect(
+			unwrapUrl("Google Meet に参加: https://meet.google.com/abc-defg-hij"),
+		).toBeNull();
+	});
+});
+
+describe("hostHandleUrl", () => {
+	it("題に書かれた主催の X の ID を、プロフィールの URL にする", () => {
+		expect(hostHandleUrl("発達カフェ(れん@hanatogohanto)")).toBe(
+			"https://x.com/hanatogohanto",
+		);
+		expect(hostHandleUrl("〇〇はいいぞバー(かいと＠IMADAKEnoOMOIDE）")).toBe(
+			"https://x.com/IMADAKEnoOMOIDE",
+		);
+	});
+	it("場所の @ 、メールアドレス、Misskey の宛先は読まない", () => {
+		expect(hostHandleUrl("タロットと流しの歌唄い@ミルズ大阪店")).toBeNull();
+		expect(hostHandleUrl("予約は yoyaku@example.com")).toBeNull();
+		expect(hostHandleUrl("@name@misskey.io")).toBeNull();
+		expect(hostHandleUrl("クリスマス会")).toBeNull();
+	});
+});
+
+describe("describedTime", () => {
+	const day = new Date("2026-12-19T15:00:00Z"); // JST 12/20 0:00
+	it("「時間：」の行と、時刻だけの行を読む", () => {
+		const a = describedTime("主催：澪\n時間：13:00〜17:00\n正式名：漢検", day);
+		expect(a?.start.toISOString()).toBe("2026-12-20T04:00:00.000Z");
+		expect(a?.end?.toISOString()).toBe("2026-12-20T08:00:00.000Z");
+		const b = describedTime("さとし https://x.com/s\n17:00-23:00", day);
+		expect(b?.start.toISOString()).toBe("2026-12-20T08:00:00.000Z");
+		expect(b?.end?.toISOString()).toBe("2026-12-20T14:00:00.000Z");
+	});
+	it("「 / 」で 1 行に並べた説明からも読む", () => {
+		const a = describedTime("主催：ユウ / 時間：18:00〜23:00 / 正式名：N", day);
+		expect(a?.start.toISOString()).toBe("2026-12-20T09:00:00.000Z");
+	});
+	it("終わりの無い時刻、翌日にまたぐ時刻", () => {
+		const a = describedTime("時間：15:00〜", day);
+		expect(a?.start.toISOString()).toBe("2026-12-20T06:00:00.000Z");
+		expect(a?.end).toBeNull();
+		const b = describedTime("※21時~翌5時", day);
+		expect(b?.start.toISOString()).toBe("2026-12-20T12:00:00.000Z");
+		expect(b?.end?.toISOString()).toBe("2026-12-20T20:00:00.000Z");
+	});
+	it("文の中の時刻や、日付らしい数字は読まない", () => {
+		expect(
+			describedTime("13時〜17時の飲み食べ放題の部は参加費5,000円。", day),
+		).toBeNull();
+		expect(describedTime("12-13", day)).toBeNull();
+		expect(describedTime("30:00-99:00", day)).toBeNull();
+		expect(describedTime(null, day)).toBeNull();
+	});
+});
+
+describe("describedFee", () => {
+	it("料金の行を拾う", () => {
+		expect(
+			describedFee(
+				"レゴの会です。\n\nチャージ500円、ドリンク500円〜\n告知：https://x.com/a",
+			),
+		).toBe("チャージ500円、ドリンク500円〜");
+		expect(
+			describedFee("チャージ：500円\nアルコール：700円\nソフトドリンク：500円"),
+		).toBe("チャージ：500円 / アルコール：700円 / ソフトドリンク：500円");
+		expect(describedFee("・参加費 無料")).toBe("参加費 無料");
+	});
+	it("料金の語の無い金額や、長い文は拾わない", () => {
+		expect(
+			describedFee("プレゼント交換会は参加自由（予算2,000円）です。"),
+		).toBeNull();
+		expect(
+			describedFee(
+				"13時〜17時の飲み食べ放題の部は参加費5,000円。参加希望の方は主催者の告知をご確認ください。",
+			),
+		).toBeNull();
+		expect(describedFee(null)).toBeNull();
+	});
+});
+
+describe("describedTitle", () => {
+	it("「正式名：」があれば、会の名前にする", () => {
+		expect(
+			describedTitle(
+				"主催：澪\n正式名：漢検界隈忘年会バー\n告知：https://x.com/a",
+			),
+		).toBe("漢検界隈忘年会バー");
+		expect(
+			describedTitle(
+				"主催：りり / X：https://x.com/w / 正式名：歳末 おひとり様互助会バー / 告知：https://x.com/w/status/1",
+			),
+		).toBe("歳末 おひとり様互助会バー");
+		expect(describedTitle("主催：澪")).toBeNull();
 	});
 });
 

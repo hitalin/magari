@@ -27,7 +27,12 @@ import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
 import {
 	allDays,
+	describedFee,
+	describedTime,
+	describedTitle,
+	descriptionText,
 	expandOccurrences,
+	hostHandleUrl,
 	parseEdenTitle,
 	plainDescription,
 	storeHoursFor,
@@ -317,6 +322,9 @@ async function importCalendar(
 		const summary = src.titlePrefix
 			? `${src.titlePrefix} ${ev.summary}`
 			: ev.summary;
+		// 説明に書かれていることは、手で直さなくても会の項目になるように読む（正式名・時刻・料金・主催の X）
+		const text = descriptionText(ev.description);
+		const named = describedTitle(text);
 		for (const occ of expandOccurrences(ev, from, to)) {
 			if (
 				!ev.recurrenceId &&
@@ -337,14 +345,11 @@ async function importCalendar(
 					allDay = false;
 				}
 			}
-			// 時刻の無い 1 日の会は店の営業時間に置く（複数日にまたがる会は終日のまま）
-			if (
-				allDay &&
-				src.storeHours &&
-				end &&
-				end.getTime() - start.getTime() === DAY_MS
-			) {
-				const h = storeHoursFor(title, start, src.storeHours);
+			// 時刻の無い 1 日の会は、説明に書かれた時刻か、店の営業時間に置く（複数日にまたがる会は終日のまま）
+			if (allDay && end && end.getTime() - start.getTime() === DAY_MS) {
+				const h =
+					describedTime(text, start) ??
+					(src.storeHours && storeHoursFor(title, start, src.storeHours));
 				if (h) {
 					start = h.start;
 					end = h.end;
@@ -356,7 +361,7 @@ async function importCalendar(
 			const id = await stableId(`${sourceKey}:${ev.uid}:${occ.occurrenceKey}`);
 			rows.push({
 				id,
-				title: title.slice(0, 200),
+				title: (named ?? title).slice(0, 200),
 				description: plainDescription(ev.description),
 				startsAt: start,
 				endsAt: end,
@@ -367,8 +372,12 @@ async function importCalendar(
 				groupId: titleGroup(summary, groups)?.id ?? null,
 				area,
 				locationName: ev.location?.slice(0, 200) ?? null,
-				// 告知ページが無い会は、取り込み元の公式ページを出典にする
-				url: unwrapUrl(ev.description) ?? officialUrl(src.actor),
+				// 告知ページが無い会は、題や説明に書かれた主催の X、それも無ければ取り込み元の公式ページを出典にする
+				url:
+					unwrapUrl(ev.description) ??
+					hostHandleUrl(`${ev.summary}\n${text ?? ""}`) ??
+					officialUrl(src.actor),
+				feeText: describedFee(text),
 				source: sourceKey,
 				sourceUid: ev.uid,
 				updatedAt: now,
@@ -399,6 +408,7 @@ async function importCalendar(
 						area: r.area,
 						locationName: r.locationName,
 						url: r.url,
+						feeText: r.feeText,
 						updatedAt: now,
 					},
 					// 主催が引き取った会（source を外してある）は本人のものなので、書き換えない。

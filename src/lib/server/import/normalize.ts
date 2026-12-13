@@ -112,28 +112,116 @@ export function storeHoursFor(
 	return { start, end };
 }
 
+// 説明文のタグを落として、素の文にする。改行は残す。リンクだけの説明は使わない
+export function descriptionText(description: string | null): string | null {
+	if (!description || /^<a href/.test(description)) return null;
+	return (
+		description
+			.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n")
+			.replace(/<[^>]+>/g, "")
+			.replace(/&nbsp;/g, " ")
+			.replace(/&lt;/g, "<")
+			.replace(/&gt;/g, ">")
+			.replace(/&quot;/g, '"')
+			.replace(/&#39;/g, "'")
+			.replace(/&amp;/g, "&")
+			.replace(/[^\S\n]+/g, " ")
+			.replace(/ ?\n ?/g, "\n")
+			.replace(/\n{3,}/g, "\n\n")
+			.trim() || null
+	);
+}
+
+// 予定表の説明には、店の内輪の覚え書き（予約の経路、鍵、当番、連絡先）が混じる。来る人に向けた文ではないので写さない。
+// 電話番号・メールアドレス・会議の URL のある行も、公開の予定表に書かれていても写さない（連絡は告知のリンクから）
+const PHONE =
+	/(?<![\d/])0\d{1,4}[-(（ ]\d{1,4}[-)） ]\d{3,4}(?!\d)|(?<![\d/])0[5-9]0\d{8}(?!\d)/;
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const MEET = /meet\.google\.com|Google Meet|tel\.meet|support\.google\.com/;
+const MEMO =
+	/DM$|^LINE$|^鍵|^スタッフ\s*[:：]|^(入金|振込|支払い?|請求|連絡待ち|確認中)/;
+const HANDLE = /(?<![A-Za-z0-9_.])[@＠]([A-Za-z0-9_]{4,15})(?![A-Za-z0-9_.@])/;
+// 来る人に向けた説明か: URL、ラベル（主催：）、金額、文の終わりがあるか、ある程度の長さがある。
+// 名前が 1 つ 2 つ並ぶだけの説明（「たんぺ / むい」）は、誰に向けたものか分からないので載せない
+const forReaders = (text: string) =>
+	/https?:|[:：]|円|[。！!]/.test(text) ||
+	text.replace(new RegExp(HANDLE, "g"), "").replace(/\s/g, "").length >= 10;
+
 // 説明文は、タグを落とした全文を載せる（2026-12-13 に決めた。前は頭の 120 字だけだった。
-// 告知や主催の名前が途中で切れると、かえって元の告知にたどり着けない）。改行は残す。リンクだけの説明は載せない。
+// 告知や主催の名前が途中で切れると、かえって元の告知にたどり着けない）。
+// 内輪の覚え書きの行は落とし、名前だけの切れ端しか無い説明は載せない
 const DESCRIPTION_MAX = 5000;
 export function plainDescription(description: string | null): string | null {
-	if (!description || /^<a href/.test(description)) return null;
-	const text = description
-		.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n")
-		.replace(/<[^>]+>/g, "")
-		.replace(/&nbsp;/g, " ")
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'")
-		.replace(/&amp;/g, "&")
-		.replace(/[^\S\n]+/g, " ")
-		.replace(/ ?\n ?/g, "\n")
+	const text = descriptionText(description)
+		?.split("\n")
+		.map((l) => l.replace(/\s*[（(][^（()）]*未確認[^（()）]*[)）]/g, ""))
+		.filter(
+			(l) => !MEMO.test(l) && !MEET.test(l) && !PHONE.test(l) && !EMAIL.test(l),
+		)
+		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
-	if (!text) return null;
+	if (!text || !forReaders(text)) return null;
 	return text.length > DESCRIPTION_MAX
 		? `${text.slice(0, DESCRIPTION_MAX)}…`
 		: text;
+}
+
+// 題や説明に書かれた主催の X の ID（「れん@hanatogohanto」）を、プロフィールの URL にする。告知の URL が無い会のリンク先
+export function hostHandleUrl(text: string): string | null {
+	const handle = HANDLE.exec(text)?.[1];
+	return handle ? `https://x.com/${handle}` : null;
+}
+
+// 説明に書かれた時刻。「時間：13:00〜17:00」か、時刻だけの行（「17:00-23:00」「※21時~翌5時」）を読む。
+// 文の中の時刻は、会の時間とは限らないので読まない。「12-13」は日付かもしれないので、分か「時」のあるものだけ
+const TIME_LABEL = /^[※・\s]*(?:(?:時間|日時|営業時間|OPEN)\s*[:：]\s*)?/i;
+const LINE_RANGE = new RegExp(`^${T}時?${SEP}翌?${T}時?$`);
+const LINE_OPEN = new RegExp(`^${T}時?${SEP}$`);
+export function describedTime(
+	text: string | null,
+	dayStartJst: Date,
+): { start: Date; end: Date | null } | null {
+	const at = (h: string, mi?: string, half?: string) =>
+		+h < 30 && +(mi ?? 0) < 60
+			? new Date(
+					dayStartJst.getTime() +
+						(+h * 60 + (mi ? +mi : half ? 30 : 0)) * 60_000,
+				)
+			: null;
+	for (const raw of text?.split(/\n| \/ /) ?? []) {
+		const line = raw.replace(TIME_LABEL, "").trim();
+		if (!/[:：時]/.test(line)) continue;
+		const m = LINE_RANGE.exec(line) ?? LINE_OPEN.exec(line);
+		if (!m) continue;
+		const start = at(m[1], m[2], m[3]);
+		if (!start) continue;
+		if (m[4] === undefined) return { start, end: null };
+		let end = at(m[4], m[5], m[6]);
+		if (!end) continue;
+		if (end <= start) end = new Date(end.getTime() + DAY_MS);
+		return { start, end };
+	}
+	return null;
+}
+
+// 説明に書かれた料金の行（「チャージ500円、ドリンク500円〜」）。料金の語と金額がそろった短い行だけを拾う
+const FEE =
+	/(チャージ|料金|参加費|会費|入場料|ドリンク|アルコール|フード).*?(\d[\d,，]*\s*円|無料)/;
+export function describedFee(text: string | null): string | null {
+	const lines = (text?.split("\n") ?? [])
+		.map((l) => l.replace(/^[・※\s]+/, "").trim())
+		.filter((l) => l.length <= 40 && !/https?:/.test(l) && FEE.test(l));
+	return lines.length ? lines.join(" / ").slice(0, 200) : null;
+}
+
+// 説明に「正式名：」があれば、会の名前（予定表の題は、店が縮めて書いていることがある）
+export function describedTitle(text: string | null): string | null {
+	for (const part of text?.split(/\n| \/ /) ?? []) {
+		const name = /^正式名\s*[:：]\s*(.+)$/.exec(part.trim())?.[1].trim();
+		if (name) return name;
+	}
+	return null;
 }
 
 // 説明文から告知ページの URL を取り出す。Google のリダイレクトは剥がす。
@@ -177,6 +265,8 @@ function cleanUrl(href: string): string | null {
 		const u = new URL(raw);
 		if (u.hostname === "www.google.com" && u.pathname === "/url")
 			return u.searchParams.get("q") ?? raw;
+		// 会議の URL（Google カレンダーが足す Meet）は告知ではない
+		if (MEET.test(u.hostname)) return null;
 		return u.toString();
 	} catch {
 		return null;
