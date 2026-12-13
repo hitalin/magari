@@ -414,6 +414,11 @@ export async function listGroupSpaces(
 	db: Db,
 	groupId: string,
 ): Promise<GroupSpace[]> {
+	const managers = db
+		.select({ actorId: actorMembers.actorId })
+		.from(actorMembers)
+		.groupBy(actorMembers.actorId)
+		.as("managers");
 	const rows = await db
 		.select({
 			handle: actors.handle,
@@ -422,8 +427,10 @@ export async function listGroupSpaces(
 			avatarUrl: actors.avatarUrl,
 			headerKey: actors.headerKey,
 			region: actors.region,
+			managerId: managers.actorId,
 		})
 		.from(actors)
+		.leftJoin(managers, eq(managers.actorId, actors.id))
 		.where(
 			and(
 				eq(actors.groupId, groupId),
@@ -432,8 +439,9 @@ export async function listGroupSpaces(
 			),
 		);
 	return rows
-		.map(({ headerKey, avatarUrl, ...r }) => ({
+		.map(({ headerKey, avatarUrl, managerId, ...r }) => ({
 			...r,
+			unofficial: managerId === null,
 			// アイコンが無ければ、ハコのページと同じく店の写真を丸く切り抜く
 			avatarUrl:
 				avatarUrl ?? (headerKey ? `${mediaUrl(headerKey)}?w=480` : null),
@@ -449,28 +457,30 @@ export async function listGroupSpaces(
 // 管理者のいない団体には入れない（勝手に入ったハコを外せる人がいないため。そういう団体のハコは sources.ts で書く）
 export async function setGroup(
 	db: Db,
-	spaceId: string,
+	space: { id: string; groupId: string | null },
 	groupHandle: string | null,
 ): Promise<{ ok: true } | { error: string }> {
-	const group = await joinableGroup(db, groupHandle);
+	const group = await joinableGroup(db, groupHandle, space.groupId);
 	if ("error" in group) return group;
 	await db
 		.update(actors)
 		.set({ groupId: group.id, updatedAt: new Date() })
-		.where(and(eq(actors.id, spaceId), eq(actors.kind, "space")));
+		.where(and(eq(actors.id, space.id), eq(actors.kind, "space")));
 	return { ok: true };
 }
 
-// 画面から入れる団体: 管理者のいる、非表示でない団体。handle が null なら「抜ける」
+// 画面から入れる団体: 管理者のいる、非表示でない団体。handle が null なら「抜ける」。
+// いま入っている団体は、管理者がいなくてもそのまま通す（取り込みで入ったハコや会を引き取った人が、欄をそのまま保存できるように）
 async function joinableGroup(
 	db: Db,
 	groupHandle: string | null,
+	currentId: string | null,
 ): Promise<{ id: string | null } | { error: string }> {
 	if (!groupHandle) return { id: null };
 	const [group] = await db
-		.select({ id: actors.id })
+		.select({ id: actors.id, managerId: actorMembers.userId })
 		.from(actors)
-		.innerJoin(actorMembers, eq(actorMembers.actorId, actors.id))
+		.leftJoin(actorMembers, eq(actorMembers.actorId, actors.id))
 		.where(
 			and(
 				eq(actors.handle, groupHandle),
@@ -479,20 +489,20 @@ async function joinableGroup(
 			),
 		)
 		.limit(1);
-	return (
-		group ?? {
+	if (!group || (!group.managerId && group.id !== currentId))
+		return {
 			error: `@${groupHandle} という団体のページは無いか、まだ管理者がいません`,
-		}
-	);
+		};
+	return { id: group.id };
 }
 
 // 会を界隈（団体）に入れる。handle が null なら抜ける。繰り返しの会は、どの回もまとめて
 export async function setEventGroup(
 	db: Db,
-	event: { id: string; seriesId: string | null },
+	event: { id: string; seriesId: string | null; groupId: string | null },
 	groupHandle: string | null,
 ): Promise<{ ok: true } | { error: string }> {
-	const group = await joinableGroup(db, groupHandle);
+	const group = await joinableGroup(db, groupHandle, event.groupId);
 	if ("error" in group) return group;
 	await db
 		.update(events)

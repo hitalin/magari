@@ -368,18 +368,22 @@ function toSummary(detail: EventDetail): EventSummary {
 	};
 }
 
-// その Actor が場または主催の会。団体なら、束ねているハコで開かれる会と、団体に入っている会も
+// その Actor が場または主催の会。団体なら、束ねているハコで開かれる会と、団体に入っている会も。
+// 束ねているハコの会は公開のものだけ（「ページだけ」の会は主催とハコのページまで。主催の選んでいない団体のページへは広げない）
 function ofActor(db: Db, actorId: string) {
 	const spaces = alias(actors, "group_spaces");
 	return or(
 		eq(events.spaceActorId, actorId),
 		eq(events.groupId, actorId),
-		inArray(
-			events.spaceActorId,
-			db
-				.select({ id: spaces.id })
-				.from(spaces)
-				.where(eq(spaces.groupId, actorId)),
+		and(
+			eq(events.visibility, "public"),
+			inArray(
+				events.spaceActorId,
+				db
+					.select({ id: spaces.id })
+					.from(spaces)
+					.where(eq(spaces.groupId, actorId)),
+			),
 		),
 		inArray(
 			events.id,

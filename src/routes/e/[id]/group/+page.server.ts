@@ -12,6 +12,7 @@ import { getGroupRef, setEventGroup } from "#lib/server/spaces.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 会を界隈（団体）に入れられるのは、その会を直せる人。入っている団体の管理者は、外すことだけできる。
+// ハコが載せたほかの人の会は、本人の承諾が無いので入れない（入っていれば外すだけ）。
 // 写した会は題の語で入る（sources.ts の titles）ので、ここでは扱わない
 async function groupable(locals: App.Locals, id: string) {
 	const session = requireLogin(locals, `/e/${id}/group`);
@@ -27,7 +28,7 @@ async function groupable(locals: App.Locals, id: string) {
 		session.user.id,
 		managed,
 	);
-	if (editable) return { ev: editable, canJoin: true };
+	if (editable) return { ev: editable, canJoin: !editable.postedBySpace };
 	const [ev] = await locals.db
 		.select()
 		.from(events)

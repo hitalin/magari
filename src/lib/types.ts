@@ -121,7 +121,11 @@ export type ActorProfile = ActorRef & {
 	spaces: GroupSpace[];
 };
 
-export type GroupSpace = ActorRef & { region: string | null };
+export type GroupSpace = ActorRef & {
+	region: string | null;
+	// 管理者のいないハコ
+	unofficial: boolean;
+};
 
 export type ActorPage = {
 	actor: ActorProfile;

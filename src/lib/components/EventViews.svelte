@@ -19,6 +19,8 @@ const group = $derived((page.data.group ?? null) as string | null);
 const current = $derived(tags.find((t) => t.handle === group));
 </script>
 
+<!-- タグで絞った一覧は、絞らない一覧と中身が重なるので検索に載せない -->
+<svelte:head>{#if group}<meta name="robots" content="noindex" />{/if}</svelte:head>
 {#if tags.length || group}
 	<!-- タグ: 団体（界隈）で絞る。押すと絞り、もう一度押すと外れる -->
 	<nav class="pills mt-4" aria-label="タグで絞る">

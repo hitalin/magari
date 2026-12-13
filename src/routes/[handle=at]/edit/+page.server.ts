@@ -12,6 +12,7 @@ import {
 	connectCalendar,
 	disconnectCalendar,
 } from "#lib/server/import/run.ts";
+import { SOURCES } from "#lib/server/import/sources.ts";
 import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
@@ -152,8 +153,19 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		wallOpen: !actor.wallClosed,
 		// ハコが入っている界隈と、団体が束ねているハコ
 		group: actor.groupId ? await getGroupRef(locals.db, actor.groupId) : null,
+		// pinned: 控え（sources.ts）で入っている、管理者のいないハコ。外しても次の取り込みで戻るので、外すボタンを出さない
 		spaces:
-			actor.kind === "group" ? await listGroupSpaces(locals.db, actor.id) : [],
+			actor.kind === "group"
+				? (await listGroupSpaces(locals.db, actor.id)).map((s) => ({
+						...s,
+						pinned:
+							s.unofficial &&
+							SOURCES.some(
+								(src) =>
+									src.actor.handle === s.handle && src.group === actor.handle,
+							),
+					}))
+				: [],
 		values,
 		members,
 		myUserId: locals.session?.user.id ?? null,
@@ -308,7 +320,7 @@ export const actions: Actions = {
 				error: "団体の @ID を入れてください",
 				group: input,
 			});
-		const result = await setGroup(locals.db, actor.id, handle);
+		const result = await setGroup(locals.db, actor, handle);
 		if ("error" in result)
 			return fail(400, { section: "group", error: result.error, group: input });
 		return { section: "group", ok: true };

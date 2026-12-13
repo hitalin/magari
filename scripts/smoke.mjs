@@ -79,7 +79,8 @@ INSERT INTO events (id,title,starts_at,status,created_by_user_id,cover_key,creat
 INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u6','店のアカウント','shop@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s6','${SHOP_TOKEN}','u6',${now + 3600}000,${now}000,${now}000);
-INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]',${now},${now});
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a9','smoke_orphan','group','管理者のいない界隈','[]','[]',${now},${now});
+INSERT INTO actors (id,handle,kind,name,facilities,links,group_id,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]','a9',${now},${now});
 INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});
 INSERT INTO user (id,name,email,email_verified,x_username,created_at,updated_at) VALUES ('u7','はじめての人','first@example.invalid',0,'Smoke_First',${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s7','${FIRST_TOKEN}','u7',${now + 3600}000,${now}000,${now}000);`,
@@ -836,6 +837,25 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 	assert.equal((await join("")).status, 200);
 	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
 });
+
+check(
+	"取り込みで入った界隈は、引き取ったあともそのまま保存できる",
+	async () => {
+		const join = (handle, group, cookie) =>
+			post(`/@${handle}/edit?/group`, { group }, { cookie });
+		// 管理者のいない団体に、いま入っているハコは、欄をそのまま保存できる
+		assert.equal((await join("smoke_shop", "@smoke_orphan", SHOP)).status, 200);
+		assert.equal(
+			(await json("/api/actors/smoke_shop")).actor.group.handle,
+			"smoke_orphan",
+		);
+		// 入っていないハコは、管理者のいない団体には入れない
+		assert.equal(
+			(await join("smoke_kept", "@smoke_orphan", KEEPER)).status,
+			400,
+		);
+	},
+);
 
 check(
 	"会も団体（界隈）に入れて、ハコをまたいで団体のページに並ぶ",

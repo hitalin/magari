@@ -52,7 +52,8 @@ const canEdit = $derived(
 // 界隈（団体）を変えられる人: 本人の会を直せる人は入れる・抜ける、入っている団体の管理者は外す。写した会は題の語で入るので変えない
 const canGroup = $derived(
 	!event.source &&
-		(canEdit || (!!event.group && viewer.managed.includes(event.group.handle))),
+		((canEdit && (!event.postedBySpace || !!event.group)) ||
+			(!!event.group && viewer.managed.includes(event.group.handle))),
 );
 // 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
 const embed = $derived(postEmbed(event.url));

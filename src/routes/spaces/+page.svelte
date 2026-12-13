@@ -39,6 +39,7 @@ const words = (name: string) =>
 <svelte:head>
 	<title>ハコ | ◱</title>
 	<meta name="description" content="間が開かれる店や会場（ハコ）の一覧。" />
+	{#if group}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
 <!-- イベントの「見せ方」と同じ段に、並べ替えを置く -->
@@ -63,7 +64,7 @@ const words = (name: string) =>
 	<div class="section-head">
 		<!-- タグで絞っているあいだは、その団体を見出しにして、右から団体のページへ -->
 		{#if group}
-			<h1 class="section-title">{groups.find((g) => g.handle === group)?.name ?? `@${group}`} のハコ</h1>
+			<h1 class="section-title">{data.spaces.find((s) => s.group?.handle === group)?.group?.name ?? `@${group}`} のハコ</h1>
 			<a href="/@{group}" class="more text-sm">ページを見る ›</a>
 		{:else}
 			<h1 class="section-title">ハコ</h1>

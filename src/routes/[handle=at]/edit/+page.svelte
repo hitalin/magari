@@ -234,10 +234,15 @@ const KIND_WORD: Record<string, string> = {
 					<span class="flex flex-wrap items-center gap-3">
 						<a href="/@{s.handle}" class="font-serif text-[1.05rem] font-bold hover:text-accent-ink">{s.name}</a>
 						<span class="text-xs text-muted">@{s.handle}</span>
-						<form method="POST" action="?/dropSpace" onsubmit={(e) => { if (!confirm(`${s.name} をこの団体から外しますか？`)) e.preventDefault(); }}>
-							<input type="hidden" name="space" value={s.handle} />
-							<button type="submit" class="text-xs text-muted hover:text-accent-ink">外す</button>
-						</form>
+						{#if s.pinned}
+							<!-- 運営の控えで入っているハコ。ここで外しても次の取り込みで戻る -->
+							<a href="/contact?about=/@{s.handle}" class="text-xs text-muted underline underline-offset-2 hover:text-accent-ink">運営が入れたハコです。外すときは連絡してください</a>
+						{:else}
+							<form method="POST" action="?/dropSpace" onsubmit={(e) => { if (!confirm(`${s.name} をこの団体から外しますか？`)) e.preventDefault(); }}>
+								<input type="hidden" name="space" value={s.handle} />
+								<button type="submit" class="text-xs text-muted hover:text-accent-ink">外す</button>
+							</form>
+						{/if}
 					</span>
 				</div>
 			{/each}

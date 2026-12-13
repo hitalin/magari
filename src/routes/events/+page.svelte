@@ -151,7 +151,7 @@ export const snapshot: Snapshot = {
 </div>
 
 {#if comingEvents.length === 0 && openEvents.length === 0 && moreState === 'end'}
-	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint="エリアを変えるか、カレンダーで先を見てみてください。" />
+	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint={data.group ? (area.length ? 'このタグの会は、選んだエリアにはありません。エリアを変えてみてください。' : undefined) : 'エリアを変えるか、カレンダーで先を見てみてください。'} />
 {/if}
 {#if openEvents.length}
 	<section class="day mb-10">
