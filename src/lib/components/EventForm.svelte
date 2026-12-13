@@ -234,7 +234,7 @@ function clearFile() {
 	<!-- 終わりの日（何日も続く会）は使う人が少ないので、「もっと書く」の中。空いた右に「終日」を置く -->
 	<div class="grid grid-cols-2 gap-4">
 		<Field label="日付"><input type="date" name="date" bind:value={v.date} required class="input" /></Field>
-		<label class="flex items-center gap-2 self-end pb-2.5 text-sm"><input type="checkbox" name="allDay" bind:checked={v.allDay} class="accent-accent" /> 終日（時刻を決めない）</label>
+		<label class="flex items-center gap-2 self-end pt-2.5 pb-2.5 text-sm"><input type="checkbox" name="allDay" bind:checked={v.allDay} class="accent-accent" /> 終日（時刻を決めない）</label>
 		<Field label="開始"><input type="time" name="startTime" bind:value={v.startTime} class="input" disabled={v.allDay} /></Field>
 		<Field label="終了"><input type="time" name="endTime" bind:value={v.endTime} class="input" disabled={v.allDay} /></Field>
 	</div>

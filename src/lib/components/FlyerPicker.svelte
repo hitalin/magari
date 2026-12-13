@@ -95,6 +95,11 @@ let {
 		gap: 0.9rem;
 		margin-top: 1rem;
 	}
+	/* 色の丸は小さいまま、押せる範囲だけ周りへ広げる */
+	.colors label {
+		margin: -0.5rem;
+		padding: 0.5rem;
+	}
 	.dot {
 		display: block;
 		width: 1.5rem;

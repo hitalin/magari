@@ -257,6 +257,14 @@ h4 {
 	.more:hover {
 		text-decoration-color: currentColor;
 	}
+	/* 指で押す画面では、見た目はそのままに、押せる範囲だけ上下へ広げる */
+	@media (pointer: coarse) {
+		.more,
+		summary {
+			padding-block: 0.6rem;
+			margin-block: -0.6rem;
+		}
+	}
 	/* 見せ方の切り替え（イベントの一覧、ハコのページのタブ）。ひとつの枠に並べ、いまいる所だけ面を一段明るくする */
 	.views {
 		display: flex;
@@ -276,6 +284,14 @@ h4 {
 		transition:
 			color 0.15s,
 			background-color 0.15s;
+	}
+	/* 指で押す画面では、押しやすい高さにする */
+	@media (pointer: coarse) {
+		.views > :is(a, button) {
+			min-width: 2.5rem;
+			padding-block: 0.55rem;
+			text-align: center;
+		}
 	}
 	/* 狭い画面では詰めて、右に添える物（これまでの間など）と同じ行に収める */
 	@media (max-width: 40rem) {
@@ -547,6 +563,12 @@ h4 {
 	.btn:disabled {
 		opacity: 0.55;
 		pointer-events: none;
+	}
+	/* 指で押す画面では、小さいボタンも押しやすい高さにする */
+	@media (pointer: coarse) {
+		.btn {
+			min-height: 2.5rem;
+		}
 	}
 	/* 小さいボタン（行の中、切り替えの横、道具の並び） */
 	.btn-sm {
@@ -1175,7 +1197,7 @@ h4 {
 	}
 	.fact-cal > :first-child {
 		background: var(--color-surface-2);
-		font-size: 0.62rem;
+		font-size: var(--text-2xs);
 		font-weight: 700;
 		line-height: 1.55;
 		letter-spacing: 0.08em;

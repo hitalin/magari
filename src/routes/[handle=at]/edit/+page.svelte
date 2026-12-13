@@ -132,7 +132,7 @@ const KIND_WORD: Record<string, string> = {
 			<PlanField value={v.floorPlan} />
 		{/if}
 
-		<h3 class="label pt-4">アクセス</h3>
+		<h3 class="pt-4 text-base">アクセス</h3>
 		<div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
 			<Field label="住所"><input name="address" value={v.address} maxlength="200" class="input" /></Field>
 			<Field label="都道府県"><input name="region" value={v.region} maxlength="10" class="input" placeholder="東京都" /></Field>
@@ -145,7 +145,7 @@ const KIND_WORD: Record<string, string> = {
 		<Field label="運営" hint="会社名・個人名など"><input name="operator" value={v.operator} maxlength="100" class="input" /></Field>
 
 		{#if data.kind === 'space'}
-		<h3 class="label pt-4">ここで開けるには</h3>
+		<h3 class="pt-4 text-base">ここで開けるには</h3>
 		<Field label="開け方の案内" hint="料金、持ち物、声のかけ方など。ページの「ここで開けたい人は」の下に出ます"><textarea name="hostGuide" rows="3" maxlength="1000" class="input">{v.hostGuide}</textarea></Field>
 		<div>
 			<p class="label mb-2">空いている日を出す曜日</p>
@@ -161,7 +161,7 @@ const KIND_WORD: Record<string, string> = {
 		{/if}
 		{/if}
 
-		<h3 class="label pt-4">リンク</h3>
+		<h3 class="pt-4 text-base">リンク</h3>
 		{#if person}
 			<!-- 人の X と Misskey は書く欄を置かず、ログインでつないだアカウントをそのまま出す -->
 			<div>

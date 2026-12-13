@@ -46,7 +46,7 @@ const weekHref = $derived(
 
 <EventViews>
 	<nav class="flex items-center gap-2 text-sm" aria-label="{span}の移動">
-		<span class="span-switch mr-2">
+		<span class="views mr-2">
 			<a href={tagHref(data.week ? page.url.pathname : weekHref, data.group)} aria-current={data.week ? 'page' : undefined}>週</a>
 			<a href={tagHref(`/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
 		</span>
@@ -66,29 +66,3 @@ const weekHref = $derived(
 		<DayList events={monthEvents} {from} {to} />
 	</div>
 </section>
-
-<style>
-	/* 週と月の切り替え（EventViews の切り替えと同じ形） */
-	.span-switch {
-		display: inline-flex;
-		gap: 2px;
-		padding: 3px;
-		border: 1px solid var(--color-line);
-		border-radius: calc(var(--radius-md) + 3px);
-		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-		font-size: var(--text-meta);
-		font-weight: 600;
-	}
-	.span-switch > a {
-		padding: 0.3rem 0.8rem;
-		border-radius: var(--radius-md);
-		color: var(--color-muted);
-	}
-	.span-switch > a:hover,
-	.span-switch > a[aria-current] {
-		color: var(--color-text);
-	}
-	.span-switch > a[aria-current] {
-		background: var(--color-surface-2);
-	}
-</style>
