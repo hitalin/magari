@@ -84,6 +84,15 @@ const refit = () => shiftTo(hand.shift[0], hand.shift[1]);
 $effect(() => {
 	if (palette) untrack(refit);
 });
+// 置いた所は端末に覚えておき、読み込み直しても同じ所に出す。保存できない環境では、その場かぎり
+const SHIFT_KEY = "graffiti-shift";
+function drop() {
+	if (!grabbed) return;
+	grabbed = null;
+	try {
+		localStorage.setItem(SHIFT_KEY, hand.shift.map(Math.round).join(","));
+	} catch {}
+}
 function grab(e: PointerEvent) {
 	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 	grabbed = { x: e.clientX, y: e.clientY, from: hand.shift };
@@ -298,6 +307,13 @@ $effect(() => {
 });
 
 onMount(() => {
+	try {
+		const [x, y] = (localStorage.getItem(SHIFT_KEY) ?? "")
+			.split(",")
+			.map(Number);
+		// 画面の中に収めるのは、道具箱を出したとき（refit）
+		if (Number.isFinite(x) && Number.isFinite(y)) hand.shift = [x, y];
+	} catch {}
 	// ページの表示は待たせない。落書きは後から浮かぶ
 	load();
 	connect();
@@ -498,7 +514,7 @@ function toggle() {
 		<GraffitiTools bind:tool={hand.tool} bind:color={hand.color} bind:size={hand.size}>
 			{#snippet grip()}
 				<!-- つまみ。持って動かす（押す物ではないので、読み上げには出さない） -->
-				<div class="grip" title="つまんで動かす" aria-hidden="true" onpointerdown={grab} onpointermove={drag} onpointerup={() => (grabbed = null)} onpointercancel={() => (grabbed = null)}><span></span></div>
+				<div class="grip" title="つまんで動かす" aria-hidden="true" onpointerdown={grab} onpointermove={drag} onpointerup={drop} onpointercancel={drop}><span></span></div>
 			{/snippet}
 			<p class="status {notice ? 'text-accent-ink' : 'text-muted'}" role="status">{notice || (closed ? `${toolLabel}。フライヤーの紙に描けます。` : `${toolLabel}。描いた線はそのまま残ります。`)}{#if !notice}<span class="touch">指 2 本で地面を動かせます。</span>{/if}</p>
 		</GraffitiTools>
