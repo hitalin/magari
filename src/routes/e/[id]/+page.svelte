@@ -9,6 +9,7 @@ import { eventDays, formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { eventJsonLd, jsonLdScript } from "#lib/jsonld.ts";
+import { linkify } from "#lib/linkify.ts";
 import { postEmbed } from "#lib/post-embed.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
@@ -313,7 +314,8 @@ async function printFlyer() {
 				{/if}
 			</dl>
 			{#if event.description}
-				<div class="mt-8 whitespace-pre-line text-md leading-[2]">{event.description}</div>
+				<!-- 説明の中の URL は押せるようにする。載せた人や店が書いたリンクなので、検索エンジンには辿らせない -->
+				<div class="mt-8 whitespace-pre-line break-words text-md leading-[2]">{#each linkify(event.description) as part, i (i)}{#if part.url}<a href={part.url} class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow noopener ugc">{part.text}</a>{:else}{part.text}{/if}{/each}</div>
 			{/if}
 			{#if embed}
 				<PostEmbed {embed}>
