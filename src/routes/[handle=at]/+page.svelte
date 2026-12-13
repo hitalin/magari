@@ -412,7 +412,7 @@ async function printPoster() {
 		<section class="mb-12">
 			<div class="section-head">
 				<h2 class="section-title">これまでの間</h2>
-				{#if data.morePast}<a href="/@{actor.handle}/past" class="btn">すべて見る ›</a>{/if}
+				{#if data.morePast}<a href="/@{actor.handle}/past" class="more">すべて見る ›</a>{/if}
 			</div>
 			<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
 		</section>

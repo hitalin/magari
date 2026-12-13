@@ -135,7 +135,7 @@ const words = (name: string) =>
 		padding: 0.05rem 0.4rem;
 		border: 1.5px solid currentColor;
 		border-radius: 2px;
-		color: #8a3a1c;
+		color: #682d15;
 		font-size: var(--text-2xs);
 		font-weight: 800;
 		letter-spacing: 0.14em;

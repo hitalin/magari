@@ -687,12 +687,13 @@ h4 {
 	   上辺をガムテープでアスファルトに貼る。中の文字はマジックの焦げ茶（トークンをこの中だけ差し替える） */
 	.cardboard {
 		--color-text: #2a1e13;
-		--color-muted: #5b4631;
-		--color-dim: #7a634b;
+		/* 小さい字でも読めるよう、段ボールの地に対して 4.5:1 より濃くする */
+		--color-muted: #3f2f20;
+		--color-dim: #4d3c2c;
 		--color-line: rgb(42 30 19 / 0.22);
-		--color-accent-ink: #7a3c0e;
-		--color-accent-soft: rgb(122 60 14 / 0.1);
-		--color-accent-border: rgb(122 60 14 / 0.4);
+		--color-accent-ink: #5c2d0a;
+		--color-accent-soft: rgb(92 45 10 / 0.1);
+		--color-accent-border: rgb(92 45 10 / 0.4);
 		position: relative;
 		color: var(--color-text);
 		background-color: #c9a67a;
@@ -838,7 +839,10 @@ h4 {
 		line-height: 1.2;
 		letter-spacing: 0.12em;
 		white-space: nowrap;
-		box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+		/* 暗い面（団体のページ）の上でも札に見えるよう、内側に薄い枠を引く */
+		box-shadow:
+			0 1px 3px rgb(0 0 0 / 0.35),
+			inset 0 0 0 1px var(--color-line-strong);
 	}
 	/* テープにマジックで書く（ハコ一覧のエリアなど） */
 	.cardboard[data-tape]::before {
