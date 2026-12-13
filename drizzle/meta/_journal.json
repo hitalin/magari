@@ -225,6 +225,13 @@
       "when": 1797163943833,
       "tag": "0031_flyer_url",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797167135809,
+      "tag": "0032_session_drop_ip",
+      "breakpoints": true
     }
   ]
 }

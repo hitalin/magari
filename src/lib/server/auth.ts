@@ -53,6 +53,16 @@ export function createAuth(db: Db, env: AuthEnv) {
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
 		emailAndPassword: { enabled: false },
+		// ログインした端末の IP アドレスとブラウザの種類は、使いみちが無いので残さない
+		databaseHooks: {
+			session: {
+				create: {
+					before: async (session) => ({
+						data: { ...session, ipAddress: null, userAgent: null },
+					}),
+				},
+			},
+		},
 		// 本人によるアカウント削除（メール確認なしで即時）
 		user: {
 			deleteUser: { enabled: true },
