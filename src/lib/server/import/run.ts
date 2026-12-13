@@ -1,19 +1,35 @@
 import { env } from "cloudflare:workers";
-import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	gte,
+	inArray,
+	isNotNull,
+	isNull,
+	like,
+	lt,
+	ne,
+	notLike,
+	or,
+} from "drizzle-orm";
 import { detectArea } from "#lib/area.ts";
 import { cardKeys } from "#lib/card.ts";
+import { parsePost } from "#lib/post-embed.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Db } from "../db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
+import { deleteMedia } from "../media.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
+import { putPostFlyer } from "../post-flyer.ts";
 import { setHeaderKey } from "../spaces.ts";
 import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
 import {
 	allDays,
-	excerpt,
 	expandOccurrences,
 	parseEdenTitle,
+	plainDescription,
 	storeHoursFor,
 	titleBlocked,
 	titleGroup,
@@ -341,7 +357,7 @@ async function importCalendar(
 			rows.push({
 				id,
 				title: title.slice(0, 200),
-				description: excerpt(ev.description),
+				description: plainDescription(ev.description),
 				startsAt: start,
 				endsAt: end,
 				allDay,
@@ -504,6 +520,63 @@ async function importManual(
 	};
 }
 
+// 写した会の告知がポスト（X のポスト、Misskey のノート）なら、付いている画像をフライヤーにする。
+// 予定表の説明に告知のポストを書くのは載せる側なので、手で差し替えなくても出るようにした（2026-12-13 に決めた）。
+// 1 度の取り込みで写すのは FLYERS_PER_RUN 枚まで（Workers の外への要求の数に限りがあり、X の口は公式の API でもない）。
+// 残りは次の取り込みで、始まりの近い会から。写そうとした URL を控えるので、画像の無いポストは 1 度しかたずねない。
+// 差し替えた告知（url_override）のある会は、そちらのフライヤーなので触らない。運営者が手で載せた会（/manual）も触らない
+const FLYERS_PER_RUN = 5;
+async function copyPostFlyers(db: Db): Promise<void> {
+	const rows = await db
+		.select({
+			id: events.id,
+			url: events.url,
+			coverKey: events.coverKey,
+			flyerUrl: events.flyerUrl,
+		})
+		.from(events)
+		.where(
+			and(
+				isNotNull(events.source),
+				notLike(events.source, "%/manual"),
+				isNull(events.urlOverride),
+				isNotNull(events.url),
+				gte(events.startsAt, new Date()),
+				or(isNull(events.flyerUrl), ne(events.flyerUrl, events.url)),
+				// ポストらしい URL か、前に写したことのある会（告知がポストでなくなったら外す）
+				or(
+					like(events.url, "%/status/%"),
+					like(events.url, "%/notes/%"),
+					isNotNull(events.flyerUrl),
+				),
+			),
+		)
+		.orderBy(asc(events.startsAt))
+		.limit(50);
+	let left = FLYERS_PER_RUN;
+	for (const r of rows) {
+		const post = parsePost(r.url);
+		if (!post && !r.flyerUrl) continue;
+		if (post && left-- <= 0) break;
+		let coverKey: string | null = null;
+		if (post) {
+			try {
+				coverKey = await putPostFlyer(env.MEDIA, env.IMAGES, r.id, r.url);
+			} catch (e) {
+				// 取れなかった会は控えずに、次の取り込みでもう一度
+				console.error(`flyer ${r.id}: ${e}`);
+				continue;
+			}
+		}
+		await db
+			.update(events)
+			.set({ coverKey, flyerUrl: r.url })
+			.where(eq(events.id, r.id));
+		if (r.coverKey && r.coverKey !== coverKey)
+			await deleteMedia(env.MEDIA, r.coverKey);
+	}
+}
+
 const importRange = (opts: { pastDays?: number; futureDays?: number } = {}) => {
 	const now = Date.now();
 	return {
@@ -530,6 +603,7 @@ export async function connectCalendar(
 		to,
 		blockedTitles,
 	);
+	await copyPostFlyers(db);
 	await db
 		.update(actors)
 		.set({ calendarUrl: url, updatedAt: new Date() })
@@ -639,5 +713,6 @@ export async function runImports(
 			});
 		}
 	}
+	await copyPostFlyers(db).catch((e) => console.error(`flyers: ${e}`));
 	return results;
 }

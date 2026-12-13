@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { IcsEvent } from "./ics";
 import {
 	allDays,
-	excerpt,
 	expandOccurrences,
 	parseEdenTitle,
+	plainDescription,
 	storeHoursFor,
 	titleBlocked,
 	unwrapUrl,
@@ -136,22 +136,67 @@ describe("unwrapUrl", () => {
 		).toBe("https://www.tekutekukai.org/");
 		expect(unwrapUrl("ただの文")).toBeNull();
 	});
-});
 
-describe("excerpt", () => {
-	it("タグを落とし、短ければそのまま返す", () => {
-		expect(excerpt("<b>初心者</b>歓迎\n\n持ち込み可")).toBe(
-			"初心者歓迎 持ち込み可",
+	it("URL がいくつかあれば、告知のポストを先に取る", () => {
+		const post = "https://x.com/chifly333_novel/status/2120000000000000000";
+		expect(
+			unwrapUrl(
+				`主催：チーズフライささ美 @chifly333_novel X：https://x.com/chifly333_novel 正式名：メギド72を語るバー 告知：${post}`,
+			),
+		).toBe(post);
+		// Google カレンダーが付けたリンクでも同じ
+		expect(
+			unwrapUrl(
+				`X：<a href="https://x.com/someone">https://x.com/someone</a><br>告知：<a href="https://www.google.com/url?q=${post}&amp;sa=D">${post}</a>`,
+			),
+		).toBe(post);
+		expect(
+			unwrapUrl("https://example.com/shop https://misskey.io/notes/9abcdefgh1"),
+		).toBe("https://misskey.io/notes/9abcdefgh1");
+	});
+
+	it("ポストが無ければ、「告知」と書かれた URL を先に取る", () => {
+		expect(
+			unwrapUrl("X：https://x.com/someone 告知：https://peatix.com/event/123"),
+		).toBe("https://peatix.com/event/123");
+		expect(
+			unwrapUrl("https://x.com/someone https://peatix.com/event/123"),
+		).toBe("https://x.com/someone");
+	});
+
+	it("文末の句読点や括弧は URL に入れない", () => {
+		expect(unwrapUrl("告知（https://peatix.com/event/123）。")).toBe(
+			"https://peatix.com/event/123",
 		);
 	});
-	it("長い説明は頭の 120 字で切って … を付ける", () => {
-		const out = excerpt("あ".repeat(300));
-		expect(out).toBe(`${"あ".repeat(120)}…`);
+});
+
+describe("plainDescription", () => {
+	it("タグを落とし、改行は残す", () => {
+		expect(plainDescription("<b>初心者</b>歓迎\n\n\n\n持ち込み  可")).toBe(
+			"初心者歓迎\n\n持ち込み 可",
+		);
+		expect(
+			plainDescription("18時から<br>チャージ 500 円<br />スタッフ 2 人"),
+		).toBe("18時から\nチャージ 500 円\nスタッフ 2 人");
+	});
+	it("長い説明も省略しない（上限は 5000 字）", () => {
+		expect(plainDescription("あ".repeat(300))).toBe("あ".repeat(300));
+		expect(plainDescription("あ".repeat(6000))).toBe(`${"あ".repeat(5000)}…`);
+	});
+	it("リンクにされた URL は、URL のまま残す", () => {
+		expect(
+			plainDescription(
+				'告知：<a href="https://www.google.com/url?q=https://x.com/a/status/1">https://x.com/a/status/1</a>',
+			),
+		).toBe("告知：https://x.com/a/status/1");
 	});
 	it("リンクだけ・空の説明は載せない", () => {
-		expect(excerpt('<a href="https://example.com/">概要</a>')).toBeNull();
-		expect(excerpt("  ")).toBeNull();
-		expect(excerpt(null)).toBeNull();
+		expect(
+			plainDescription('<a href="https://example.com/">概要</a>'),
+		).toBeNull();
+		expect(plainDescription("  ")).toBeNull();
+		expect(plainDescription(null)).toBeNull();
 	});
 });
 

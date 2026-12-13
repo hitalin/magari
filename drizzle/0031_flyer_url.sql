@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `flyer_url` text;

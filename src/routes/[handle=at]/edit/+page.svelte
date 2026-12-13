@@ -205,7 +205,7 @@ const KIND_WORD: Record<string, string> = {
 			<div class="min-w-0 flex-1"><Field label="予定表の URL" hint="Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal（webcal:// も）、フリカレ。だれでも見られる設定（一般公開）にしてください"><input name="calendar" value={form?.section === 'calendar' && 'calendar' in form ? form.calendar : (data.calendarTried ?? data.calendarUrl)} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" /></Field></div>
 			<button type="submit" class="btn mb-6 shrink-0">{data.calendarUrl ? '保存する' : 'つなぐ'}</button>
 		</form>
-		<p class="text-xs text-dim">写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ。写した会は、元の予定表で直します。空にして保存すると写すのをやめ、この先の写した会を消します。</p>
+		<p class="text-xs text-dim">写すのは題・日時・場所・説明と、元の告知へのリンクだけ。写した会は、元の予定表で直します。空にして保存すると写すのをやめ、この先の写した会を消します。</p>
 	</section>
 {/if}
 

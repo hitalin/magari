@@ -163,6 +163,9 @@ export const events = sqliteTable(
 		urlOverride: text("url_override"),
 		feeText: text("fee_text"),
 		coverKey: text("cover_key"),
+		// 写した会で、フライヤーを写した（写そうとした）告知の URL。url がここと違えば、取り込みが写し直す。
+		// 画像の無いポストを毎時たずね直さないための控え
+		flyerUrl: text("flyer_url"),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる
 		flyerVariant: text("flyer_variant"),
 		flyerColor: text("flyer_color"),

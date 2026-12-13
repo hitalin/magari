@@ -1,5 +1,5 @@
 // 告知のポスト（X のポスト、Misskey のノート）に付いた画像を、会のフライヤーにする。
-// 主催が自分の会に、自分で告知の URL を入れたときだけ呼ぶ（主催の画像を、主催の許しなく載せない）。
+// 主催が自分の会に告知の URL を入れたとき、写した会の告知を差し替えたとき、予定表の説明に告知のポストが書かれていたときに呼ぶ。
 // 取れなければ null。会は自動のビラのまま
 import { parsePost } from "#lib/post-embed.ts";
 import { checkFlyer, MAX_FLYER, putFlyer } from "./flyer-upload.ts";

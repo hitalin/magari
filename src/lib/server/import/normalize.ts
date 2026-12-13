@@ -1,4 +1,5 @@
 import { RRule, RRuleSet } from "rrule";
+import { parsePost } from "../../post-embed";
 import type { IcsEvent } from "./ics";
 
 const JST_OFFSET_MS = 9 * 3_600_000;
@@ -111,27 +112,67 @@ export function storeHoursFor(
 	return { start, end };
 }
 
-// 説明文は頭の短い抜粋だけを載せる（全文は元の告知で読んでもらう）。リンクだけの説明は載せない。
-const EXCERPT_LENGTH = 120;
-export function excerpt(description: string | null): string | null {
+// 説明文は、タグを落とした全文を載せる（2026-12-13 に決めた。前は頭の 120 字だけだった。
+// 告知や主催の名前が途中で切れると、かえって元の告知にたどり着けない）。改行は残す。リンクだけの説明は載せない。
+const DESCRIPTION_MAX = 5000;
+export function plainDescription(description: string | null): string | null {
 	if (!description || /^<a href/.test(description)) return null;
 	const text = description
+		.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n")
 		.replace(/<[^>]+>/g, "")
-		.replace(/\s+/g, " ")
+		.replace(/&nbsp;/g, " ")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		.replace(/&amp;/g, "&")
+		.replace(/[^\S\n]+/g, " ")
+		.replace(/ ?\n ?/g, "\n")
+		.replace(/\n{3,}/g, "\n\n")
 		.trim();
 	if (!text) return null;
-	return text.length > EXCERPT_LENGTH
-		? `${text.slice(0, EXCERPT_LENGTH)}…`
+	return text.length > DESCRIPTION_MAX
+		? `${text.slice(0, DESCRIPTION_MAX)}…`
 		: text;
 }
 
-// 説明文の <a href="..."> から告知ページの URL を取り出す。Google のリダイレクトは剥がす。
+// 説明文から告知ページの URL を取り出す。Google のリダイレクトは剥がす。
+// URL がいくつかあれば、告知のポスト（X のポスト、Misskey のノート）、「告知」と書かれた URL、最初の URL の順に取る。
+// ポストなら会のページに埋め込めて、付いている画像をフライヤーにできるので
 export function unwrapUrl(description: string | null): string | null {
 	if (!description) return null;
-	const m =
-		/href="([^"]+)"/.exec(description) ?? /(https?:\/\/\S+)/.exec(description);
-	if (!m) return null;
-	const raw = m[1].replace(/&amp;/g, "&");
+	// Google カレンダーがリンクにした説明は href を、素の文は URL の並びを読む
+	const hrefs = [...description.matchAll(/href="([^"]+)"/g)];
+	const found = hrefs.length
+		? hrefs
+		: [...description.matchAll(/(https?:\/\/[^\s<>"'）)」。、]+)/g)];
+	const urls = found.flatMap((m) => {
+		const url = cleanUrl(m[1]);
+		return url
+			? [
+					{
+						url,
+						// 「告知：」のすぐあとの URL
+						labeled: /告知[^\n<]{0,6}(<a\s[^>]*)?$/.test(
+							description.slice(0, m.index),
+						),
+					},
+				]
+			: [];
+	});
+	const posts = urls.filter((u) => parsePost(u.url));
+	return (
+		(
+			posts.find((u) => u.labeled) ??
+			posts[0] ??
+			urls.find((u) => u.labeled) ??
+			urls[0]
+		)?.url ?? null
+	);
+}
+
+function cleanUrl(href: string): string | null {
+	const raw = href.replace(/&amp;/g, "&");
 	try {
 		const u = new URL(raw);
 		if (u.hostname === "www.google.com" && u.pathname === "/url")

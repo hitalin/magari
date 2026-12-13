@@ -72,7 +72,8 @@ export const actions: Actions = {
 			: await putPostFlyer(env.MEDIA, env.IMAGES, params.id, url || null);
 		await locals.db
 			.update(events)
-			.set({ urlOverride: url || null, coverKey })
+			// 空に戻したら、次の取り込みが予定表から拾った告知のフライヤーを写し直す
+			.set({ urlOverride: url || null, coverKey, flyerUrl: null })
 			.where(eq(events.id, params.id));
 		if (ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);
