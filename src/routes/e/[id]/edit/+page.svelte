@@ -44,6 +44,7 @@ function drawn(file: File) {
 {/snippet}
 
 <section class="mt-4">
+	<h1 class="sr-only">間を編集</h1>
 	<!-- 間のページと同じ 2 列。左にフライヤーとその差し替え、右に中身 -->
 	<div class="detail-cols mt-8">
 		<div class="detail-flyer">

@@ -44,6 +44,8 @@ const weekHref = $derived(
 	<title>{data.week ? weekLabel(data.week) : `${data.year}年${data.month}月`} | ◱</title>
 </svelte:head>
 
+<!-- 題は切り替えの「カレンダー」が兼ねる。読み上げには残す -->
+<h1 class="sr-only">{data.week ? weekLabel(data.week) : `${data.year}年${data.month}月`}のカレンダー</h1>
 <EventViews>
 	<nav class="flex items-center gap-2 text-sm" aria-label="{span}の移動">
 		<span class="views mr-2">

@@ -56,6 +56,7 @@ onMount(async () => {
 <svelte:head><title>まがりする | ◱</title></svelte:head>
 
 <section>
+	<h1 class="sr-only">まがりする</h1>
 	{#if resuming}
 		<p class="mt-10 text-sm text-muted" role="status">開けています…</p>
 	{:else}

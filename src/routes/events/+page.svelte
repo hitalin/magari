@@ -144,7 +144,7 @@ export const snapshot: Snapshot = {
 		{/if}
 	</p>
 {/if}
-<DayList events={pastEvents} to={dayKey(pastBefore())} />
+<DayList events={pastEvents} to={dayKey(pastBefore())} level={2} />
 <!-- 「これからの間」の見出しは、これまでの間を上に足したときの区切りにだけ出す（ふだんは切り替えの「タイムライン」が兼ねる。読み上げには残す） -->
 <div class={weeks > 0 ? 'section-head' : ''} bind:this={head}>
 	<h1 class={weeks > 0 ? 'section-title' : 'sr-only'}>これからの間</h1>
@@ -155,7 +155,7 @@ export const snapshot: Snapshot = {
 {/if}
 {#if openEvents.length}
 	<section class="day mb-10">
-		<h3 class="day-rule day-now mb-3">今開いている</h3>
+		<h2 class="day-rule day-now mb-3">今開いている</h2>
 		<div class="rule-list times">
 			{#each openEvents as event (event.id)}
 				<EventRow {event} />
@@ -163,7 +163,7 @@ export const snapshot: Snapshot = {
 		</div>
 	</section>
 {/if}
-<DayList events={comingEvents} from={dayKey(new Date())} todayLabel="今日これから" {openNow} />
+<DayList events={comingEvents} from={dayKey(new Date())} todayLabel="今日これから" {openNow} level={2} />
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}
