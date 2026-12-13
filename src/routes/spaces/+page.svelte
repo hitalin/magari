@@ -118,6 +118,18 @@ const words = (name: string) =>
 			0 1px 2px rgb(0 0 0 / 0.3),
 			0 0 0 1px rgb(42 30 19 / 0.12);
 	}
+	/* 看板は上辺のテープ一枚で留まっている。hover で持ち上がるとき、そこを軸に少し振れる（隣どうしは逆へ） */
+	a.cardboard {
+		transform-origin: 50% 0;
+	}
+	@media (hover: hover) {
+		a.cardboard:hover {
+			rotate: 0.6deg;
+		}
+		a.cardboard:nth-child(even):hover {
+			rotate: -0.6deg;
+		}
+	}
 	/* 判子: 枠だけの小さな字を少し傾けて押す */
 	.stamp {
 		padding: 0.05rem 0.4rem;

@@ -85,7 +85,7 @@ const WORDS = [
 <section class="landing">
 	<div>
 		<h1 class="text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.3] whitespace-nowrap">
-			今日も、<br /><span class="tape mr-1 px-3 leading-[1.15]">誰か</span>が開けている。
+			今日も、<br /><span class="tape tape-stick mr-1 px-3 leading-[1.15]">誰か</span>が開けている。
 		</h1>
 		<p class="mt-6 text-[1.05rem] leading-loose text-muted">
 			行ってもいい。ひとこと書けば、開けられる。
@@ -113,7 +113,7 @@ const WORDS = [
 		</div>
 		{#if data.open.length}
 			<section class="day mb-10">
-				<h3 class="day-rule mb-3">今開いている</h3>
+				<h3 class="day-rule day-now mb-3">今開いている</h3>
 				<div class="rule-list times">
 					{#each data.open as event (event.id)}
 						<EventRow {event} />
