@@ -560,32 +560,36 @@ function toggle() {
 	.chalk {
 		display: grid;
 		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
+		/* 親指で押す主なボタン（投稿ボタンの大きさ）。地から浮かせて、どのページでも目に入るようにする */
+		width: 3.5rem;
+		height: 3.5rem;
 		border-radius: 9999px;
 		background-color: var(--color-accent);
-		background-image:
-			repeating-linear-gradient(
-				0deg,
-				rgb(0 0 0 / 0.07) 0 1px,
-				transparent 1px 3px
-			),
-			linear-gradient(
-				100deg,
-				rgb(255 255 255 / 0.14),
-				transparent 50%,
-				rgb(0 0 0 / 0.08)
-			);
-		box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-		transition: background-color 0.15s;
+		background-image: var(--tape-weave), var(--tape-sheen);
+		box-shadow:
+			0 2px 4px rgb(0 0 0 / 0.45),
+			0 10px 22px -6px rgb(0 0 0 / 0.7);
+		transition:
+			background-color 0.15s,
+			scale 0.1s;
+	}
+	.chalk:active {
+		scale: 0.94;
+	}
+	/* マウスで使う広い画面では、本文の邪魔にならないよう一回り小さく */
+	@media (min-width: 48rem) and (pointer: fine) {
+		.chalk {
+			width: 3rem;
+			height: 3rem;
+		}
 	}
 	.chalk:hover,
 	.chalk.holding {
 		background-color: var(--color-accent-2);
 	}
 	.chalk svg {
-		width: 1.75rem;
-		height: 1.75rem;
+		width: 62%;
+		height: 62%;
 	}
 	/* 短い白墨。持つと立つ */
 	.chalk .stick {

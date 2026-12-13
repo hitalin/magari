@@ -41,7 +41,7 @@ let {
 <style>
 	.tools {
 		display: grid;
-		width: min(15rem, calc(100vw - 5.5rem));
+		width: min(15rem, calc(100vw - 6.25rem));
 		border: 1px solid var(--color-line);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -129,5 +129,17 @@ let {
 	}
 	.sizes span {
 		border-radius: 9999px;
+	}
+	/* 指で押す画面では、道具箱を広げて、色と太さを押しやすい大きさにする */
+	@media (pointer: coarse) {
+		.tools {
+			width: min(17rem, calc(100vw - 6.25rem));
+		}
+		.colors button {
+			height: 1.9rem;
+		}
+		.sizes button {
+			height: 2.5rem;
+		}
 	}
 </style>
