@@ -82,6 +82,8 @@ INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES (
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a9','smoke_orphan','group','管理者のいない界隈','[]','[]',${now},${now});
 INSERT INTO actors (id,handle,kind,name,facilities,links,group_id,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]','a9',${now},${now});
 INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});
+INSERT INTO account (id,account_id,provider_id,user_id,created_at,updated_at) VALUES ('ac6','misskey_bar@misskey.io','miauth','u6',${now}000,${now}000);
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a10','misskey_bar','group','Misskeyバー','[]','[]',${now},${now});
 INSERT INTO user (id,name,email,email_verified,x_username,created_at,updated_at) VALUES ('u7','はじめての人','first@example.invalid',0,'Smoke_First',${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s7','${FIRST_TOKEN}','u7',${now + 3600}000,${now}000,${now}000);`,
 );
@@ -853,6 +855,28 @@ check(
 		assert.equal(
 			(await join("smoke_kept", "@smoke_orphan", KEEPER)).status,
 			400,
+		);
+	},
+);
+
+check(
+	"公式の Misskey をつないでいる人は、団体のページを引き取れる",
+	async () => {
+		// sources.ts に控えた公式の Misskey（Misskey_bar@misskey.io）で照らす
+		const page = await (await get("/claim/misskey_bar")).text();
+		assert.match(page, /@Misskey_bar@misskey\.io/);
+		// その Misskey をつないでいない人は断る
+		assert.equal(
+			(await post("/claim/misskey_bar", {}, { cookie: GUEST })).status,
+			403,
+		);
+		assert.equal(
+			(await post("/claim/misskey_bar", {}, { cookie: SHOP })).status,
+			303,
+		);
+		assert.equal(
+			(await get("/@misskey_bar/edit", { cookie: SHOP })).status,
+			200,
 		);
 	},
 );
