@@ -73,7 +73,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">非表示</h2></div>
 	<p class="mb-6 text-sm text-muted">消さずに隠すので、いつでも戻せます。ページを隠すと、そこで開かれる間と、そこが主催の間も隠れます。繰り返しの間は、どの回を指しても、その繰り返しの回すべてに効きます。</p>
 	<form method="POST" action="?/hide" class="panel flex flex-wrap items-end gap-4 p-5">
-		{#if form?.hideError}<p class="w-full text-sm text-accent-ink" role="alert">{form.hideError}</p>{/if}
+		{#if form?.hideError}<p class="w-full notice" role="alert">{form.hideError}</p>{/if}
 		<div class="min-w-0 flex-1"><Field label="対象"><input name="target" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@ID か、間の URL" /></Field></div>
 		<button type="submit" class="btn btn-primary">非表示にする</button>
 	</form>
@@ -98,8 +98,8 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">ページの引き取り</h2></div>
 	<p class="mb-6 text-sm text-muted">本人だと確かめてから、ハコ・団体のページの管理者に加えます。相手は先にログインして、自分のページを作っている必要があります。</p>
 	<form method="POST" action="?/handover" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-		{#if form?.handoverError}<p class="text-sm text-accent-ink sm:col-span-3" role="alert">{form.handoverError}</p>{/if}
-		{#if form?.handoverDone}<p class="text-sm text-accent-ink sm:col-span-3" role="status">{form.handoverDone}</p>{/if}
+		{#if form?.handoverError}<p class="notice sm:col-span-3" role="alert">{form.handoverError}</p>{/if}
+		{#if form?.handoverDone}<p class="notice notice-done sm:col-span-3" role="status">{form.handoverDone}</p>{/if}
 		<Field label="ページ"><input name="page" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ハコ・団体の @ID" /></Field>
 		<Field label="渡す人"><input name="person" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="その人の @ID" /></Field>
 		<button type="submit" class="btn btn-primary">管理者に加える</button>
@@ -110,8 +110,8 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">関係のメモの消去</h2></div>
 	<p class="mb-6 text-sm text-muted">ハコ・団体・主催の管理者が書いた、主催どうしの関係のメモ。運営は中身を読めません。消してほしいと言われたら、書いた側のページのぶんをまとめて消します。</p>
 	<form method="POST" action="?/purgeModerations" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-end" onsubmit={(e) => { if (!confirm('このページのメモをすべて消しますか？戻せません。')) e.preventDefault(); }}>
-		{#if form?.moderationsError}<p class="text-sm text-accent-ink sm:col-span-2" role="alert">{form.moderationsError}</p>{/if}
-		{#if form?.moderationsDone}<p class="text-sm text-accent-ink sm:col-span-2" role="status">{form.moderationsDone}</p>{/if}
+		{#if form?.moderationsError}<p class="notice sm:col-span-2" role="alert">{form.moderationsError}</p>{/if}
+		{#if form?.moderationsDone}<p class="notice notice-done sm:col-span-2" role="status">{form.moderationsDone}</p>{/if}
 		<Field label="メモを書いたページ"><input name="handle" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@ID" /></Field>
 		<button type="submit" class="btn">すべて消す</button>
 	</form>
@@ -121,8 +121,8 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">落書きの上塗り</h2></div>
 	<p class="mb-6 text-sm text-muted">壁をまるごと上塗りします。今ある落書きはすべて配られなくなり、戻せません。ページや会の壁は、持ち主も自分で上塗りできます。</p>
 	<form method="POST" action="?/paint" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-end" onsubmit={(e) => { if (!confirm('この壁をまるごと上塗りしますか？戻せません。')) e.preventDefault(); }}>
-		{#if form?.paintError}<p class="text-sm text-accent-ink sm:col-span-2" role="alert">{form.paintError}</p>{/if}
-		{#if form?.paintDone}<p class="text-sm text-accent-ink sm:col-span-2" role="status">{form.paintDone}</p>{/if}
+		{#if form?.paintError}<p class="notice sm:col-span-2" role="alert">{form.paintError}</p>{/if}
+		{#if form?.paintDone}<p class="notice notice-done sm:col-span-2" role="status">{form.paintDone}</p>{/if}
 		<Field label="壁のあるページか会"><input name="target" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@ID か会の URL" /></Field>
 		<button type="submit" class="btn">上塗りする</button>
 	</form>
@@ -132,8 +132,8 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	</form>
 	<p class="mt-8 mb-6 text-sm text-muted">壁を閉じると、そのページや会には落書きできなくなります（今ある落書きは上塗りされます）。管理者のいないページの壁は、ここでしか閉じられません。</p>
 	<form method="POST" action="?/wall" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-		{#if form?.wallError}<p class="text-sm text-accent-ink sm:col-span-3" role="alert">{form.wallError}</p>{/if}
-		{#if form?.wallDone}<p class="text-sm text-accent-ink sm:col-span-3" role="status">{form.wallDone}</p>{/if}
+		{#if form?.wallError}<p class="notice sm:col-span-3" role="alert">{form.wallError}</p>{/if}
+		{#if form?.wallDone}<p class="notice notice-done sm:col-span-3" role="status">{form.wallDone}</p>{/if}
 		<Field label="壁のあるページか会"><input name="target" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@ID か会の URL" /></Field>
 		<button type="submit" class="btn">壁を閉じる</button>
 		<button type="submit" name="open" value="1" class="btn">壁を開ける</button>
@@ -144,7 +144,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">掲載拒否リスト</h2></div>
 	<p class="mb-6 text-sm text-muted">入れた ID のページは、だれも作れません（取り込みも飛ばします）。すでにあるページは消えません。</p>
 	<form method="POST" action="?/block" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-		{#if form?.error}<p class="text-sm text-accent-ink sm:col-span-3" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice sm:col-span-3" role="alert">{form.error}</p>{/if}
 		<Field label="ID"><input name="handle" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@ID" /></Field>
 		<Field label="メモ"><input name="note" maxlength="200" class="input" placeholder="いつ、だれの依頼か" /></Field>
 		<button type="submit" class="btn btn-primary">拒否リストに入れる</button>
@@ -169,7 +169,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	<div class="section-head"><h2 class="section-title">写さない主催</h2></div>
 	<p class="mb-6 text-sm text-muted">題にこの語が入った会は、次の取り込み（毎時）から写しません。すでに写した先の会も消えます。全角半角・大文字小文字・空白の違いは区別しません。</p>
 	<form method="POST" action="?/blockTitle" class="panel grid gap-4 p-5 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-		{#if form?.titleError}<p class="text-sm text-accent-ink sm:col-span-3" role="alert">{form.titleError}</p>{/if}
+		{#if form?.titleError}<p class="notice sm:col-span-3" role="alert">{form.titleError}</p>{/if}
 		<Field label="題に入る語"><input name="phrase" required maxlength="50" class="input" placeholder="主催の名前や会の名前" /></Field>
 		<Field label="メモ"><input name="note" maxlength="200" class="input" placeholder="いつ、だれの依頼か" /></Field>
 		<button type="submit" class="btn btn-primary">写さない</button>

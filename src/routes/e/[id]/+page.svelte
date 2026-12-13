@@ -215,12 +215,12 @@ async function printFlyer() {
 	{/if}
 
 	{#if event.hidden}
-		<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営が非表示にしています。あなたにだけ見えています。心当たりが無ければ<a href="/contact?kind=other&about=/e/{event.id}" class="ml-1 underline">運営に連絡</a>してください。</p>
+		<p class="mt-4 notice">運営が非表示にしています。あなたにだけ見えています。心当たりが無ければ<a href="/contact?kind=other&about=/e/{event.id}" class="ml-1">運営に連絡</a>してください。</p>
 	{/if}
 	{#if event.status === 'cancelled'}
-		<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">中止になりました。</p>
+		<p class="mt-4 notice">中止になりました。</p>
 	{:else if event.status === 'draft'}
-		<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">下書きです。あなたにだけ見えています。</p>
+		<p class="mt-4 notice">下書きです。あなたにだけ見えています。</p>
 	{/if}
 
 	<!-- 左にフライヤー（上げた画像が無ければ自動のビラ）、右に会の情報 -->
@@ -254,18 +254,18 @@ async function printFlyer() {
 				{/if}
 			</div>
 			{#if canEdit}
-				<a href="/e/{event.id}/edit" class="btn mt-5 px-4 py-1.5 text-sm">この間を編集</a>
+				<a href="/e/{event.id}/edit" class="btn btn-sm mt-5">この間を編集</a>
 			{/if}
 			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->
 			{#if !opened}
 				<!-- 押すものは小さくして 1 行に収める（主役は上の「いつ・どこ」） -->
-				<div class="mt-6 flex flex-wrap gap-2 [&>.btn]:px-4 [&>.btn]:py-2 [&>.btn]:text-sm">
+				<div class="mt-6 flex flex-wrap gap-2">
 					{#if r.share}
-						<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
-						<a href={misskeyUrl} class="btn" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
+						<a href={shareUrl} class="btn btn-sm btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
+						<a href={misskeyUrl} class="btn btn-sm" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
 						{@render flyerShare()}
 					{/if}
-					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn" download>カレンダーに入れる</a>{/if}
+					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn btn-sm" download>カレンダーに入れる</a>{/if}
 				</div>
 			{/if}
 			<dl class="defs mt-8">

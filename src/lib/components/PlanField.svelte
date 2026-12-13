@@ -27,10 +27,10 @@ const EXAMPLE =
 	</p>
 	</details>
 	{#if !plan.ok}
-		<p class="mt-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">{plan.error}</p>
+		<p class="mt-3 notice" role="status">{plan.error}</p>
 	{:else if plan.rooms.length}
 		<div class="mt-4"><FloorPlan rooms={plan.rooms} /></div>
 	{:else}
-		<button type="button" class="btn mt-3 text-sm" onclick={() => (text = EXAMPLE)}>例を入れてみる</button>
+		<button type="button" class="btn btn-sm mt-3" onclick={() => (text = EXAMPLE)}>例を入れてみる</button>
 	{/if}
 </div>

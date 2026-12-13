@@ -213,7 +213,7 @@ const WORDS = [
 		padding-right: 0;
 	}
 	.stats dt {
-		font-size: 0.78rem;
+		font-size: var(--text-xs);
 		color: var(--color-muted);
 	}
 	.stats dd {

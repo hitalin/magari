@@ -136,12 +136,9 @@ async function copy() {
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="mt-4 mb-8 flex flex-wrap items-end justify-between gap-3">
-	<div>
-		<p class="label">まとめて告知する · @{actor.handle}</p>
-		<h1 class="mt-2 text-2xl">{actor.name}</h1>
-	</div>
-	<a href="/@{actor.handle}" class="btn">ページを見る ›</a>
+<div class="mt-4 mb-8">
+	<p class="label"><a href="/@{actor.handle}" class="hover:text-accent-ink">‹ {actor.name} · @{actor.handle}</a></p>
+	<h1 class="mt-2 text-2xl">まとめて告知する</h1>
 </div>
 
 {#snippet printButton(what: 'schedule' | 'card', label: string)}
@@ -161,7 +158,7 @@ async function copy() {
 
 <div class="detail-cols">
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">画像</h2></div>
+		<div class="section-head"><h2 class="section-sub">画像</h2></div>
 		<canvas bind:this={canvas} class="h-auto w-full" aria-label="{heading}の画像"></canvas>
 		<div class="mt-5 flex flex-wrap gap-3">
 			<button type="button" class="btn btn-primary" onclick={save}>画像を保存</button>
@@ -169,7 +166,7 @@ async function copy() {
 			{@render printButton('schedule', '紙に刷る')}
 		</div>
 
-		<div class="section-head mt-12"><h2 class="section-title text-[1.25rem]">店に置く札</h2></div>
+		<div class="section-head mt-12"><h2 class="section-sub">店に置く札</h2></div>
 		<p class="mb-4 text-sm text-muted">読むとこのページが開く QR です。刷って、店の卓や壁に置けます。</p>
 		<canvas bind:this={card} class="h-auto w-full max-w-[14rem]" aria-label="{actor.name}のページへ飛ぶ QR の札"></canvas>
 		<div class="mt-5 flex flex-wrap gap-3">
@@ -178,7 +175,7 @@ async function copy() {
 	</section>
 
 	<section class="mb-12 min-w-0">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">告知文</h2></div>
+		<div class="section-head"><h2 class="section-sub">告知文</h2></div>
 		<Field label="貼り付ける文">
 			<textarea readonly rows={Math.min(16, text.split('\n').length + 1)} class="input text-sm" onfocus={(e) => e.currentTarget.select()}>{text}</textarea>
 		</Field>

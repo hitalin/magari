@@ -9,7 +9,7 @@ let {
 
 {#if open}
 	<p class="mb-4 text-sm text-muted">壁を開けています。{what}に、誰でも落書きできます。誰が描いたかは残りません。落書きは 30 日で消えます。困った落書きは、壁をまるごと上塗りできます。</p>
-	{#if painted}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">上塗りしました。</p>{/if}
+	{#if painted}<p class="mb-4 notice notice-done" role="status">上塗りしました。</p>{/if}
 	<div class="flex flex-wrap gap-3">
 		<form method="POST" action="?/paint" onsubmit={(e) => { if (!confirm('壁をまるごと上塗りしますか？今ある落書きはすべて消え、戻せません。')) e.preventDefault(); }}>
 			<button type="submit" class="btn">上塗りする</button>

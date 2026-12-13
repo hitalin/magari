@@ -73,6 +73,6 @@ async function passkey() {
 			<button type="button" class="btn" onclick={passkey} disabled={busy}>パスキーで{verb}</button>
 		</div>
 	</details>
-	{#if error}<p class="text-sm text-accent-ink" role="alert">{error}</p>{/if}
+	{#if error}<p class="notice" role="alert">{error}</p>{/if}
 	<p class="text-xs text-dim">ログインすると、書いた内容でそのまま{verb}ところまで進みます。メールアドレスは使いません。はじめての方は、始めると<a href="/terms" class="underline underline-offset-2 hover:text-accent-ink">利用規約</a>と<a href="/privacy" class="underline underline-offset-2 hover:text-accent-ink">プライバシーポリシー</a>に同意したことになります。</p>
 </div>

@@ -66,7 +66,7 @@ async function misskey() {
 	</p>
 
 	<div class="mt-8 space-y-4 border-t border-line pt-6">
-		{#if form?.error ?? error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form?.error ?? error}</p>{/if}
+		{#if form?.error ?? error}<p class="notice" role="alert">{form?.error ?? error}</p>{/if}
 		{#if data.loggedIn}
 			<form method="POST" bind:this={formEl}><button type="submit" class="btn btn-primary" disabled={busy}>{busy ? '引き取っています…' : `${who} として引き取る`}</button></form>
 			<!-- ログイン中でも、まだつないでいなければここからつなげる -->

@@ -86,12 +86,12 @@ const words = (name: string) =>
 						<div class="min-w-0">
 							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold text-balance [word-break:keep-all] [overflow-wrap:anywhere] group-hover:text-accent-ink">{#each words(s.name) as w, i (i)}{w}<wbr />{/each}</h2>
 							{#if s.catch ?? s.summary}
-								<p class="mt-1 line-clamp-1 text-[0.8rem] leading-relaxed text-muted">{s.catch ?? s.summary}</p>
+								<p class="mt-1 line-clamp-1 text-meta leading-relaxed text-muted">{s.catch ?? s.summary}</p>
 							{/if}
 						</div>
 					</div>
 					<!-- 下端: これからの間の数と、非公式の判 -->
-					<div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-dashed border-line px-1 pt-2 text-[0.8rem] sm:px-1.5">
+					<div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-dashed border-line px-1 pt-2 text-meta sm:px-1.5">
 						{#if s.upcoming > 0}
 							<p><span class="text-base font-bold tabular-nums">{s.upcoming}</span> 件の間</p>
 						{:else}
@@ -124,7 +124,7 @@ const words = (name: string) =>
 		border: 1.5px solid currentColor;
 		border-radius: 2px;
 		color: #8a3a1c;
-		font-size: 0.68rem;
+		font-size: var(--text-2xs);
 		font-weight: 800;
 		letter-spacing: 0.14em;
 		transform: rotate(-3deg);

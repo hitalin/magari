@@ -77,7 +77,7 @@ async function unlink(id: string) {
 
 {#snippet list(title: string, items: typeof data.upcoming, empty: string)}
 	<section class="mb-10">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">{title}</h2><span class="chip">{items.length} 間</span></div>
+		<div class="section-head"><h2 class="section-sub">{title}</h2><span class="chip">{items.length} 間</span></div>
 		{#if items.length === 0}
 			<Empty title={empty} />
 		{:else}
@@ -109,7 +109,7 @@ async function unlink(id: string) {
 
 <section class="mb-10">
 	<div class="section-head">
-		<h2 class="section-title text-[1.25rem]">管理しているハコ・団体</h2>
+		<h2 class="section-sub">管理しているハコ・団体</h2>
 		<a href="/spaces/new" class="btn">ハコを登録する</a>
 	</div>
 	{#if data.managed.length === 0}
@@ -133,17 +133,17 @@ async function unlink(id: string) {
 <!-- いま知らせるのはハコの出来事だけなので、ハコを管理している人にだけ出す -->
 {#if data.vapidKey && data.managed.some((a) => a.kind === 'space')}
 	<section id="notifications" class="mb-10">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">通知</h2></div>
+		<div class="section-head"><h2 class="section-sub">通知</h2></div>
 		<p class="mb-3 text-sm text-muted">管理しているハコに、ほかの人が間を開けたとき、このブラウザに知らせます。受け取りたい端末ごとに入れてください。</p>
 		<PushToggle vapidKey={data.vapidKey} />
 	</section>
 {/if}
 
 <section class="mb-10">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">ログイン方法</h2></div>
+	<div class="section-head"><h2 class="section-sub">ログイン方法</h2></div>
 	<p class="mb-3 text-sm text-muted">X と Misskey のアカウントをいくつでもつなげます。{#if data.actor}どれで入っても同じ ID（@{data.actor.handle}）です。つないだアカウントは、自分のページの名前の下にも出ます。{:else}どれで入っても、同じハコ・団体を管理できます。{/if}</p>
-	{#if data.linked}<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">つなぎました。次からはそのアカウントでも入れます。</p>{/if}
-	{#if data.linkError && LINK_ERRORS[data.linkError]}<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{LINK_ERRORS[data.linkError]}</p>{/if}
+	{#if data.linked}<p class="mb-3 notice notice-done" role="status">つなぎました。次からはそのアカウントでも入れます。</p>{/if}
+	{#if data.linkError && LINK_ERRORS[data.linkError]}<p class="mb-3 notice" role="alert">{LINK_ERRORS[data.linkError]}</p>{/if}
 	<div class="rule-list">
 		{#each data.accounts as a (a.id)}
 			<div class="row items-center">
@@ -172,7 +172,7 @@ async function unlink(id: string) {
 		<div>
 			<button type="button" class="btn" onclick={addPasskey}>パスキーを登録</button>
 			<p class="mt-2 text-xs text-dim">登録しておくと、X や Misskey を経由せず、指紋や顔で入れます。</p>
-			{#if passkeyMsg}<p class="mt-2 text-sm text-accent-ink" role="status">{passkeyMsg}</p>{/if}
+			{#if passkeyMsg}<p class="mt-2 notice" role="status">{passkeyMsg}</p>{/if}
 		</div>
 	</div>
 	{#if linkMsg}<p class="mt-3 text-sm text-accent-ink">{linkMsg}</p>{/if}

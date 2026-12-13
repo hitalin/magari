@@ -217,7 +217,7 @@ function tape(r: Box) {
 	}
 	.wall {
 		fill: none;
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-width: 0.05;
 		stroke-linecap: round;
 		pointer-events: none;
@@ -237,14 +237,14 @@ function tape(r: Box) {
 	}
 	/* 実寸の区画の境目。壁の無い所（ホールとバーのあいだなど）だけ、この点線が見える */
 	.floor.edge {
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-opacity: 0.35;
 		stroke-width: 0.03;
 		stroke-dasharray: 0.12 0.12;
 	}
 	/* 実寸の家具。塗りは升目の長椅子・カウンター・机と同じ。棚（浮いた台）は点線だけ */
 	.solid {
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-opacity: 0.7;
 		stroke-width: 0.045;
 		stroke-linejoin: round;
@@ -266,7 +266,7 @@ function tape(r: Box) {
 	}
 	.fixture-line {
 		fill: none;
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-opacity: 0.7;
 		stroke-width: 0.045;
 		stroke-linecap: round;
@@ -274,7 +274,7 @@ function tape(r: Box) {
 	}
 	.frame {
 		fill: none;
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-width: 0.08;
 		stroke-linecap: round;
 		pointer-events: none;
@@ -282,7 +282,7 @@ function tape(r: Box) {
 	/* 椅子は丸、机は四角。区画の名前より控えめに */
 	.item {
 		fill: none;
-		stroke: #f1efe9;
+		stroke: var(--color-text);
 		stroke-opacity: 0.6;
 		stroke-width: 0.045;
 		pointer-events: none;

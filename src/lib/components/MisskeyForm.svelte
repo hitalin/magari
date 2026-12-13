@@ -110,5 +110,5 @@ async function go(value: string) {
 			{/each}
 		</div>
 	{/if}
-	{#if error}<p class="mt-2 text-sm text-accent-ink" role="alert">{error}</p>{/if}
+	{#if error}<p class="mt-2 notice" role="alert">{error}</p>{/if}
 </svelte:element>

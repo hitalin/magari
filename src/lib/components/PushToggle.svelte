@@ -95,5 +95,5 @@ async function disable() {
 			<button type="button" class="btn" disabled={busy} onclick={enable}>このブラウザで通知を受け取る</button>
 		{/if}
 	</div>
-	{#if msg}<p class="mt-2 text-sm text-accent-ink" role="alert">{msg}</p>{/if}
+	{#if msg}<p class="mt-2 notice" role="alert">{msg}</p>{/if}
 {/if}

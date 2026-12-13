@@ -70,7 +70,7 @@ let {
 	}
 	.tool-row button.on {
 		background: var(--color-accent);
-		color: #1a1206;
+		color: var(--color-ink);
 	}
 	.tool-row svg {
 		width: 1.35rem;

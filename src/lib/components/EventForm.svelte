@@ -225,7 +225,7 @@ function clearFile() {
 {/snippet}
 
 {#snippet fields()}
-	{#if error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{error}</p>{/if}
+	{#if error}<p class="notice" role="alert">{error}</p>{/if}
 
 	<Field label="ひとこと">
 		<input name="title" bind:value={v.title} required maxlength="200" class="input font-serif text-[1.4rem] font-bold" placeholder="18時から店にいます" />
@@ -348,7 +348,7 @@ function clearFile() {
 				<label for="flyer-file" class="label mb-1 block">画像のフライヤーを使う</label>
 				<div class="flex items-center gap-2">
 					<input id="flyer-file" type="file" name="flyer" accept="image/jpeg,image/png,image/webp" bind:this={fileInput} onchange={pickFile} disabled={posting} class="input min-w-0 flex-1 text-sm" />
-					{#if preview}<button type="button" class="btn shrink-0 px-4 py-1.5 text-sm" onclick={clearFile}>やめる</button>{/if}
+					{#if preview}<button type="button" class="btn btn-sm shrink-0" onclick={clearFile}>やめる</button>{/if}
 				</div>
 			</div>
 		</div>

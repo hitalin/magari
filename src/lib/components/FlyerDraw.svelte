@@ -228,7 +228,7 @@ function done() {
 		height: 1.9rem;
 		padding-inline: 0.5rem;
 		border-radius: 4px;
-		font-size: 0.72rem;
+		font-size: var(--text-2xs);
 		white-space: nowrap;
 		color: var(--color-muted);
 	}
@@ -247,7 +247,7 @@ function done() {
 	.acts button.done {
 		flex-basis: 100%;
 		background: var(--color-accent);
-		color: #1a1206;
+		color: var(--color-ink);
 		font-weight: 700;
 	}
 	.acts span {

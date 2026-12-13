@@ -22,7 +22,7 @@ async function addPasskey() {
 	<p class="mt-3 text-sm text-muted">ID と表示名を決めると <code>/@ID</code> があなたのページになり、まがりできます。</p>
 
 	<form method="POST" class="mt-8 space-y-5 border-t border-line pt-6">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		{#if data.image}
 			<div class="flex items-center gap-3">
 				<img src={data.image} alt="" class="h-14 w-14 rounded-full border border-line object-cover" />

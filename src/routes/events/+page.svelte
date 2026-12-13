@@ -123,7 +123,7 @@ export const snapshot: Snapshot = {
 	<!-- 記録の入口。さかのぼる前は、見せ方の切り替えと同じ行に置く（最初だけ押してもらう） -->
 	{#if weeks === 0 && !data.group}
 		<p class="text-sm text-muted">
-			<button type="button" class="more" onclick={loadPast}>‹ これまでの間を見る</button>
+			<button type="button" class="more" onclick={loadPast}>‹ これまで<span class="max-sm:sr-only">の間を見る</span></button>
 			{#if pastState === 'error'}<span class="ml-3">取得できませんでした。</span>{/if}
 		</p>
 	{/if}

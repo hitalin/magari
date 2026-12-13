@@ -47,7 +47,7 @@ async function x() {
 	</p>
 
 	<div class="mt-8 space-y-4 border-t border-line pt-6">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		{#if data.loggedIn}
 			<form method="POST" bind:this={formEl} class="space-y-4">
 				{#if data.first}{@const first = form?.first ?? data.first}<FirstPage handle={first.handle} name={first.name} />{/if}

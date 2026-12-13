@@ -70,7 +70,7 @@ let {
 		display: block;
 		margin-top: 0.4rem;
 		text-align: center;
-		font-size: 0.72rem;
+		font-size: var(--text-2xs);
 		font-weight: 700;
 		color: var(--color-muted);
 		white-space: nowrap;

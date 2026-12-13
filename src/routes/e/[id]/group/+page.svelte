@@ -18,7 +18,7 @@ let { data, form }: PageProps = $props();
 	{#if data.group}<p class="mt-3 text-sm">いまは <a href="/@{data.group.handle}" class="underline underline-offset-2 hover:text-accent-ink">{data.group.name}</a> に入っています。</p>{/if}
 
 	<form method="POST" class="mt-8 space-y-4 border-t border-line pt-6">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		{#if data.canJoin}
 			<label class="block text-sm">
 				<span class="text-muted">入る団体の @ID（空にして保存すると抜けます）</span>

@@ -22,7 +22,7 @@ let { data, form }: PageProps = $props();
 	{#if data.imported}<p class="mt-3 break-all text-xs text-dim">予定表から拾った URL: {data.imported}</p>{/if}
 
 	<form method="POST" class="mt-8 space-y-4 border-t border-line pt-6">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<label class="block text-sm">
 			<span class="text-muted">告知の URL（空にすると、予定表から拾った URL に戻ります）</span>
 			<input name="url" value={form?.url ?? data.override ?? ''} class="input mt-1" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />

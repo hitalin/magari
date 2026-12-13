@@ -34,24 +34,23 @@ const KIND_WORD: Record<string, string> = {
 
 <svelte:head><title>{data.values.name} を編集 | ◱</title></svelte:head>
 
-<div class="mt-4 mb-8 flex flex-wrap items-end justify-between gap-3">
+<div class="mt-4 mb-8">
 	<div>
-		<p class="label">{KIND_WORD[data.kind]}のページを編集 · @{data.handle}</p>
-		<h1 class="mt-2 text-2xl">{data.values.name}</h1>
-		{#if data.posterOnly}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、管理者のいないハコのポスターを替えています。替えるのは、店の許しを得たときだけ。紹介と写真は取り込み元（sources.ts）で直します。</p>{:else if data.asOperator}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
-		{#if data.hidden}<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1 underline">運営に連絡</a>してください。</p>{/if}
+		<p class="label"><a href="/@{data.handle}" class="hover:text-accent-ink">‹ {data.values.name} · @{data.handle}</a></p>
+		<h1 class="mt-2 text-2xl">{KIND_WORD[data.kind]}のページを編集</h1>
+		{#if data.posterOnly}<p class="mt-4 notice">運営者として、管理者のいないハコのポスターを替えています。替えるのは、店の許しを得たときだけ。紹介と写真は取り込み元（sources.ts）で直します。</p>{:else if data.asOperator}<p class="mt-4 notice">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
+		{#if data.hidden}<p class="mt-4 notice">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1">運営に連絡</a>してください。</p>{/if}
 	</div>
-	<a href="/@{data.handle}" class="btn">ページを見る ›</a>
 </div>
 
 {#snippet error(section: string)}
 	{@const e = err(section)}
-	{#if e}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{e}</p>{/if}
+	{#if e}<p class="notice">{e}</p>{/if}
 {/snippet}
 
 {#if !data.posterOnly}
 <section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">見られた数</h2></div>
+	<div class="section-head"><h2 class="section-sub">見られた数</h2></div>
 	<dl class="defs">
 		<dt>このページ</dt>
 		<dd class="tabular-nums">この 7 日に {data.views.page.week} 回、30 日に {data.views.page.month} 回</dd>
@@ -62,7 +61,7 @@ const KIND_WORD: Record<string, string> = {
 </section>
 
 <section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">写真</h2></div>
+	<div class="section-head"><h2 class="section-sub">写真</h2></div>
 	{@render error('header')}
 	{#if data.headerUrl}
 		<img src={data.headerUrl} alt="" class="mb-3 aspect-[3/1] w-full max-w-xl rounded-lg border border-line object-cover" />
@@ -87,7 +86,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if data.kind === 'space'}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">ポスター</h2></div>
+		<div class="section-head"><h2 class="section-sub">ポスター</h2></div>
 		{@render error('poster')}
 		{#if data.posterUrl}
 			<img src={data.posterUrl} alt="今のポスター" class="mb-3 w-full max-w-[14rem] border border-line" />
@@ -107,7 +106,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if !data.posterOnly}
 <section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">紹介</h2></div>
+	<div class="section-head"><h2 class="section-sub">紹介</h2></div>
 	<form method="POST" action="?/profile" class="space-y-6">
 		{@render error('profile')}
 		<!-- 人のページは、名前・ひとこと・紹介文・リンクだけ。ハコ向けの欄（キャッチコピー・設備・アクセス）は出さない -->
@@ -193,14 +192,14 @@ const KIND_WORD: Record<string, string> = {
 
 {#if data.kind === 'space' && !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">予定表</h2></div>
+		<div class="section-head"><h2 class="section-sub">予定表</h2></div>
 		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、まがりが 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
 		{@render error('calendar')}
 		{#if data.calendarTried && form?.section !== 'calendar'}
-			<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">ページは出来ましたが、予定表を読めませんでした。だれでも見られる設定（一般公開）になっているか確かめて、もう一度つないでください。</p>
+			<p class="mb-3 notice" role="alert">ページは出来ましたが、予定表を読めませんでした。だれでも見られる設定（一般公開）になっているか確かめて、もう一度つないでください。</p>
 		{/if}
 		{#if form?.section === 'calendar' && 'ok' in form}
-			<p class="mb-3 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{form.count === null ? '写すのをやめました。この先の写した会は消しました。' : `この先の ${form.count} 件の会を写しました。`}</p>
+			<p class="mb-3 notice notice-done">{form.count === null ? '写すのをやめました。この先の写した会は消しました。' : `この先の ${form.count} 件の会を写しました。`}</p>
 		{/if}
 		<form method="POST" action="?/calendar" class="flex max-w-xl items-end gap-2">
 			<div class="min-w-0 flex-1"><Field label="予定表の URL" hint="Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal（webcal:// も）、フリカレ。だれでも見られる設定（一般公開）にしてください"><input name="calendar" value={form?.section === 'calendar' && 'calendar' in form ? form.calendar : (data.calendarTried ?? data.calendarUrl)} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" /></Field></div>
@@ -212,7 +211,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if data.kind === 'space' && !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">界隈</h2></div>
+		<div class="section-head"><h2 class="section-sub">界隈</h2></div>
 		<p class="mb-4 text-sm text-muted">系列や界隈の団体のページに入ると、そのページにこのハコと、ここで開かれる会が並びます。入れるのは 1 つまでです。</p>
 		{@render error('group')}
 		<form method="POST" action="?/group" class="flex max-w-md items-end gap-2">
@@ -225,7 +224,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if data.kind === 'group' && !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">ハコ</h2></div>
+		<div class="section-head"><h2 class="section-sub">ハコ</h2></div>
 		<p class="mb-4 text-sm text-muted">この団体に入っているハコです。ハコの管理者が、ハコの編集画面からこのページの @{data.handle} を入れると並びます。心当たりのないハコは外せます。</p>
 		<div class="rule-list">
 			{#each data.spaces as s (s.handle)}
@@ -253,7 +252,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">まとめて告知する</h2></div>
+		<div class="section-head"><h2 class="section-sub">まとめて告知する</h2></div>
 		<p class="mb-4 text-sm text-muted">これからの予定を 1 枚の画像と告知文にして、X や Misskey に貼れます。</p>
 		<a href="/@{data.handle}/schedule" class="btn">予定を画像にする ›</a>
 	</section>
@@ -261,7 +260,7 @@ const KIND_WORD: Record<string, string> = {
 
 {#if !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">サイトに貼る</h2></div>
+		<div class="section-head"><h2 class="section-sub">サイトに貼る</h2></div>
 		<p class="mb-4 text-sm text-muted">これからの間の一覧を、自分のサイトやブログに貼れます。下のコードを、出したい所に貼ってください。予定が変われば、貼った先も変わります。</p>
 		<div class="mb-4 flex flex-wrap items-center gap-2">
 			{#each EMBED_THEMES as t (t.theme)}
@@ -278,14 +277,14 @@ const KIND_WORD: Record<string, string> = {
 
 {#if !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">壁</h2></div>
+		<div class="section-head"><h2 class="section-sub">壁</h2></div>
 		<WallControl open={data.wallOpen} painted={form?.section === 'wall' && 'painted' in form} what="このページ" />
 	</section>
 {/if}
 
 {#if data.kind !== 'person' && !data.asOperator}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">管理者</h2></div>
+		<div class="section-head"><h2 class="section-sub">管理者</h2></div>
 		<p class="mb-4 text-sm text-muted">管理者は全員、このページを編集できます。</p>
 		{@render error('members')}
 		<div class="rule-list">

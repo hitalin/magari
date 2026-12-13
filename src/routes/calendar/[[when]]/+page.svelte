@@ -50,15 +50,15 @@ const weekHref = $derived(
 			<a href={tagHref(data.week ? page.url.pathname : weekHref, data.group)} aria-current={data.week ? 'page' : undefined}>週</a>
 			<a href={tagHref(`/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
 		</span>
-		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn px-3 py-1.5" aria-label="前の{span}">‹</a>
-		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn px-3 py-1.5">今日</a>
-		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn px-3 py-1.5" aria-label="次の{span}">›</a>
+		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn btn-sm" aria-label="前の{span}">‹</a>
+		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn btn-sm">今日</a>
+		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn btn-sm" aria-label="次の{span}">›</a>
 	</nav>
 </EventViews>
 <MonthGrid year={data.year} month={data.month} grid={data.grid} week={!!data.week} {events} {anchorDays} />
 
 <section class="mt-10 sm:hidden">
-	<h2 class="section-title text-[1.2rem]">この{span}の間</h2>
+	<h2 class="section-sub">この{span}の間</h2>
 	{#if monthEvents.length === 0}
 		<div class="mt-6"><Empty title="この{span}の間はまだありません。" hint="前後の{span}を見てみてください。" /></div>
 	{/if}
@@ -76,7 +76,7 @@ const weekHref = $derived(
 		border: 1px solid var(--color-line);
 		border-radius: calc(var(--radius-md) + 3px);
 		background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-		font-size: 0.8125rem;
+		font-size: var(--text-meta);
 		font-weight: 600;
 	}
 	.span-switch > a {

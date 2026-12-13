@@ -150,14 +150,15 @@ const reviewsUrl = $derived(
 		[actor.name, address].filter(Boolean).join(" "),
 	)}`,
 );
-// 間取り・カレンダー・タイムライン・フライヤーは、同じ場所で切り替えて見せる（縦に並べると長い）。
+// 間取り・タイムライン・フライヤー・カレンダーは、同じ場所で切り替えて見せる（縦に並べると長い）。
+// 並びはイベントの一覧（EventViews）と揃える。
 // いまの見せ方は URL の ?tab= に持つ。指定が無ければ、間取りのあるページは間取り、無ければタイムライン
 const tabs = $derived(
 	[
 		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
-		{ id: "calendar", label: "カレンダー" },
 		{ id: "timeline", label: "タイムライン" },
 		{ id: "wall", label: "フライヤー" },
+		{ id: "calendar", label: "カレンダー" },
 	].filter((t): t is { id: string; label: string } => !!t),
 );
 const tab = $derived(
@@ -315,7 +316,7 @@ async function printPoster() {
 	<!-- 団体が束ねているハコ。下の一覧には、ここで開かれる会も並ぶ -->
 	<section class="mb-8">
 		<div class="section-head">
-			<h2 class="section-title text-[1.25rem]">ハコ</h2>
+			<h2 class="section-sub">ハコ</h2>
 			<span class="chip">{actor.spaces.length} 軒</span>
 		</div>
 		<div class="pills">
@@ -331,7 +332,7 @@ async function printPoster() {
 
 {#if canEdit && actor.kind === 'space' && !actor.rooms.length}
 	<!-- 見取り図は任意だが、管理者には載せるよう促す -->
-	<p class="mb-8 rounded-sm bg-accent-soft px-4 py-3 text-sm text-accent-ink">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit" class="underline underline-offset-2">見取り図を描きましょう ›</a></p>
+	<p class="mb-8 notice">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit">見取り図を描きましょう ›</a></p>
 {/if}
 
 <!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->
@@ -351,7 +352,7 @@ async function printPoster() {
 		     立体は、寸法を測って書いた間取り（実寸）にだけ出す。押したときに初めて three.js を読む -->
 		<div class="section-head">
 			{#if actor.rooms[0].site}
-				<button type="button" class="btn text-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
+				<button type="button" class="btn btn-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
 			{:else}<span></span>{/if}
 			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
 		</div>
@@ -367,15 +368,15 @@ async function printPoster() {
 	<!-- 升を押すと、タイムラインのその日へ -->
 	<section class="mb-12">
 		<div class="section-head">
-			<h2 class="section-title text-[1.3rem]">{span.week ? weekLabel(span.week) : `${span.year}年${span.month}月`}</h2>
+			<h2 class="section-sub">{span.week ? weekLabel(span.week) : `${span.year}年${span.month}月`}</h2>
 			<nav class="flex items-center gap-2 text-sm" aria-label="{span.week ? '週' : '月'}の移動">
 				<span class="views mr-2">
 					<button type="button" aria-pressed={!!span.week} onclick={() => span.week || move(toWeek())}>週</button>
 					<button type="button" aria-pressed={!span.week} onclick={() => span.week && move(toMonth())}>月</button>
 				</span>
-				<button type="button" class="btn px-3 py-1.5" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
-				<button type="button" class="btn px-3 py-1.5" onclick={() => move(span.week ? null : { week: null, year: data.calendar.year, month: data.calendar.month })}>今日</button>
-				<button type="button" class="btn px-3 py-1.5" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
+				<button type="button" class="btn btn-sm" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
+				<button type="button" class="btn btn-sm" onclick={() => move(span.week ? null : { week: null, year: data.calendar.year, month: data.calendar.month })}>今日</button>
+				<button type="button" class="btn btn-sm" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
 			</nav>
 		</div>
 		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />
@@ -427,7 +428,7 @@ async function printPoster() {
 
 {#if social.rest.length}
 	<section class="mb-12">
-		<div class="section-head"><h2 class="section-title text-[1.25rem]">リンク</h2></div>
+		<div class="section-head"><h2 class="section-sub">リンク</h2></div>
 		<div class="pills">
 			{#each social.rest as l (l.url)}<a href={l.url} class="chip" rel="noopener">{l.label} ›</a>{/each}
 		</div>

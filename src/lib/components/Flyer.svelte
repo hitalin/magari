@@ -122,12 +122,8 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 	}
 	.flyer {
 		/* 布ガムテープ（layout.css の .tape と同じ織り目） */
-		--tape:
-			repeating-linear-gradient(0deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px),
-			repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 4px),
-			linear-gradient(100deg, rgb(255 255 255 / 0.14), transparent 45%, rgb(0 0 0 / 0.1)),
-			var(--color-accent);
-		--tape-ink: #1b1510;
+		--tape: var(--tape-weave), var(--tape-sheen), var(--color-accent);
+		--tape-ink: var(--color-ink);
 		position: relative;
 		display: grid;
 		height: 100%;

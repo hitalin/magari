@@ -168,7 +168,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 <!-- 図像と字だけのナビ。上に固定するが帯は見せない。下を流れる本文は、下端へ向けて消えるぼかしで溶かす（.site-header） -->
 <header class="site-header fixed inset-x-0 top-0 z-50 h-header" style:--nav-tint={tint}>
 	<!-- 画面の幅いっぱいに使う。図像は左端、顔は右端。あいだのナビは、広い画面では本文の左端に揃える -->
-	<div class="flex h-full items-center px-4 text-[0.8rem] sm:text-sm">
+	<div class="flex h-full items-center px-4 text-meta sm:text-sm">
 		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="まがり"><img src={logo} alt="" class="h-7 w-7" /></a>
 		<!-- 左の余白: 本文の左端（幅の半分 − 本文の半分）から、図像の幅（28px）と左右の詰め物の差を引いたもの。狭い画面ではただの間隔 -->
 		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-3 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
@@ -188,7 +188,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 			{#if isActive('/new')}
 				<a href="/new" class="font-medium text-text" aria-current="page">まがり</a>
 			{:else}
-				<a href="/new" class="btn btn-primary px-3 py-1 text-xs sm:text-[0.8rem]">まがり</a>
+				<a href="/new" class="btn btn-primary px-3 py-1 text-xs sm:text-meta">まがり</a>
 			{/if}
 			{#if viewer.loggedIn}
 				<!-- 通知の一覧はまだ無い。行き先は、自分のページの通知の設定 -->
@@ -212,7 +212,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 
 <main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" data-restores={filterItems ? '' : undefined}>
 	{#if offline}
-		<p class="mt-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
+		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
 	{#if filterItems}
 		<!-- 狭い画面では検索を上、エリアを下。広い画面ではエリアの右に検索 -->
@@ -228,7 +228,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 
 <!-- 奥付。ナビと同じものは繰り返さない。境界線は本文の幅に収める。左に載っている店と主催あての説明と規約類、右に連絡とソース（図像）。© は置かない -->
 <footer class="mx-auto w-full max-w-content px-4">
-	<nav aria-label="フッター" class="border-t border-line pt-4 pb-20 text-[0.8rem] font-medium text-muted sm:pb-6">
+	<nav aria-label="フッター" class="border-t border-line pt-4 pb-20 text-meta font-medium text-muted sm:pb-6">
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
 			<a href="/" class="footer-link -m-1 p-1" aria-label="まがり"><img src={logo} alt="" class="h-5 w-5" /></a>
 			<!-- 知らないうちに載っていた人が、どのページからでも事情を読めるように -->

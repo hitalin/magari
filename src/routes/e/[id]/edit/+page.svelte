@@ -56,12 +56,12 @@ function drawn(file: File) {
 					{/if}
 				</FlyerDraw>
 			</div>
-			{#if form && 'flyerError' in form}<p class="mt-6 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">{form.flyerError}</p>{/if}
+			{#if form && 'flyerError' in form}<p class="mt-6 notice">{form.flyerError}</p>{/if}
 			{#if !data.flyer.url}
 				<form method="POST" action="?/look" class="mt-8">
 					<FlyerPicker bind:look {...flyer} />
 					{@render following()}
-					<p class="mt-4 text-center"><button type="submit" class="btn px-4 py-1.5 text-sm">このビラにする</button></p>
+					<p class="mt-4 text-center"><button type="submit" class="btn btn-sm">このビラにする</button></p>
 				</form>
 			{/if}
 			{#if !others}
@@ -69,7 +69,7 @@ function drawn(file: File) {
 				<form method="POST" action="?/flyer" enctype="multipart/form-data">
 					<div class="flex items-center gap-2">
 						<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" required bind:this={fileInput} class="input min-w-0 flex-1 text-sm" />
-						<button type="submit" class="btn shrink-0 px-4 py-1.5 text-sm">{data.flyer.url ? '差し替える' : '上げる'}</button>
+						<button type="submit" class="btn btn-sm shrink-0">{data.flyer.url ? '差し替える' : '上げる'}</button>
 					</div>
 					{@render following()}
 				</form>
@@ -89,16 +89,16 @@ function drawn(file: File) {
 				<a href="/e/{data.id}" class="text-sm text-muted hover:text-accent-ink">見る ›</a>
 			</div>
 			{#if data.status === 'cancelled'}
-				<p class="mb-6 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink">中止にした間です。内容を直して保存しても、中止のままです。</p>
+				<p class="mb-6 notice">中止にした間です。内容を直して保存しても、中止のままです。</p>
 			{/if}
 			<EventForm proxySpaces={data.operator ? [] : null} values={form?.values ?? data.values} error={form?.error} submitLabel={data.status === 'cancelled' ? '保存する' : '保存して公開'} series={data.series} repeatable={!data.series && data.status !== 'cancelled'} repeat={form && 'repeat' in form ? form.repeat : null} repeatUntil={form && 'repeatUntil' in form ? form.repeatUntil : ''} rooms={data.rooms} />
 
 	{#if data.series}
 		<section class="mt-12 border-t border-line pt-6">
-			<h2 class="section-title text-[1.25rem]">繰り返し</h2>
+			<h2 class="section-sub">繰り返し</h2>
 			<p class="mt-4 mb-4 text-sm text-muted">{data.series}。終わりの日を決めると、その日の回までで終わり、それより後の回は消えます。空欄にすると、やめるまで続きます。</p>
-			{#if form && 'untilError' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.untilError}</p>{/if}
-			{#if form && 'untilSaved' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">{data.seriesUntil ? `${data.seriesUntil} の回までにしました。` : '終わりの日を無くしました。'}</p>{/if}
+			{#if form && 'untilError' in form}<p class="mb-4 notice" role="alert">{form.untilError}</p>{/if}
+			{#if form && 'untilSaved' in form}<p class="mb-4 notice notice-done" role="status">{data.seriesUntil ? `${data.seriesUntil} の回までにしました。` : '終わりの日を無くしました。'}</p>{/if}
 			<form method="POST" action="?/until" class="flex max-w-md items-center gap-2" onsubmit={(e) => { if (new FormData(e.currentTarget).get('until') && !confirm('終わりの日より後の回は削除されます。よろしいですか？')) e.preventDefault(); }}>
 				<input type="date" name="until" value={data.seriesUntil} class="input" aria-label="繰り返しの終わりの日" />
 				<button type="submit" class="btn shrink-0">決める</button>
@@ -108,9 +108,9 @@ function drawn(file: File) {
 
 	{#if !others}
 	<section class="mt-12 border-t border-line pt-6">
-		<h2 class="section-title text-[1.25rem]">主催</h2>
+		<h2 class="section-sub">主催</h2>
 		<p class="mt-4 mb-4 text-sm text-muted">主催は間のページに並んで出て、全員がこの間を編集できます。ハコや団体を加えると、その管理者も編集できます。</p>
-		{#if form && 'hostError' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.hostError}</p>{/if}
+		{#if form && 'hostError' in form}<p class="mb-4 notice" role="alert">{form.hostError}</p>{/if}
 		<div class="rule-list">
 			{#each data.hosts as h (h.actorId)}
 				<div class="row items-center">
@@ -137,16 +137,16 @@ function drawn(file: File) {
 	{/if}
 
 	<section class="mt-12 border-t border-line pt-6">
-		<h2 class="section-title mb-4 text-[1.25rem]">壁</h2>
+		<h2 class="section-sub mb-4">壁</h2>
 		<WallControl open={data.wallOpen} painted={form !== null && 'painted' in form} what="この間のページ" />
 	</section>
 
-	{#if form && 'othersMade' in form}<p class="mt-12 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="status">ほかの人の会にしました。</p>{/if}
+	{#if form && 'othersMade' in form}<p class="mt-12 notice notice-done" role="status">ほかの人の会にしました。</p>{/if}
 	{#if data.canMakeOthers}
 	<section class="mt-12 border-t border-line pt-6">
-		<h2 class="section-title text-[1.25rem]">ほかの人の会にする</h2>
+		<h2 class="section-sub">ほかの人の会にする</h2>
 		<p class="mt-4 mb-4 text-sm text-muted">主催を外します。残るのは題・日時・区画・告知のリンクだけです{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
-		{#if form && 'othersError' in form}<p class="mb-4 rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.othersError}</p>{/if}
+		{#if form && 'othersError' in form}<p class="mb-4 notice" role="alert">{form.othersError}</p>{/if}
 		<form method="POST" action="?/makeOthers" onsubmit={(e) => { if (!confirm('主催を外して、ほかの人の会にしますか？元に戻せません。')) e.preventDefault(); }}>
 			<button type="submit" class="btn">ほかの人の会にする</button>
 		</form>

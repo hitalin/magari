@@ -35,7 +35,7 @@ let kind = $derived(form?.kind ?? "space");
 		<p class="mt-8 text-sm text-muted" role="status">作っています…</p>
 	{:else}
 	<form method="POST" bind:this={formEl} class="mt-8 space-y-5 border-t border-line pt-6">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<Field label="種類">
 			<select name="kind" class="input" bind:value={kind}>
 				<option value="space">場（店・会場・スペース）</option>

@@ -46,7 +46,7 @@ const current = $derived(tags.find((t) => t.handle === group));
 {#if group}
 	<!-- 絞っているタグを見出しにして、その右から団体のページへ（この先の会が無いタグは上の並びに無いので、名前は @ID で出す） -->
 	<div class="section-head">
-		<h2 class="section-title text-[1.25rem]">{current?.name ?? `@${group}`}</h2>
+		<h2 class="section-sub">{current?.name ?? `@${group}`}</h2>
 		<a href="/@{group}" class="more text-sm">ページを見る ›</a>
 	</div>
 {/if}

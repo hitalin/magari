@@ -36,12 +36,9 @@ const HINT: Record<ModerationKind, string> = {
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="mt-4 mb-6 flex flex-wrap items-end justify-between gap-3">
-	<div>
-		<p class="label">モデレーション · @{data.handle}</p>
-		<h1 class="mt-2 text-2xl">{data.name}</h1>
-	</div>
-	<a href="/@{data.handle}" class="btn">ページを見る ›</a>
+<div class="mt-4 mb-6">
+	<p class="label"><a href="/@{data.handle}" class="hover:text-accent-ink">‹ {data.name} · @{data.handle}</a></p>
+	<h1 class="mt-2 text-2xl">モデレーション</h1>
 </div>
 
 <p class="mb-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
@@ -50,7 +47,7 @@ const HINT: Record<ModerationKind, string> = {
 </p>
 
 <section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">主催ごと</h2></div>
+	<div class="section-head"><h2 class="section-sub">主催ごと</h2></div>
 	{#if groups.length}
 		<ul class="border-t border-line">
 			{#each groups as g (g.actor.handle)}
@@ -79,9 +76,9 @@ const HINT: Record<ModerationKind, string> = {
 </section>
 
 <section class="mb-12">
-	<div class="section-head"><h2 class="section-title text-[1.25rem]">足す</h2></div>
+	<div class="section-head"><h2 class="section-sub">足す</h2></div>
 	<form method="POST" action="?/add" class="panel max-w-2xl space-y-5 p-5">
-		{#if form?.error}<p class="rounded-sm bg-accent-soft px-4 py-2 text-sm text-accent-ink" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<div>
 			<div class="flex flex-wrap gap-2" role="radiogroup" aria-label="種別">
 				{#each MODERATION_KINDS as k (k)}

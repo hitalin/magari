@@ -130,7 +130,7 @@ $effect(() => {
 							<a
 								href="/e/{event.id}"
 								title={cont ? event.title : undefined}
-								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight hover:bg-accent-soft sm:text-xs {cont ? 'truncate text-dim' : 'text-text'} {week && !cont ? 'week-item mb-1.5' : cont && week ? 'mb-1.5' : 'mb-0.5 truncate'}"
+								class="block rounded-[3px] px-1 py-0.5 text-2xs leading-tight hover:bg-accent-soft sm:text-xs {cont ? 'truncate text-dim' : 'text-text'} {week && !cont ? 'week-item mb-1.5' : cont && week ? 'mb-1.5' : 'mb-0.5 truncate'}"
 								onpointerenter={(e) => showPreview(e, event)}
 								onpointerleave={hidePreview}
 								onclick={hidePreview}
@@ -141,7 +141,7 @@ $effect(() => {
 						{:else}
 							<a
 								href="/@{item.actor.handle}?tab=timeline#d-{day}"
-								class="block rounded-[3px] px-1 py-0.5 text-[0.7rem] leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
+								class="block rounded-[3px] px-1 py-0.5 text-2xs leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
 								title="{item.actor.name} の間 {item.events.length} 件"
 							>
 								{item.events.length}件 {item.actor.name}
@@ -149,7 +149,7 @@ $effect(() => {
 						{/if}
 					{/each}
 					{#if items.length > MAX_VISIBLE}
-						<p class="px-1 text-[0.7rem] text-muted">+{items.length - MAX_VISIBLE}</p>
+						<p class="px-1 text-2xs text-muted">+{items.length - MAX_VISIBLE}</p>
 					{/if}
 					</div>
 				</div>
@@ -185,7 +185,7 @@ $effect(() => {
 		border-radius: 3px;
 		padding: 0.1rem 0.25rem;
 		text-align: center;
-		font-size: 0.7rem;
+		font-size: var(--text-2xs);
 		line-height: 1.3;
 		color: var(--color-accent-ink);
 	}
@@ -227,7 +227,7 @@ $effect(() => {
 		border-radius: 2px;
 		background: var(--color-accent-soft);
 		color: var(--color-accent-ink);
-		font-size: 0.7rem;
+		font-size: var(--text-2xs);
 		font-weight: 700;
 		line-height: 1.4;
 		text-align: center;

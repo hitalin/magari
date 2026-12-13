@@ -543,7 +543,7 @@ function toggle() {
 		pointer-events: none;
 	}
 	.status {
-		font-size: 0.7rem;
+		font-size: var(--text-2xs);
 		line-height: 1.5;
 	}
 	/* 指で触る画面でだけ出す案内 */
