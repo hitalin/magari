@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	faceSrc,
 	jpegKey,
 	parseVariantWidth,
 	saveSrc,
@@ -29,6 +30,7 @@ describe("variantKey", () => {
 	});
 	it("元を消すときに一緒に消すキー", () => {
 		expect(variantKeys("flyers/abc/x.jpg")).toEqual([
+			"variants/flyers/abc/x.jpg@128.avif",
 			"variants/flyers/abc/x.jpg@480.avif",
 			"variants/flyers/abc/x.jpg@960.avif",
 			"variants/flyers/abc/x.jpg@1600.avif",
@@ -40,13 +42,30 @@ describe("variantKey", () => {
 describe("srcsetOf", () => {
 	it("R2 の画像なら、幅ごとの縮小版を並べる", () => {
 		expect(srcsetOf("/i/flyers/abc/x.jpg")).toBe(
-			"/i/flyers/abc/x.jpg?w=480 480w, /i/flyers/abc/x.jpg?w=960 960w, /i/flyers/abc/x.jpg?w=1600 1600w",
+			"/i/flyers/abc/x.jpg?w=128 128w, /i/flyers/abc/x.jpg?w=480 480w, /i/flyers/abc/x.jpg?w=960 960w, /i/flyers/abc/x.jpg?w=1600 1600w",
 		);
+	});
+	it("もう幅を決めてある画像には付けない", () => {
+		expect(srcsetOf("/i/headers/abc/x.jpg?w=480")).toBeNull();
 	});
 	it("外の画像（X のアイコンなど）と、blob の見本には付けない", () => {
 		expect(srcsetOf("https://pbs.twimg.com/a.jpg")).toBeNull();
 		expect(srcsetOf("blob:http://localhost/abc")).toBeNull();
 		expect(srcsetOf("/og.png")).toBeNull();
+	});
+});
+
+describe("faceSrc", () => {
+	it("X のアイコンは、一覧の顔に足りる小さい版にする", () => {
+		expect(
+			faceSrc("https://pbs.twimg.com/profile_images/123/abc_400x400.jpg"),
+		).toBe("https://pbs.twimg.com/profile_images/123/abc_200x200.jpg");
+	});
+	it("ほかの画像はそのまま", () => {
+		expect(faceSrc("/i/avatars/a/src-x")).toBe("/i/avatars/a/src-x");
+		expect(faceSrc("https://example.com/a_400x400.jpg")).toBe(
+			"https://example.com/a_400x400.jpg",
+		);
 	});
 });
 

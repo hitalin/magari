@@ -1,7 +1,8 @@
 // R2 の画像（/i/{key}）の縮小版と大きさ。画面とサーバーの両方から使う純粋関数。
 
-// 縮小版の幅。/i/{key}?w= で求められるのはこの 3 つだけ（好きな幅を受けると、変換と置き場が際限なく増える）
-export const VARIANT_WIDTHS = [480, 960, 1600] as const;
+// 縮小版の幅。/i/{key}?w= で求められるのはこの 4 つだけ（好きな幅を受けると、変換と置き場が際限なく増える）。
+// 128 は一覧の顔（36px を 3 倍の画面で出しても足りる）
+export const VARIANT_WIDTHS = [128, 480, 960, 1600] as const;
 export type VariantWidth = (typeof VARIANT_WIDTHS)[number];
 
 export function parseVariantWidth(value: string | null): VariantWidth | null {
@@ -36,8 +37,17 @@ export function saveSrc(src: string): string {
 
 // <source type="image/avif"> の srcset。R2 の画像でなければ null（そのまま <img> で出す）
 export function srcsetOf(src: string): string | null {
-	if (!src.startsWith("/i/")) return null;
+	// もう幅を決めてある画像（ハコの顔の代わりに出すヘッダーの ?w=480）には重ねない
+	if (!src.startsWith("/i/") || src.includes("?")) return null;
 	return VARIANT_WIDTHS.map((w) => `${src}?w=${w} ${w}w`).join(", ");
+}
+
+// 一覧の小さな顔に出す画像。X のアイコンは 400px の版で持っているので、200px の版を取る（R2 の画像は Picture が縮小版を選ぶ）
+export function faceSrc(src: string): string {
+	return src.replace(
+		/^(https:\/\/pbs\.twimg\.com\/profile_images\/.+)_400x400(\.\w+)$/,
+		"$1_200x200$2",
+	);
 }
 
 type Size = { width: number; height: number };

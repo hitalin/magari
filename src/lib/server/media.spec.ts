@@ -7,6 +7,7 @@ describe("deleteMedia", () => {
 		await deleteMedia({ delete: del } as unknown as R2Bucket, "flyers/a/x.jpg");
 		expect(del).toHaveBeenCalledWith([
 			"flyers/a/x.jpg",
+			"variants/flyers/a/x.jpg@128.avif",
 			"variants/flyers/a/x.jpg@480.avif",
 			"variants/flyers/a/x.jpg@960.avif",
 			"variants/flyers/a/x.jpg@1600.avif",

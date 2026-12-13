@@ -1,5 +1,7 @@
 <script lang="ts">
+import Picture from "#lib/components/Picture.svelte";
 import { flyerStyle } from "#lib/flyer.ts";
+import { faceSrc } from "#lib/media.ts";
 import type { ActorRef } from "#lib/types.ts";
 
 // 一覧の左に出す顔。画像が（相手にもハコにも）無ければ、種別の印を、handle から決まる貼り紙の色（自動のビラと同じ紙と差し色）で出す。
@@ -30,7 +32,8 @@ const style = $derived(flyerStyle(actor?.handle ?? seed));
 
 <span class="face" style="background: {style.paper}; color: {style.spot}" aria-hidden="true">
 	{#if src}
-		<img {src} alt="" loading="lazy" />
+		<!-- 36px の顔に元の画像（数十 KB）は要らない。縮小版を出す -->
+		<Picture src={faceSrc(src)} alt="" sizes="2.25rem" lazy />
 	{:else}
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={GLYPH[actor?.kind ?? 'none']} /></svg>
 	{/if}
@@ -48,7 +51,8 @@ const style = $derived(flyerStyle(actor?.handle ?? seed));
 		overflow: hidden;
 		border-radius: 9999px;
 	}
-	img {
+	/* img は Picture の中にあるので :global で当てる */
+	.face :global(img) {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

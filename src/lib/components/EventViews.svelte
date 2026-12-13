@@ -1,5 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import Picture from "#lib/components/Picture.svelte";
+import { faceSrc } from "#lib/media.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import { page } from "$app/state";
 
@@ -27,7 +29,7 @@ const current = $derived(tags.find((t) => t.handle === group));
 		{#each tags as t (t.handle)}
 			{@const on = t.handle === group}
 			<a href={tagHref(page.url.pathname, t.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll>
-				{#if t.avatarUrl}<img src={t.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
+				{#if t.avatarUrl}<Picture src={faceSrc(t.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
 				{t.name}<span class="tabular-nums opacity-70">{t.upcoming}</span>
 			</a>
 		{/each}

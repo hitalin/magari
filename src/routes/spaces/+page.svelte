@@ -8,6 +8,7 @@ import {
 } from "#lib/area-filter.svelte.ts";
 import Empty from "#lib/components/Empty.svelte";
 import Picture from "#lib/components/Picture.svelte";
+import { faceSrc } from "#lib/media.ts";
 import { spaceText } from "#lib/search.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
@@ -54,7 +55,7 @@ const words = (name: string) =>
 		{#each groups as g (g.handle)}
 			{@const on = g.handle === group}
 			<a href={tagHref('/spaces', g.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll>
-				{#if g.avatarUrl}<img src={g.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
+				{#if g.avatarUrl}<Picture src={faceSrc(g.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
 				{g.name}<span class="tabular-nums opacity-70">{g.count} 軒</span>
 			</a>
 		{/each}

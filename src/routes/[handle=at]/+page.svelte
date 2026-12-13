@@ -26,6 +26,7 @@ import { planSeats } from "#lib/floor-plan.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { firstOfRepeats } from "#lib/group.ts";
 import { actorJsonLd, jsonLdScript } from "#lib/jsonld.ts";
+import { faceSrc } from "#lib/media.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
@@ -322,7 +323,7 @@ async function printPoster() {
 		<div class="pills">
 			{#each actor.spaces as s (s.handle)}
 				<a href="/@{s.handle}" class="chip gap-1.5">
-					{#if s.avatarUrl}<img src={s.avatarUrl} alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" loading="lazy" />{/if}
+					{#if s.avatarUrl}<Picture src={faceSrc(s.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
 					{s.name}{#if s.region}<span class="text-muted">{s.region}</span>{/if}
 				</a>
 			{/each}
