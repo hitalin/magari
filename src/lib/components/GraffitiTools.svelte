@@ -8,11 +8,20 @@ let {
 	tool = $bindable(),
 	color = $bindable(),
 	size = $bindable(),
+	grip,
 	children,
-}: { tool: Tool; color: number; size: number; children?: Snippet } = $props();
+}: {
+	tool: Tool;
+	color: number;
+	size: number;
+	// いちばん上に置く、つまんで動かす所
+	grip?: Snippet;
+	children?: Snippet;
+} = $props();
 </script>
 
 <div class="tools" role="toolbar" aria-label="落書きの道具">
+	{@render grip?.()}
 	<div class="tool-row" role="group" aria-label="道具">
 		{#each TOOLS as [t, label, icon] (t)}
 			<button type="button" class:on={tool === t} aria-pressed={tool === t} aria-label={label} title={label} onclick={() => (tool = t)}>

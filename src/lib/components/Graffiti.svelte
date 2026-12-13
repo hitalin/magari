@@ -64,6 +64,37 @@ let scribbles = $state.raw<Scribble[]>([]);
 // まだ残していない線
 let pending = $state.raw<Stroke[]>([]);
 let notice = $state("");
+
+// 道具箱は、上のつまみを持って動かせる（描きたい所に重なったら、どかす）。画面の外へは出さない
+let palette = $state<HTMLElement>();
+let grabbed: { x: number; y: number; from: [number, number] } | null = null;
+function shiftTo(x: number, y: number) {
+	if (!palette) return;
+	const r = palette.getBoundingClientRect();
+	// 動かす前の置き場所から、画面の端（8px 手前）までの幅に収める
+	const left = r.left - hand.shift[0];
+	const top = r.top - hand.shift[1];
+	hand.shift = [
+		Math.min(Math.max(x, 8 - left), innerWidth - 8 - left - r.width),
+		Math.min(Math.max(y, 8 - top), innerHeight - 8 - top - r.height),
+	];
+}
+// 画面の大きさが変わったときと、道具箱を出し直したときは、置き場所を画面の中へ戻す
+const refit = () => shiftTo(hand.shift[0], hand.shift[1]);
+$effect(() => {
+	if (palette) untrack(refit);
+});
+function grab(e: PointerEvent) {
+	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	grabbed = { x: e.clientX, y: e.clientY, from: hand.shift };
+}
+function drag(e: PointerEvent) {
+	if (!grabbed) return;
+	shiftTo(
+		grabbed.from[0] + e.clientX - grabbed.x,
+		grabbed.from[1] + e.clientY - grabbed.y,
+	);
+}
 // マウスの位置に、いまの太さの輪を出す（お絵描きアプリの筆先）
 let tip = $state<[number, number] | null>(null);
 const tipSize = $derived(Math.max(WIDTH[tool] * SIZES[size], 6));
@@ -272,6 +303,7 @@ onMount(() => {
 	connect();
 	addEventListener("scroll", scrolled, { passive: true });
 	addEventListener("resize", schedule);
+	addEventListener("resize", refit);
 	const seen = () => {
 		if (document.visibilityState === "hidden") {
 			// 閉じる・離れる前に、残していない線を送る。見ていない間はつながない
@@ -290,6 +322,7 @@ onMount(() => {
 	return () => {
 		removeEventListener("scroll", scrolled);
 		removeEventListener("resize", schedule);
+		removeEventListener("resize", refit);
 		document.removeEventListener("visibilitychange", seen);
 		clearTimeout(retryTimer);
 		live?.close();
@@ -461,9 +494,15 @@ function toggle() {
 {#if !closed || hand.papers}
 <div class="hand">
 	{#if holding}
+		<div class="palette" bind:this={palette} style="translate: {hand.shift[0]}px {hand.shift[1]}px">
 		<GraffitiTools bind:tool={hand.tool} bind:color={hand.color} bind:size={hand.size}>
+			{#snippet grip()}
+				<!-- つまみ。持って動かす（押す物ではないので、読み上げには出さない） -->
+				<div class="grip" title="つまんで動かす" aria-hidden="true" onpointerdown={grab} onpointermove={drag} onpointerup={() => (grabbed = null)} onpointercancel={() => (grabbed = null)}><span></span></div>
+			{/snippet}
 			<p class="status {notice ? 'text-accent-ink' : 'text-muted'}" role="status">{notice || (closed ? `${toolLabel}。フライヤーの紙に描けます。` : `${toolLabel}。描いた線はそのまま残ります。`)}{#if !notice}<span class="touch">指 2 本で地面を動かせます。</span>{/if}</p>
 		</GraffitiTools>
+		</div>
 	{/if}
 	<button type="button" class="chalk" class:holding aria-pressed={holding} aria-label={holding ? 'チョークを置く' : '落書きする'} title={holding ? 'チョークを置く' : '落書きする'} onclick={toggle}>
 		<!-- 白墨と、引いた線。持つと白墨が立って、いまの色になる -->
@@ -532,6 +571,28 @@ function toggle() {
 	/* 道具箱は別のコンポーネント（GraffitiTools）なので、:global で当てる（当たらないと、押しても下の地面に抜ける） */
 	.hand > :global(*) {
 		pointer-events: auto;
+	}
+	/* 道具箱のつまみ。引き出しの取っ手のような短い棒 */
+	.hand .grip {
+		display: grid;
+		place-items: center;
+		padding: 0.45rem;
+		cursor: grab;
+		touch-action: none;
+	}
+	.hand .grip:active {
+		cursor: grabbing;
+	}
+	.grip span {
+		width: 2.25rem;
+		height: 4px;
+		border-radius: 9999px;
+		background: var(--color-dim);
+		transition: background-color 0.15s;
+	}
+	.grip:hover span,
+	.grip:active span {
+		background: var(--color-text);
 	}
 	/* 筆先の輪。いまの太さと色 */
 	.tip {
