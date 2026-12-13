@@ -59,6 +59,9 @@ export const actors = sqliteTable(
 		hostGuide: text("host_guide"),
 		// 空いている日を出す曜日（"0123456" の一部。0=日）。null なら出さない（src/lib/vacancy.ts）
 		openDays: text("open_days"),
+		// 予定表にある、店が休み・貸切・仮押さえの日（JST の日付の並び）。会としては載せず、空きにも出さない。
+		// 持つのは日付だけ（貸切の相手の名前などは写さない）。取り込みのたびに入れ替える
+		busyDays: text("busy_days", { mode: "json" }).$type<string[]>(),
 		access: text("access"),
 		operator: text("operator"),
 		instagram: text("instagram"),

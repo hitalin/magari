@@ -17,13 +17,16 @@ export function vacantDays(
 	events: EventSummary[],
 	handle: string,
 	openDays: string | null,
+	// 店が休み・貸切の日（予定表から控えた日。actors.busy_days）。会は無いが、空いてはいない
+	busyDays: string[] = [],
 	now = new Date(),
 	days = VACANCY_DAYS,
 ): string[] {
 	if (!openDays) return [];
-	const taken = new Set(
-		events.filter((e) => e.space?.handle === handle).flatMap(eventDays),
-	);
+	const taken = new Set([
+		...events.filter((e) => e.space?.handle === handle).flatMap(eventDays),
+		...busyDays,
+	]);
 	const today = new Date(`${dayKey(now)}T00:00:00+09:00`).getTime();
 	const out: string[] = [];
 	for (let i = 0; i < days; i++) {

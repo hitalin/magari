@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm";
 import { detectArea } from "#lib/area.ts";
 import { cardKeys } from "#lib/card.ts";
+import { eventDays } from "#lib/date.ts";
 import { parsePost } from "#lib/post-embed.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Db } from "../db/index.ts";
@@ -37,6 +38,7 @@ import {
 	plainDescription,
 	storeHoursFor,
 	titleBlocked,
+	titleClosed,
 	titleGroup,
 	unwrapUrl,
 } from "./normalize";
@@ -312,6 +314,8 @@ async function importCalendar(
 	const now = new Date();
 	const rows: Row[] = [];
 	const hostRows: { eventId: string }[] = [];
+	// 店が休み・貸切・仮押さえの日。会としては載せず、日付だけを控える（空いている日に出さないため）
+	const busy = new Set<string>();
 	const groups = await titleGroups(db);
 
 	for (const ev of parsed.events) {
@@ -344,6 +348,12 @@ async function importCalendar(
 					end = t.end;
 					allDay = false;
 				}
+			}
+			if (titleClosed(title)) {
+				if (!ev.cancelled && (end ?? start) >= now)
+					for (const d of eventDays({ startsAt: start, endsAt: end }))
+						busy.add(d);
+				continue;
 			}
 			// 時刻の無い 1 日の会は、説明に書かれた時刻か、店の営業時間に置く（複数日にまたがる会は終日のまま）
 			if (allDay && end && end.getTime() - start.getTime() === DAY_MS) {
@@ -449,6 +459,11 @@ async function importCalendar(
 		await db.delete(events).where(inArray(events.id, stale.slice(i, i + 90)));
 	}
 	await dropCards(stale);
+	if (src.role === "space")
+		await db
+			.update(actors)
+			.set({ busyDays: [...busy].sort() })
+			.where(eq(actors.id, actorId));
 
 	return {
 		source: src.id,
@@ -535,7 +550,10 @@ async function importManual(
 // 1 度の取り込みで写すのは FLYERS_PER_RUN 枚まで（Workers の外への要求の数に限りがあり、X の口は公式の API でもない）。
 // 残りは次の取り込みで、始まりの近い会から。写そうとした URL を控えるので、画像の無いポストは 1 度しかたずねない。
 // 差し替えた告知（url_override）のある会は、そちらのフライヤーなので触らない。運営者が手で載せた会（/manual）も触らない
+// 相手に届かなかった（落ちている、数の限りに当たった）ポストは控えずに次の取り込みでたずね直す。
+// 届かないポストが先頭に並んでも後ろが進むよう、たずねる数は FLYER_TRIES_PER_RUN まで
 const FLYERS_PER_RUN = 5;
+const FLYER_TRIES_PER_RUN = 10;
 async function copyPostFlyers(db: Db): Promise<void> {
 	const rows = await db
 		.select({
@@ -564,19 +582,21 @@ async function copyPostFlyers(db: Db): Promise<void> {
 		.orderBy(asc(events.startsAt))
 		.limit(50);
 	let left = FLYERS_PER_RUN;
+	let tries = FLYER_TRIES_PER_RUN;
 	for (const r of rows) {
 		const post = parsePost(r.url);
 		if (!post && !r.flyerUrl) continue;
-		if (post && left-- <= 0) break;
+		if (post && (left <= 0 || tries-- <= 0)) break;
 		let coverKey: string | null = null;
 		if (post) {
 			try {
-				coverKey = await putPostFlyer(env.MEDIA, env.IMAGES, r.id, r.url);
+				coverKey = await putPostFlyer(env.MEDIA, env.IMAGES, r.id, r.url, true);
 			} catch (e) {
 				// 取れなかった会は控えずに、次の取り込みでもう一度
 				console.error(`flyer ${r.id}: ${e}`);
 				continue;
 			}
+			left--;
 		}
 		await db
 			.update(events)
@@ -634,7 +654,7 @@ export async function disconnectCalendar(
 ): Promise<void> {
 	await db
 		.update(actors)
-		.set({ calendarUrl: null, updatedAt: new Date() })
+		.set({ calendarUrl: null, busyDays: null, updatedAt: new Date() })
 		.where(eq(actors.id, actor.id));
 	const gone = await db
 		.delete(events)

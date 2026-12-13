@@ -60,6 +60,22 @@ describe("xPostImage", () => {
 			}),
 		).toBeNull();
 	});
+	it("写真が無く、告知を引用しているポストは、引用先の写真を返す", () => {
+		const quoted_tweet = {
+			mediaDetails: [
+				{ type: "photo", media_url_https: "https://pbs.twimg.com/media/Q.jpg" },
+			],
+		};
+		expect(xPostImage({ text: "来週はこれ！", quoted_tweet })).toBe(
+			"https://pbs.twimg.com/media/Q.jpg?name=large",
+		);
+		expect(
+			xPostImage({
+				quoted_tweet: { ...quoted_tweet, possibly_sensitive: true },
+			}),
+		).toBeNull();
+		expect(xPostImage({ possibly_sensitive: true, quoted_tweet })).toBeNull();
+	});
 	it("写真の無いポストと、読めなかった応答は null", () => {
 		expect(xPostImage({ text: "hi" })).toBeNull();
 		expect(xPostImage(null)).toBeNull();

@@ -46,6 +46,7 @@ describe("vacantDays", () => {
 				],
 				"curry_shop",
 				"0123",
+				[],
 				now,
 				4,
 			),
@@ -63,10 +64,16 @@ describe("vacantDays", () => {
 				],
 				"curry_shop",
 				"0123456",
+				[],
 				now,
 				4,
 			),
 		).toEqual(["2026-12-16"]);
-		expect(vacantDays([], "curry_shop", null, now, 4)).toEqual([]);
+		expect(vacantDays([], "curry_shop", null, [], now, 4)).toEqual([]);
+	});
+	it("店が休み・貸切の日（予定表から控えた日）は、会が無くても空きに出さない", () => {
+		expect(
+			vacantDays([], "curry_shop", "0123456", ["2026-12-14"], now, 3),
+		).toEqual(["2026-12-13", "2026-12-15"]);
 	});
 });

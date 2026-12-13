@@ -184,7 +184,9 @@ const description = $derived(actor.catch ?? actor.summary ?? undefined);
 let vacant = $state<Set<string>>();
 $effect(() => {
 	vacant = new Set(
-		unofficial ? [] : vacantDays(data.events, actor.handle, actor.openDays),
+		unofficial
+			? []
+			: vacantDays(data.events, actor.handle, actor.openDays, actor.busyDays),
 	);
 });
 // 検索エンジン向けの構造化データ（ハコと団体だけ）

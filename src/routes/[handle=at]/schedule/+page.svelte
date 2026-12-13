@@ -39,7 +39,13 @@ const days = $derived(
 				range,
 				actor.handle,
 				// ハコが空きを出していれば、空いている日も並べる（告知がそのまま募集になる）
-				vacantDays(data.events, actor.handle, actor.openDays, now),
+				vacantDays(
+					data.events,
+					actor.handle,
+					actor.openDays,
+					actor.busyDays,
+					now,
+				),
 			)
 		: [],
 );

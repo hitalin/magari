@@ -11,6 +11,7 @@ import {
 	plainDescription,
 	storeHoursFor,
 	titleBlocked,
+	titleClosed,
 	unwrapUrl,
 } from "./normalize";
 
@@ -408,5 +409,36 @@ describe("allDays", () => {
 		expect(r[0].start.toISOString()).toBe("2026-11-21T15:00:00.000Z");
 		expect(r[0].end.toISOString()).toBe("2026-11-22T15:00:00.000Z");
 		expect(r[2].end.toISOString()).toBe("2026-11-24T15:00:00.000Z");
+	});
+});
+
+describe("titleClosed", () => {
+	it("休み・貸切・仮押さえの予定は、会ではない", () => {
+		for (const t of [
+			"休み",
+			"お休み",
+			"休みかも",
+			"店休日",
+			"臨時休業",
+			"貸切",
+			"貸切(クラス)",
+			"貸切（あまっこ）",
+			"昼:貸切",
+			"友だちの結婚式に行くので休み",
+			"仮4",
+		])
+			expect(titleClosed(t), t).toBe(true);
+	});
+	it("題に「休み」が入るだけの会や、仮の会は載せる", () => {
+		for (const t of [
+			"夏休みバー",
+			"ずる休み",
+			"休み時間バー",
+			"貸切列車を語るバー",
+			"（仮）たきせさん",
+			"独り身の天使さん(仮)",
+			"[仮昼スイシさん]",
+		])
+			expect(titleClosed(t), t).toBe(false);
 	});
 });

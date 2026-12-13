@@ -636,6 +636,7 @@ export async function getActorByHandle(
 			closedDays: actors.closedDays,
 			hostGuide: actors.hostGuide,
 			openDays: actors.openDays,
+			busyDays: actors.busyDays,
 			access: actors.access,
 			operator: actors.operator,
 			links: actors.links,
@@ -672,6 +673,7 @@ export async function getActorByHandle(
 	return nameOnlyIfUnmanaged(
 		{
 			...rest,
+			busyDays: rest.busyDays ?? [],
 			rooms: planRooms(floorPlan),
 			...shownSns(row, linked),
 			hasManager: userId !== null || member !== undefined,
