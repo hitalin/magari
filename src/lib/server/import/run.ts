@@ -99,9 +99,14 @@ async function managedActorId(db: Db, handle: string): Promise<string | null> {
 	return row?.id ?? null;
 }
 
-// 告知のページが無い会のリンク先。ウェブサイトの無い店は Instagram
+// 告知のページが無い会のリンク先。ウェブサイトの無い店は Instagram、それも無ければ X
 const officialUrl = (a: Source["actor"]) =>
-	a.url ?? (a.instagram ? `https://www.instagram.com/${a.instagram}/` : null);
+	a.url ??
+	(a.instagram
+		? `https://www.instagram.com/${a.instagram}/`
+		: a.xHandle
+			? `https://x.com/${a.xHandle}`
+			: null);
 
 async function upsertActor(
 	db: Db,
@@ -128,6 +133,7 @@ async function upsertActor(
 			url: a.url ?? null,
 			links: a.links ?? [],
 			xHandle: a.xHandle ?? null,
+			misskey: a.misskey ?? null,
 			instagram: a.instagram ?? null,
 			floorPlan: a.floorPlan ?? null,
 			address: a.address ?? null,
@@ -143,6 +149,7 @@ async function upsertActor(
 				url: a.url ?? null,
 				links: a.links ?? [],
 				xHandle: a.xHandle ?? null,
+				misskey: a.misskey ?? null,
 				instagram: a.instagram ?? null,
 				floorPlan: a.floorPlan ?? null,
 				address: a.address ?? null,
@@ -290,6 +297,10 @@ async function importCalendar(
 		// 載せないでと言われた主催の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
 		if (titleBlocked(ev.summary, blockedTitles)) continue;
 		if (titleBlocked(ev.summary, src.skipTitles ?? [])) continue;
+		if (titleBlocked(ev.location ?? "", src.skipPlaces ?? [])) continue;
+		const summary = src.titlePrefix
+			? `${src.titlePrefix} ${ev.summary}`
+			: ev.summary;
 		for (const occ of expandOccurrences(ev, from, to)) {
 			if (
 				!ev.recurrenceId &&
@@ -297,7 +308,7 @@ async function importCalendar(
 				overridden.has(`${ev.uid}:${occ.occurrenceKey}`)
 			)
 				continue;
-			let title = ev.summary;
+			let title = summary;
 			let start = occ.start;
 			let end = occ.end;
 			let allDay = ev.allDay;
@@ -337,7 +348,7 @@ async function importCalendar(
 				status: ev.cancelled ? "cancelled" : "published",
 				visibility: "public",
 				spaceActorId: src.role === "space" ? actorId : null,
-				groupId: titleGroup(ev.summary, groups)?.id ?? null,
+				groupId: titleGroup(summary, groups)?.id ?? null,
 				area,
 				locationName: ev.location?.slice(0, 200) ?? null,
 				// 告知ページが無い会は、取り込み元の公式ページを出典にする

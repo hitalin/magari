@@ -92,6 +92,50 @@ describe("skipTitles", () => {
 	});
 });
 
+describe("死にたいバーの公式の予定表", () => {
+	const src = SOURCES.find((s) => s.id === "shinitai-bar");
+	const groups = SOURCES.flatMap((s) =>
+		s.titles ? [{ handle: s.actor.handle, titles: s.titles }] : [],
+	);
+
+	it("エデンの店の回は店の予定表から写しているので、公式からは写さない", () => {
+		const skip = src?.skipPlaces ?? [];
+		for (const p of [
+			"イベントバーエデン 池袋本店",
+			"エデン難波",
+			"バーエデン神田",
+			"イベントバー エデン 横浜",
+		])
+			expect(titleBlocked(p, skip)).toBe(true);
+		for (const p of [
+			"オースランド",
+			"ミリヨン東照宮（宮城県仙台市青葉区）",
+			"",
+		])
+			expect(titleBlocked(p, skip)).toBe(false);
+	});
+
+	it("題は地名と回数だけなので、会の名前を頭に付けて、団体に入れる", () => {
+		expect(src?.titlePrefix).toBe("死にたいバー");
+		expect(titleGroup(`${src?.titlePrefix} 名古屋vol.6`, groups)?.handle).toBe(
+			"shinitai_bar",
+		);
+	});
+
+	it("会でない予定（出展）は写さない", () => {
+		expect(titleBlocked("文学フリマ出展", src?.skipTitles ?? [])).toBe(true);
+		expect(titleBlocked("仙台Vol.4", src?.skipTitles ?? [])).toBe(false);
+	});
+});
+
+describe("公式のアカウント", () => {
+	const actor = (id: string) => SOURCES.find((s) => s.id === id)?.actor;
+	it("死にたいバーは X、Misskeyバーは Misskey の公式を控える", () => {
+		expect(actor("shinitai-bar")?.xHandle).toBe("shinitai_bar");
+		expect(actor("misskey-bar")?.misskey).toBe("Misskey_bar@misskey.io");
+	});
+});
+
 describe("fullAddress", () => {
 	it("非公開の住所は、地図に渡す住所にしない", () => {
 		expect(fullAddress("大阪", ADDRESS_HIDDEN)).toBeNull();

@@ -13,6 +13,8 @@ export type SourceActor = {
 	// 公式ページのほかに出すリンク（店が自分のサイトを持つときの、本部の店舗ページなど）
 	links?: { label: string; url: string }[];
 	xHandle?: string;
+	// 公式の Misskey（"name@host"）
+	misskey?: string;
 	// Instagram のユーザー名
 	instagram?: string;
 	// 住所。エリアの都道府県から書く（公式ページにあるもの）。場所を公開していない店は「非公開」（ADDRESS_HIDDEN）
@@ -60,6 +62,10 @@ export type Source = {
 	calendarShop?: string;
 	// 店の営業日や休みも書いてある予定表の、会ではない予定の題に入る語。題に入っていれば写さない
 	skipTitles?: string[];
+	// 会場の名前（LOCATION）にこの語が入った予定は写さない。その会場の予定表から、もう写している会のため
+	skipPlaces?: string[];
+	// 題が地名や回数だけの予定表で、題の頭に付ける会の名前
+	titlePrefix?: string;
 	// 店の営業時間（公式の店舗ページから）。時刻の無い 1 日の会をこの時間に置く
 	storeHours?: StoreHours;
 	events?: SourceEvent[];
@@ -79,6 +85,8 @@ export const SOURCES: Source[] = [
 			summary: "",
 			// Misskey のアイコン（misskey-dev/assets、CC BY-NC-SA 4.0）
 			icon: "https://raw.githubusercontent.com/misskey-dev/assets/main/public/icon.png",
+			// Misskeyを語るバー公式
+			misskey: "Misskey_bar@misskey.io",
 		},
 		role: "host",
 		titles: ["Misskeyバー", "Misskeyを語る"],
@@ -92,9 +100,16 @@ export const SOURCES: Source[] = [
 			summary: "",
 			// 死にたいバー公式の X（@shinitai_bar）のアイコン
 			icon: "https://pbs.twimg.com/profile_images/2011878565709848576/CjULu_Sm_400x400.jpg",
+			xHandle: "shinitai_bar",
 		},
 		role: "host",
 		titles: ["死にたいバー", "死にたいカフェ"],
+		// 公式の予定表。題は「名古屋vol.6」のように地名と回数だけ。
+		// エデンの店で開く回は各店の予定表から写しているので、ここからはほかの会場（名古屋・仙台・札幌など）の回だけを写す
+		calendar: gcal("shinitai.bar@gmail.com"),
+		titlePrefix: "死にたいバー",
+		skipPlaces: ["エデン"],
+		skipTitles: ["出展"],
 	},
 	// エデンの各店を束ねる団体。会は持たず、各店の会がこのページに並ぶ
 	{
