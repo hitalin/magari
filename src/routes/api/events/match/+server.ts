@@ -40,7 +40,8 @@ export const POST: RequestHandler = async ({
 	const cache = (globalThis.caches as unknown as { default: Cache } | undefined)
 		?.default;
 	const cached = await cache?.match(cacheKey);
-	if (cached) return cached;
+	// キャッシュから出た応答はヘッダーを書き換えられない（hooks がキャッシュのヘッダーを付ける）ので、作り直して返す
+	if (cached) return json(await cached.json());
 
 	// キャッシュに無い読み取りだけが枠を使うので、数えるのはここから
 	const { success } = await env.MATCH_LIMIT.limit({
