@@ -971,10 +971,10 @@ check("ハコの予定表は、読めるものだけつなげる", async () => {
 check(
 	"自分の会を載せないと決められるのは、X で本人と確かめた人だけ",
 	async () => {
-		assert.match(await (await get("/optout")).text(), /自分の会を載せない/);
+		assert.match(await (await get("/takedown")).text(), /自分の会を載せない/);
 		// X をつないでいない人は断る。会は残る
-		assert.equal((await post("/optout?/stop", {})).status, 403);
-		assert.equal((await post("/optout?/resume", {})).status, 403);
+		assert.equal((await post("/takedown?/stop", {})).status, 403);
+		assert.equal((await post("/takedown?/resume", {})).status, 403);
 		assert.equal((await get("/e/smkcmxxxxx")).status, 200);
 	},
 );
@@ -1171,6 +1171,37 @@ check(
 			(await get("/@smoke_kept/edit", { cookie: GUEST })).status,
 			404,
 		);
+	},
+);
+
+check(
+	"ハコの管理者は、ページを自分で非公開にして、取り下げて、戻せる",
+	async () => {
+		const shown = async () => (await get("/api/actors/smoke_shop")).status;
+		assert.match(
+			await (await get("/takedown/smoke_shop", { cookie: SHOP })).text(),
+			/非公開にする・取り下げる/,
+		);
+		// 管理者でも、控えた店のアカウントでもない人には決めさせない（店のアカウントを控えていないページなので、運営への連絡へ送る）
+		const no = await post(
+			"/takedown/smoke_shop?/private",
+			{},
+			{ cookie: GUEST },
+		);
+		assert.equal(no.status, 303);
+		assert.match(no.headers.get("location"), /^\/contact\?kind=takedown/);
+		assert.equal(await shown(), 200);
+		const act = async (action) =>
+			(await post(`/takedown/smoke_shop?/${action}`, {}, { cookie: SHOP }))
+				.status;
+		// 出ているページに、戻すものは無い
+		assert.equal(await act("reopen"), 400);
+		assert.equal(await act("private"), 200);
+		assert.equal(await shown(), 404);
+		assert.equal(await act("withdraw"), 200);
+		assert.equal(await shown(), 404);
+		assert.equal(await act("reopen"), 200);
+		assert.equal(await shown(), 200);
 	},
 );
 

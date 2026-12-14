@@ -39,7 +39,7 @@ const KIND_WORD: Record<string, string> = {
 		<p class="label"><a href="/@{data.handle}" class="hover:text-accent-ink">‹ {data.values.name} · @{data.handle}</a></p>
 		<h1 class="mt-2 text-2xl">{KIND_WORD[data.kind]}のページを編集</h1>
 		{#if data.posterOnly}<p class="mt-4 notice">運営者として、管理者のいないハコのポスターを替えています。替えるのは、店の許しを得たときだけ。紹介と写真は取り込み元（sources.ts）で直します。</p>{:else if data.asOperator}<p class="mt-4 notice">運営者として、引き取られたページを直しています。直すのは、店に頼まれたときと、明らかな誤りだけ。管理者・予定表・壁は、店の管理者だけが変えられます。</p>{/if}
-		{#if data.hidden}<p class="mt-4 notice">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1">運営に連絡</a>してください。</p>{/if}
+		{#if data.closedBySelf}<p class="mt-4 notice">このページは{data.closedBySelf === 'withdrawn' ? '取り下げて' : '非公開にして'}あります。公開のページと、ここで開かれる会は出ていません。<a href="/takedown/{data.handle}" class="ml-1">元に戻す</a></p>{:else if data.hidden}<p class="mt-4 notice">運営がこのページを非表示にしています。公開のページと、ここで開かれる会は出ていません。心当たりが無ければ<a href="/contact?kind=other&about=@{data.handle}" class="ml-1">運営に連絡</a>してください。</p>{/if}
 	</div>
 </div>
 

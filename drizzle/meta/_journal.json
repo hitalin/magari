@@ -281,6 +281,13 @@
       "when": 1797251349461,
       "tag": "0039_host_opt_outs",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797252189444,
+      "tag": "0040_closed_by_self",
+      "breakpoints": true
     }
   ]
 }

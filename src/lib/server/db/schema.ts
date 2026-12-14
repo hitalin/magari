@@ -74,6 +74,10 @@ export const actors = sqliteTable(
 		}),
 		// 運営が非表示にした時刻。入っている間は、ページも、そこで開かれる会も公開しない
 		hiddenAt: timestamp("hidden_at"),
+		// hidden_at を入れたのが、店・団体の本人（/takedown/{handle}、src/lib/server/takedown.ts）。
+		// private: 非公開にした。withdrawn: 取り下げた（写した会を消し、予定表も読まない）。本人が戻せる。
+		// 運営が非表示にしたものは null で、本人には戻せない
+		closedBySelf: text("closed_by_self", { enum: ["private", "withdrawn"] }),
 		// 使わなくなった列（壁は wallClosed で見る）
 		wallOpen: integer("wall_open", { mode: "boolean" })
 			.notNull()
@@ -298,7 +302,7 @@ export const blockedTitles = sqliteTable("blocked_titles", {
 	createdAt: timestamp("created_at").notNull().$defaultFn(now),
 });
 
-// 自分の会を載せないと、本人が決めた主催の X の ID（小文字、@ なし。/optout、src/lib/server/opt-out.ts）。
+// 自分の会を載せないと、本人が決めた主催の X の ID（小文字、@ なし。/takedown、src/lib/server/opt-out.ts）。
 // X でログインした本人だけが入れ、外せる。題・説明・告知にこの ID が書かれた会は、取り込みで写さない
 export const hostOptOuts = sqliteTable("host_opt_outs", {
 	x: text("x").primaryKey(),

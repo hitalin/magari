@@ -150,6 +150,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		calendarTried: actor.calendarUrl ? null : url.searchParams.get("calendar"),
 		// 運営が非表示にしている（公開のページは出ていない）
 		hidden: actor.hiddenAt !== null,
+		// 店・団体の本人が、自分で非公開にしたか取り下げた（/takedown/{handle} で戻せる）
+		closedBySelf: actor.closedBySelf,
 		wallOpen: !actor.wallClosed,
 		// ハコが入っている界隈と、団体が束ねているハコ
 		group: actor.groupId ? await getGroupRef(locals.db, actor.groupId) : null,

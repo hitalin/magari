@@ -461,7 +461,7 @@ async function importCalendar(
 				Object.assign(r, { startsAt: h.start, endsAt: h.end, allDay: false });
 		}
 	inheritInSeries(rows);
-	// 載せないと本人が決めた主催（/optout）の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
+	// 載せないと本人が決めた主催（/takedown）の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
 	for (let i = rows.length - 1; i >= 0; i--)
 		if (optedOut(rows[i], optOuts)) rows.splice(i, 1);
 	const kept = new Set(rows.map((r) => r.id as string));

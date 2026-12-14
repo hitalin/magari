@@ -82,7 +82,8 @@ export async function setHidden(
 	if (target.type === "actor") {
 		const rows = await db
 			.update(actors)
-			.set({ hiddenAt })
+			// 運営が決めたものにする（本人が非公開にしていたページも、本人には戻せなくなる）
+			.set({ hiddenAt, closedBySelf: null })
 			.where(eq(actors.handle, target.handle))
 			.returning({ id: actors.id });
 		return rows.length > 0;

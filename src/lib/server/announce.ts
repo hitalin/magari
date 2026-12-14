@@ -51,7 +51,7 @@ const hostsOf = (target: {
 export const isHostX = (target: AnnounceTarget, x: string | null): boolean =>
 	!!x && hostsOf(target).includes(x.toLowerCase());
 
-// 載せないと本人が決めた主催（/optout。xs は小文字の X の ID）の会か
+// 載せないと本人が決めた主催（/takedown。xs は小文字の X の ID）の会か
 export const optedOut = (
 	target: Parameters<typeof hostsOf>[0],
 	xs: ReadonlySet<string>,

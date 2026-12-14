@@ -25,7 +25,7 @@ let { data, form }: PageProps = $props();
 		{#if form?.stopped !== undefined}<p class="notice" role="status">載せないようにしました（消した会: {form.stopped} 件）。</p>{/if}
 		{#if form?.resumed}<p class="notice" role="status">元に戻しました。会は、次の取り込み（1 時間ほど）で戻ります。</p>{/if}
 		{#if !data.loggedIn}
-			<p class="text-sm"><a href="/login?next=%2Foptout" class="btn btn-primary" rel="nofollow">X でログインする</a></p>
+			<p class="text-sm"><a href="/login?next=%2Ftakedown" class="btn btn-primary" rel="nofollow">X でログインする</a></p>
 		{:else if !data.x}
 			<p class="text-sm text-muted">X をつないでいません。<a href="/me" class="underline underline-offset-2 hover:text-accent-ink">「自分」のページ</a>で X をつないでください。</p>
 		{:else if data.out}

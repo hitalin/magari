@@ -1,4 +1,4 @@
-// 「載せないで」を、主催本人がその場で決める（/optout）。運営は挟まらない。
+// 「載せないで」を、主催本人がその場で決める（/takedown）。運営は挟まらない。
 // X でログインした本人の X の ID を控え、その ID が題・説明・告知に書かれた、予定表から写した会を消して、以後は写さない
 import { and, eq, inArray, isNotNull, notLike, sql } from "drizzle-orm";
 import { optedOut } from "./announce.ts";

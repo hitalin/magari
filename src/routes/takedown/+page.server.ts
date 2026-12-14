@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 // 決められるのは、X でログインしている本人だけ。覚えてある X の ID は本人が書き換えられるので、
 // いまつないでいる X がその ID かを、X に聞いて確かめる
 async function verifiedX({ locals, request }: RequestEvent) {
-	const session = requireLogin(locals, "/optout");
+	const session = requireLogin(locals, "/takedown");
 	const x = session.user.xUsername;
 	if (!x)
 		return {
