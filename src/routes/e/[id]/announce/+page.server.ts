@@ -9,6 +9,7 @@ import {
 	MAX_REMOVALS,
 } from "#lib/server/announce.ts";
 import { warmCard } from "#lib/server/card.ts";
+import { checkX } from "#lib/server/claim.ts";
 import { actors, events } from "#lib/server/db/schema.ts";
 import { postFacts } from "#lib/server/import/normalize.ts";
 import { deleteMedia } from "#lib/server/media.ts";
@@ -79,6 +80,15 @@ export const actions: Actions = {
 			});
 		const ev = await open(locals, params.id);
 		const url = String((await request.formData()).get("url") ?? "").trim();
+		// 覚えてある X の ID は本人が書き換えられるので、主催本人として扱う前に、X に聞いて確かめる
+		if (ev.byHost) {
+			const no = await checkX(
+				locals,
+				request,
+				locals.session?.user.xUsername ?? "",
+			);
+			if (no) return fail(no.status, { url, error: no.error });
+		}
 		if (!parsePost(url))
 			return fail(400, {
 				url,
