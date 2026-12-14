@@ -17,6 +17,16 @@ let { data, form }: PageProps = $props();
 		なぜ載っているかは、<a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>と<a href="/eventers" class="underline underline-offset-2 hover:text-accent-ink">会を開く方へ</a>に書いています。
 	</p>
 
+	<!-- 本人と確かめられる店と主催は、連絡を待たずに自分で止められる。先にそちらへ案内する -->
+	<div class="panel mt-6 p-5 text-sm">
+		<p>取り下げは、ログインすれば自分でできます。運営の返事を待たずに、その場で止まります。</p>
+		<ul class="mt-2 list-disc space-y-1 pl-5">
+			{#if data.takedown !== ''}<li><strong>お店・団体の方</strong>: {#if data.takedown}<a href={data.takedown} class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">このページを非公開にする・取り下げる</a>{:else}店のページの「取り下げ」から{/if}（店の X か Misskey のアカウントで）</li>{/if}
+			<li><strong>会を開く方</strong>: <a href="/takedown" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">自分の会を載せない</a>（会に書かれている X のアカウントで）</li>
+		</ul>
+		<p class="mt-2 text-muted">そのアカウントでログインできないときや、ほかの立場の方は、下のフォームから連絡してください。</p>
+	</div>
+
 	{#if form?.sent}
 		<p class="panel mt-8 p-6">送信しました。内容を確認して、いただいた返信先にお返事します。</p>
 	{:else}

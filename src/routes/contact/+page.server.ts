@@ -1,14 +1,27 @@
 import { env } from "cloudflare:workers";
 import { fail } from "@sveltejs/kit";
 import { parseReportForm } from "#lib/report-form.ts";
+import { claimMisskey, claimX } from "#lib/server/claim.ts";
 import { createReport, notifyOperator } from "#lib/server/moderation.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 非公式ページの「引き取り」「取り下げ」リンクから来たときは、種別と対象を入れておく
-export const load: PageServerLoad = ({ url }) => ({
-	kind: url.searchParams.get("kind") ?? "takedown",
-	about: (url.searchParams.get("about") ?? "").slice(0, 200),
-});
+export const load: PageServerLoad = ({ url }) => {
+	const about = (url.searchParams.get("about") ?? "").slice(0, 200);
+	const handle = /^@([A-Za-z0-9_]+)$/.exec(about)?.[1];
+	return {
+		kind: url.searchParams.get("kind") ?? "takedown",
+		about,
+		// 対象が、店のアカウントを控えてあるページなら、そのページを止める画面へじかに案内する。
+		// 控えていないページ（""）は /takedown/{handle} がここへ送り返すので、店への案内を出さない。
+		// 対象がページでなければ null（店のページの「取り下げ」から、とだけ書く）
+		takedown: !handle
+			? null
+			: claimX(handle) || claimMisskey(handle)
+				? `/takedown/${handle}`
+				: "",
+	};
+};
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
