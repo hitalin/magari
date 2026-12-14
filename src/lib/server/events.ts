@@ -34,6 +34,7 @@ import {
 	type ShareMention,
 } from "#lib/types.ts";
 import { visibilitiesWhere } from "#lib/visibility.ts";
+import { MAX_REMOVALS } from "./announce.ts";
 import type { Db } from "./db/index.ts";
 import {
 	account,
@@ -62,6 +63,8 @@ function selectEvents(db: Db) {
 			// 写した会の告知の URL は、差し替えがあればそちら
 			url: sql<string | null>`coalesce(${events.urlOverride}, ${events.url})`,
 			source: events.source,
+			urlUnverified: events.urlUnverified,
+			urlRemovals: events.urlRemovals,
 			status: events.status,
 			visibility: events.visibility,
 			postedBySpace: events.postedBySpace,
@@ -224,6 +227,8 @@ function toDetail(
 		area: row.area,
 		url: row.url,
 		source: row.source,
+		urlUnverified: row.urlUnverified,
+		announceClosed: row.urlRemovals >= MAX_REMOVALS,
 		status: row.status,
 		visibility: row.visibility,
 		postedBySpace: row.postedBySpace,

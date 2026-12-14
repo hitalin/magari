@@ -2,7 +2,12 @@ import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { parsePost } from "#lib/post-embed.ts";
-import { isHostX, judgeAnnounce } from "#lib/server/announce.ts";
+import {
+	announceState,
+	isHostX,
+	judgeAnnounce,
+	MAX_REMOVALS,
+} from "#lib/server/announce.ts";
 import { warmCard } from "#lib/server/card.ts";
 import { actors, events } from "#lib/server/db/schema.ts";
 import { postFacts } from "#lib/server/import/normalize.ts";
@@ -15,7 +20,8 @@ const DAY_MS = 86_400_000;
 
 // 知らせを受け取るのは、予定表から写した、これからの会で、告知がまだポストでないもの。
 // もうポストが載っている会と、ハコの管理者や運営者が告知を差し替えた会は、ここからは替えられない（穴を埋めるだけ）。
-// X でログインしている主催本人だけは、載っている告知も替えられる（自分の会の告知は、本人が決める）
+// 確かめられていないポストが載っている会は別で、誰でも外せて、確かめられたポストで置き換えられる。
+// X でログインしている主催本人は、載っている告知も替えられる（自分の会の告知は、本人が決める）
 async function open(locals: App.Locals, id: string) {
 	const [ev] = await locals.db
 		.select({
@@ -23,6 +29,8 @@ async function open(locals: App.Locals, id: string) {
 			description: events.description,
 			url: events.url,
 			urlOverride: events.urlOverride,
+			urlUnverified: events.urlUnverified,
+			urlRemovals: events.urlRemovals,
 			startsAt: events.startsAt,
 			source: events.source,
 			hiddenAt: events.hiddenAt,
@@ -35,29 +43,36 @@ async function open(locals: App.Locals, id: string) {
 		.where(eq(events.id, id))
 		.limit(1);
 	const byHost = !!ev && isHostX(ev, locals.session?.user.xUsername ?? null);
+	const state = ev ? announceState(ev, byHost) : "closed";
 	if (
 		!ev?.source ||
 		ev.source.endsWith("/manual") ||
 		ev.hiddenAt ||
 		ev.startsAt.getTime() < Date.now() - DAY_MS ||
-		(!byHost && (ev.urlOverride || parsePost(ev.url)))
+		state === "closed"
 	)
 		error(404, "その間は見つからないか、告知を受け付けていません");
-	return { ...ev, byHost };
+	return { ...ev, byHost, state };
 }
+
+// 誰でも送れるので、同じ IP からは 1 分に 5 回まで。IP は保存しない
+const limited = async (ip: string) =>
+	!(await env.ANNOUNCE_LIMIT.limit({ key: ip })).success;
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const ev = await open(locals, params.id);
-	return { id: params.id, title: ev.title, byHost: ev.byHost };
+	return {
+		id: params.id,
+		title: ev.title,
+		byHost: ev.byHost,
+		// いま載っている、確かめられていない告知（外せる）
+		unverified: ev.urlUnverified ? ev.urlOverride : null,
+	};
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, params, url: here, getClientAddress }) => {
-		// 誰でも送れるので、同じ IP からは 1 分に 5 回まで。IP は保存しない
-		const { success } = await env.ANNOUNCE_LIMIT.limit({
-			key: getClientAddress(),
-		});
-		if (!success)
+	set: async ({ request, locals, params, url: here, getClientAddress }) => {
+		if (await limited(getClientAddress()))
 			return fail(429, {
 				url: "",
 				error: "少し休んでから、また送ってください",
@@ -74,31 +89,69 @@ export const actions: Actions = {
 		const verdict = judgeAnnounce(ev, post, ev.byHost);
 		if (verdict === "reject")
 			return fail(400, { url, error: "閲覧注意のポストは載せられません" });
+		// 確かめられていない告知を、また確かめられないポストで貼り替え合わない
+		if (ev.state === "unverified" && verdict !== "accept")
+			return fail(400, {
+				url,
+				error:
+					"いまの告知を置き換えられるのは、主催かお店が、この会の日付か名前を書いているポストだけです。いまの告知が違うときは、上のボタンで外してください",
+			});
 
 		// 告知にして、画像をフライヤーに、本文の時刻と料金を控える。
-		// 主催かハコのポストで、この会のことと確かめられなくても、そのまま載せる
+		// 主催かハコのポストで、この会のことと確かめられなくても、そのまま載せる（確かめられていない印を付ける）
 		const coverKey = post.image
 			? await putImageFlyer(env.MEDIA, env.IMAGES, params.id, post.image)
 			: null;
 		const facts = postFacts(post.text);
+		// 確かめられていない告知を置き換えるときは、そのフライヤーも残さない
+		const recover = !!coverKey || ev.urlUnverified;
 		await locals.db
 			.update(events)
 			.set({
 				urlOverride: url,
 				flyerUrl: url,
 				postFacts: Object.keys(facts).length ? facts : null,
-				...(coverKey ? { coverKey } : {}),
+				urlUnverified: verdict === "unverified",
+				// 主催本人が決めたら、外された回数は数え直す
+				...(ev.byHost ? { urlRemovals: 0 } : {}),
+				...(recover ? { coverKey } : {}),
 			})
 			.where(eq(events.id, params.id));
-		if (coverKey && ev.coverKey && ev.coverKey !== coverKey)
+		if (recover && ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);
 		warmCard(locals.db, params.id, here.origin);
-		// 確かめられなかったものは、あとから見られるよう運営に知らせる（送るのは会のページだけ。することは無くてよい）
-		if (verdict === "unverified") {
+		redirect(303, `/e/${params.id}`);
+	},
+	// 確かめられていない告知を外す。予定表から拾った URL に戻り、フライヤーも外れ、また誰でも載せられる
+	remove: async ({ locals, params, url: here, getClientAddress }) => {
+		if (await limited(getClientAddress()))
+			return fail(429, {
+				url: "",
+				error: "少し休んでから、また送ってください",
+			});
+		const ev = await open(locals, params.id);
+		if (!ev.urlUnverified)
+			error(404, "その間は見つからないか、告知を受け付けていません");
+		const urlRemovals = ev.urlRemovals + 1;
+		await locals.db
+			.update(events)
+			.set({
+				urlOverride: null,
+				flyerUrl: null,
+				postFacts: null,
+				coverKey: null,
+				urlUnverified: false,
+				urlRemovals,
+			})
+			.where(eq(events.id, params.id));
+		if (ev.coverKey) await deleteMedia(env.MEDIA, ev.coverKey);
+		warmCard(locals.db, params.id, here.origin);
+		// 貼り替え合いになった会は、受け付けを閉じて運営に知らせる（送るのは会のページだけ）
+		if (urlRemovals >= MAX_REMOVALS) {
 			const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
 			await postWebhook(
 				REPORT_WEBHOOK_URL,
-				`まがりに、確かめられなかった告知が載りました\n${here.origin}/e/${params.id}`,
+				`まがりで、告知が ${MAX_REMOVALS} 回外された会の受け付けを閉じました\n${here.origin}/e/${params.id}/url`,
 			);
 		}
 		redirect(303, `/e/${params.id}`);

@@ -1,6 +1,7 @@
 // 写した会の告知のポストは、誰でも知らせられる（/e/{id}/announce。ログインは要らず、誰が知らせたかは残さない）。
 // 知らされたポストは、閲覧注意のものを除いて、そのまま告知にする（善意を信じる。見てから載せると、見る人の手が回らない）。
-// 「その会の告知らしい」と機械が確かめられなかったものは、載せたうえで運営に知らせる
+// 「その会の告知らしい」と機械が確かめられなかったものは、誰でも外せて、確かめられたポストで置き換えられる（載せるのと同じ軽さで戻せる）
+import { parsePost } from "../post-embed.ts";
 import { fold, hostHandles, xProfile } from "./import/normalize.ts";
 import type { PostRead } from "./post-flyer.ts";
 
@@ -62,4 +63,26 @@ export function judgeAnnounce(
 	return about(target, `${post.text}\n${post.quoted?.text ?? ""}`)
 		? "accept"
 		: "unverified";
+}
+
+// 確かめられなかった告知が、1 つの会でこの回数外されたら、知らせを受け付けなくなる（貼り替え合いを止めて、運営に知らせる）
+export const MAX_REMOVALS = 3;
+
+// 会が知らせを受け付けるか。
+// open: 告知がまだポストでない（誰でも載せられる）。主催本人は、載っている告知も替えられる
+// unverified: 確かめられていないポストが載っている（誰でも外せて、確かめられたポストで置き換えられる）
+// closed: もうポストが載っているか、ハコの管理者や運営者が差し替えたか、外され過ぎた
+export function announceState(
+	ev: {
+		url: string | null;
+		urlOverride: string | null;
+		urlUnverified: boolean;
+		urlRemovals: number;
+	},
+	byHost: boolean,
+): "open" | "unverified" | "closed" {
+	if (byHost) return "open";
+	if (ev.urlRemovals >= MAX_REMOVALS) return "closed";
+	if (ev.urlOverride) return ev.urlUnverified ? "unverified" : "closed";
+	return parsePost(ev.url) ? "closed" : "open";
 }

@@ -44,6 +44,10 @@ export type EventDetail = EventSummary & {
 	description: string | null;
 	url: string | null;
 	source: string | null;
+	// 写した会の告知が、誰かが知らせた、主催やお店のものと確かめられていないポスト（誰でも外せる）
+	urlUnverified: boolean;
+	// 告知が外され過ぎて、知らせを受け付けていない
+	announceClosed: boolean;
 	locationAddress: string | null;
 	locationVisibility: "public" | "attendees";
 	feeText: string | null;

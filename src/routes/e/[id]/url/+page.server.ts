@@ -73,7 +73,14 @@ export const actions: Actions = {
 		await locals.db
 			.update(events)
 			// 空に戻したら、次の取り込みが予定表から拾った告知のフライヤーを写し直す
-			.set({ urlOverride: url || null, coverKey, flyerUrl: null })
+			// 人が見て決めたので、確かめられていない印と、外された回数は消す（知らせをまた受け付ける）
+			.set({
+				urlOverride: url || null,
+				coverKey,
+				flyerUrl: null,
+				urlUnverified: false,
+				urlRemovals: 0,
+			})
 			.where(eq(events.id, params.id));
 		if (ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);

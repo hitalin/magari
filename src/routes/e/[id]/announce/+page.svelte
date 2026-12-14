@@ -21,7 +21,16 @@ let { data, form }: PageProps = $props();
 		<li>入れるのは、主催かお店が、この会について出しているポストだけにしてください。</li>
 	</ul>
 
-	<form method="POST" class="mt-8 space-y-4 border-t border-line pt-6">
+	{#if data.unverified}
+		<div class="mt-8 border-t border-line pt-6">
+			<h2 class="text-sm">いま載っている告知</h2>
+			<p class="mt-1 text-xs text-muted">誰かが知らせてくれたポストで、主催やお店のものとは確かめられていません。この会の告知でなければ、外してください（誰でも外せます）。主催かお店が、この会の日付か名前を書いているポストを下に入れると、置き換わります。</p>
+			<p class="mt-3 break-all text-sm"><a href={data.unverified} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">{data.unverified}</a></p>
+			<form method="POST" action="?/remove" class="mt-3"><button type="submit" class="btn text-xs">この告知を外す</button></form>
+		</div>
+	{/if}
+
+	<form method="POST" action="?/set" class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<label class="block text-sm">
 			<span class="text-muted">告知のポストの URL</span>

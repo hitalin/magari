@@ -167,6 +167,13 @@ export const events = sqliteTable(
 		// 写した会の告知の URL を、ハコの管理者か運営者が差し替えたもの。入っていれば url の代わりに出す。
 		// 取り込みは触らない（url は予定表の説明から拾うので、毎時書き戻される）
 		urlOverride: text("url_override"),
+		// url_override が、誰かが知らせた、機械では確かめられなかったポスト（src/lib/server/announce.ts）。
+		// 誰でも外せて、確かめられたポストで置き換えられる
+		urlUnverified: integer("url_unverified", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		// 確かめられなかった告知が外された回数。3 回で、知らせを受け付けなくなる（貼り替え合いを止める）
+		urlRemovals: integer("url_removals").notNull().default(0),
 		feeText: text("fee_text"),
 		coverKey: text("cover_key"),
 		// 写した会で、フライヤーを写した（写そうとした）告知の URL。url がここと違えば、取り込みが写し直す。

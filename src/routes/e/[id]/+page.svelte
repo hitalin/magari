@@ -62,7 +62,8 @@ const embed = $derived(postEmbed(event.url));
 const canAnnounce = $derived(
 	!!event.source &&
 		!event.source.endsWith("/manual") &&
-		!embed &&
+		!event.announceClosed &&
+		(!embed || event.urlUnverified) &&
 		new Date(event.startsAt).getTime() > Date.now() - 86_400_000,
 );
 // 写した会の告知の URL を差し替えられる人（その会のハコの管理者と運営者）
@@ -327,14 +328,15 @@ async function printFlyer() {
 			{#if embed}
 				<PostEmbed {embed}>
 					<!-- 本人が載せた会でなければ、そう書く -->
-					{#if event.source || event.postedBySpace}
+					{#if !canAnnounce && (event.source || event.postedBySpace)}
 						<p class="mt-2 text-xs leading-relaxed text-dim">主催の告知として載っているポストです（ご本人が載せたものではありません）。違っているときや、外してほしいときは<a href="/contact?kind=takedown&about=/e/{event.id}" class="underline underline-offset-2 hover:text-accent-ink">運営に連絡</a>してください。</p>
 					{/if}
 				</PostEmbed>
 			{/if}
 			{#if canGroup}<p class="mt-4 text-sm"><a href="/e/{event.id}/group" class="underline underline-offset-2 hover:text-accent-ink">{event.group ? '界隈を変える・外す' : '界隈に入れる'}</a></p>{/if}
-			<!-- 写した会で、告知がまだポストでなければ、誰でも知らせられる -->
-			{#if canAnnounce}<p class="mt-4 text-sm"><a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">告知のポストを知っていたら、教えてください</a></p>{/if}
+			<!-- 写した会で、告知がまだポストでなければ、誰でも知らせられる。確かめられていないポストが載っていれば、誰でも外せる（埋め込みやフライヤーが出なくても見えるよう、埋め込みの外に置く） -->
+			{#if canAnnounce && embed}<p class="mt-4 text-xs leading-relaxed text-dim">告知とフライヤーは、誰かが知らせてくれたポストのものです（主催やお店のポストとは確かめられていません）。この会の告知でなければ、<a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">外せます</a>。</p>
+			{:else if canAnnounce}<p class="mt-4 text-sm"><a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">告知のポストを知っていたら、教えてください</a></p>{/if}
 			{#if canReplaceUrl}<p class="mt-4 text-sm"><a href="/e/{event.id}/url" class="underline underline-offset-2 hover:text-accent-ink">告知の URL を差し替える</a></p>{/if}
 			<!-- まがりは載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">

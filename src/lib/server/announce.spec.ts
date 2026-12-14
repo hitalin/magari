@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHostX, judgeAnnounce } from "./announce";
+import { announceState, isHostX, judgeAnnounce } from "./announce";
 
 const event = {
 	title: "漢検忘年会（昼）",
@@ -111,5 +111,47 @@ describe("isHostX", () => {
 		expect(isHostX(event, "EBE_Nippori")).toBe(false);
 		expect(isHostX(event, "stranger")).toBe(false);
 		expect(isHostX(event, null)).toBe(false);
+	});
+});
+
+describe("announceState", () => {
+	const ev = {
+		url: "https://x.com/mio_myullkkr",
+		urlOverride: null,
+		urlUnverified: false,
+		urlRemovals: 0,
+	};
+	const postUrl = "https://x.com/mio_myullkkr/status/1";
+	it("告知がまだポストでなければ、誰でも載せられる", () => {
+		expect(announceState(ev, false)).toBe("open");
+		expect(announceState({ ...ev, url: null }, false)).toBe("open");
+	});
+	it("もうポストが載っている会と、差し替えてある会は、受け付けない", () => {
+		expect(announceState({ ...ev, url: postUrl }, false)).toBe("closed");
+		expect(announceState({ ...ev, urlOverride: postUrl }, false)).toBe(
+			"closed",
+		);
+	});
+	it("確かめられていないポストが載っている会は、外すか、確かめられたポストで置き換えられる", () => {
+		expect(
+			announceState(
+				{ ...ev, urlOverride: postUrl, urlUnverified: true },
+				false,
+			),
+		).toBe("unverified");
+	});
+	it("3 回外された会は、もう受け付けない", () => {
+		expect(announceState({ ...ev, urlRemovals: 3 }, false)).toBe("closed");
+		expect(
+			announceState(
+				{ ...ev, urlOverride: postUrl, urlUnverified: true, urlRemovals: 3 },
+				false,
+			),
+		).toBe("closed");
+	});
+	it("主催本人は、どの会でも替えられる", () => {
+		expect(
+			announceState({ ...ev, urlOverride: postUrl, urlRemovals: 3 }, true),
+		).toBe("open");
 	});
 });
