@@ -18,28 +18,22 @@ export const areaFilter = $state({ value: [] as string[], query: "" });
 export const wallView = $state({ ...WALL_DEFAULT });
 export const spaceSort = $state({ value: "many" as SpaceSort });
 
-// 言葉で絞る（自由な一言に合う会を Clef が読む。src/lib/server/match.ts）。text は入力欄、result は送って返ってきた結果。
-// 読むたびに Workers AI の枠を使うので、打つたびでなく送ったときだけ読み、ブラウザには覚えない（開き直したら絞らない）
+// 言葉で絞る（自由な一言に合う会を Clef が読む。src/lib/server/match.ts）。欄は検索と同じ 1 つ（areaFilter.query）で、
+// 打っている間は語句で絞り、送ったときだけ言葉として読む（読むたびに Workers AI の枠を使うので、打つたびには読まない）。
+// result は送って返ってきた結果。欄の言葉が送ったときのままの間だけ効き、書き直せば語句の絞り込みに戻る
 export const wishFilter = $state({
-	text: "",
 	state: "idle" as "idle" | "reading" | "error",
 	result: null as { wish: string; ids: Set<string>; days: number } | null,
 });
 export async function readWish() {
-	const wish = wishFilter.text.trim();
-	if (!wish) {
-		wishFilter.result = null;
-		wishFilter.state = "idle";
-		return;
-	}
+	const wish = areaFilter.query.trim();
+	if (!wish) return;
 	wishFilter.state = "reading";
 	const res = await fetch("/api/events/match", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({ wish }),
 	}).catch(() => null);
-	// 待つあいだに書き直されていたら、あとの結果に任せる
-	if (wish !== wishFilter.text.trim()) return;
 	if (!res?.ok) {
 		wishFilter.state = "error";
 		return;
@@ -48,9 +42,14 @@ export async function readWish() {
 	wishFilter.result = { wish, ids: new Set(ids), days };
 	wishFilter.state = "idle";
 }
+// いま効いている、言葉で絞った結果
+export const wishResult = () =>
+	wishFilter.result?.wish === areaFilter.query.trim()
+		? wishFilter.result
+		: null;
 // 言葉で絞っていれば、合うと読まれた会だけ
 export const inWish = <T extends { id: string }>(items: T[]): T[] => {
-	const { result } = wishFilter;
+	const result = wishResult();
 	return result ? items.filter((i) => result.ids.has(i.id)) : items;
 };
 
@@ -70,7 +69,8 @@ export function restoreFilters() {
 export function saveFilters() {
 	const entries: [string, string | false][] = [
 		[AREA_KEY, areaFilter.value.length > 0 && JSON.stringify(areaFilter.value)],
-		[QUERY_KEY, areaFilter.query.trim() && areaFilter.query],
+		// 言葉で絞っている間の文は覚えない（開き直すと結果が無く、語句として何にも当たらない）
+		[QUERY_KEY, !wishResult() && areaFilter.query.trim() && areaFilter.query],
 		[
 			WALL_KEY,
 			JSON.stringify(wallView) !== JSON.stringify(WALL_DEFAULT) &&
@@ -97,14 +97,16 @@ export const inQuery = <T>(
 	items: T[],
 	text: (item: T) => (string | null | undefined)[],
 ): T[] =>
-	areaFilter.query.trim()
+	areaFilter.query.trim() && !wishResult()
 		? items.filter((i) => matchesQuery(areaFilter.query, text(i)))
 		: items;
 
-// 絞った結果が空のときの題。検索語があればそれを、会の一覧（events）で言葉で絞っていればそれを、無ければ fallback
-export const emptyTitle = (fallback: string, events = false): string =>
-	areaFilter.query.trim()
-		? `「${areaFilter.query.trim()}」は見つかりませんでした。`
-		: events && wishFilter.result
-			? `「${wishFilter.result.wish}」に合いそうな間は見つかりませんでした。`
+// 絞った結果が空のときの題。言葉で絞っていれば（効くのは会の一覧だけ。events）それを、検索語があればそれを、無ければ fallback
+export const emptyTitle = (fallback: string, events = false): string => {
+	const query = areaFilter.query.trim();
+	if (wishResult())
+		return events
+			? `「${query}」に合いそうな間は見つかりませんでした。`
 			: fallback;
+	return query ? `「${query}」は見つかりませんでした。` : fallback;
+};

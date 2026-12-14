@@ -6,6 +6,7 @@ import {
 	restoreFilters,
 	saveFilters,
 	wishFilter,
+	wishResult,
 } from "#lib/area-filter.svelte.ts";
 import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
@@ -151,6 +152,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 );
 // 言葉で絞れるのは会だけ（ハコの一覧には出さない）
 const wishable = $derived(page.url.pathname !== "/spaces");
+const wish = $derived(wishResult());
 </script>
 
 <svelte:window onscroll={onScroll} ononline={checkOnline} onoffline={checkOnline} onsubmit={markBusy} onpageshow={clearBusy} />
@@ -220,33 +222,31 @@ const wishable = $derived(page.url.pathname !== "/spaces");
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
 	{#if filterItems}
-		<!-- 狭い画面では検索を上、エリアを下。広い画面ではエリアの右に検索 -->
-		<div class="mt-4 flex flex-col gap-3 sm:flex-row-reverse sm:items-start sm:justify-between sm:gap-6">
-			<div class="flex flex-col gap-2 sm:items-end">
-				<div class="flex flex-col gap-2 sm:flex-row">
-					<input type="search" class="input py-1.5 text-base sm:w-44 sm:py-1 sm:text-sm" placeholder="名前や場所で探す" aria-label="名前や場所で探す" bind:value={areaFilter.query} />
-					{#if wishable}
-						<!-- 言葉で絞る。読むのは送ったときだけ（打つたびには読まない）。空にして送るか × で消すと、絞るのをやめる -->
-						<form onsubmit={(e) => { e.preventDefault(); readWish(); }}>
-							<input type="search" class="input py-1.5 text-base sm:w-64 sm:py-1 sm:text-sm" maxlength="200" enterkeyhint="search" placeholder="言葉で探す: 静かに一人で飲める所" aria-label="どんな間を探しているか、言葉で" bind:value={wishFilter.text} oninput={() => { if (!wishFilter.text) readWish(); }} />
-						</form>
-					{/if}
-				</div>
+		<!-- 探す欄は 1 つ。チャットの入力欄のように横いっぱいの 1 行を使い、エリアはその下。
+			打っている間は語句で絞り、会の一覧では、送る（Enter か右のボタン）と言葉として読んで絞る（wishFilter） -->
+		<form class="mt-4" onsubmit={(e) => { e.preventDefault(); if (wishable) readWish(); }}>
+			<div class="relative">
+				<input type="search" class="input rounded-full py-3 text-base {wishable ? 'pr-13' : ''}" maxlength="200" enterkeyhint="search" placeholder={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} bind:value={areaFilter.query} oninput={() => { if (wishFilter.state === 'error') wishFilter.state = 'idle'; }} />
 				{#if wishable}
-					<p class="text-xs text-muted empty:hidden" role="status">
-						{#if wishFilter.state === 'reading'}
-							読んでいます…
-						{:else if wishFilter.state === 'error'}
-							いまは読めませんでした。少し置いて、もう一度試してください。
-						{:else if wishFilter.result}
-							「{wishFilter.result.wish}」に合いそうな間は、この先 {wishFilter.result.days} 日に {wishFilter.result.ids.size} 件。
-						{/if}
-					</p>
+					<button class="absolute top-1/2 right-1.5 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-accent text-bg transition disabled:opacity-40" disabled={!areaFilter.query.trim() || wishFilter.state === 'reading'} aria-label="言葉として読んで探す" title="言葉として読んで探す">
+						<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+					</button>
 				{/if}
 			</div>
-			<div class="min-w-0 sm:flex-1">
-				<AreaFilter items={filterItems} bind:value={areaFilter.value} />
-			</div>
+			{#if wishable}
+				<p class="mt-2 px-4 text-xs text-muted empty:hidden" role="status">
+					{#if wishFilter.state === 'reading'}
+						読んでいます…
+					{:else if wishFilter.state === 'error'}
+						いまは読めませんでした。少し置いて、もう一度試してください。
+					{:else if wish}
+						「{wish.wish}」に合いそうな間は、この先 {wish.days} 日に {wish.ids.size} 件。
+					{/if}
+				</p>
+			{/if}
+		</form>
+		<div class="mt-3">
+			<AreaFilter items={filterItems} bind:value={areaFilter.value} />
 		</div>
 	{/if}
 	{@render children()}
