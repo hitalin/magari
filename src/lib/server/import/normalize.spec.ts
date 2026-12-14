@@ -7,6 +7,7 @@ import {
 	describedTitle,
 	expandOccurrences,
 	hostHandleUrl,
+	inferStoreHours,
 	inheritInSeries,
 	parseEdenTitle,
 	plainDescription,
@@ -530,5 +531,46 @@ describe("inheritInSeries", () => {
 		inheritInSeries(rows);
 		expect(rows[0].url).toBe("https://shop.example/");
 		expect(rows[0].feeText).toBeNull();
+	});
+});
+
+describe("inferStoreHours", () => {
+	// JST の時刻で、時刻の分かっている会を作る
+	const timed = (title: string, from: string, to: string | null, n: number) =>
+		Array.from({ length: n }, (_, i) => {
+			const day = `2026-12-${String(10 + i).padStart(2, "0")}`;
+			return {
+				title,
+				start: new Date(`${day}T${from}:00+09:00`),
+				end: to ? new Date(`${day}T${to}:00+09:00`) : null,
+			};
+		});
+	it("時刻の分かっている会でいちばん多い時間を、店の営業時間とみなす", () => {
+		expect(
+			inferStoreHours([
+				...timed("バー", "17:00", "22:00", 5),
+				...timed("バー", "18:00", "23:00", 4),
+				...timed("昼カフェ", "13:00", "17:00", 3),
+			]),
+		).toEqual({ hours: ["17:00", "22:00"], dayHours: ["13:00", "17:00"] });
+	});
+	it("日をまたぐ営業は、終わりを翌日の時刻で返す", () => {
+		const late = timed("バー", "20:00", "23:00", 3).map((e) => ({
+			...e,
+			end: new Date(e.start.getTime() + 6 * 3_600_000),
+		}));
+		expect(inferStoreHours(late)).toEqual({ hours: ["20:00", "02:00"] });
+	});
+	it("会が少ない、時間がばらばら、終わりが無いときは決めない", () => {
+		expect(inferStoreHours(timed("バー", "18:00", "23:00", 2))).toBeNull();
+		expect(
+			inferStoreHours([
+				...timed("バー", "17:00", "22:00", 3),
+				...timed("バー", "18:00", "23:00", 3),
+				...timed("バー", "19:00", "24:00", 3),
+			]),
+		).toBeNull();
+		expect(inferStoreHours(timed("バー", "18:00", null, 5))).toBeNull();
+		expect(inferStoreHours([])).toBeNull();
 	});
 });

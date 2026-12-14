@@ -44,8 +44,18 @@ export async function notifyOperator(
 	origin: string,
 	report: Pick<ParsedReport, "kind" | "about">,
 ): Promise<void> {
+	await postWebhook(
+		webhookUrl,
+		`まがりに連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/reports`,
+	);
+}
+
+// 運営の Webhook へ 1 行送る。失敗しても呼んだ側は止めない
+export async function postWebhook(
+	webhookUrl: string | undefined,
+	text: string,
+): Promise<void> {
 	if (!webhookUrl) return;
-	const text = `まがりに連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/reports`;
 	try {
 		const res = await fetch(webhookUrl, {
 			method: "POST",
@@ -53,10 +63,10 @@ export async function notifyOperator(
 			// Discord は content、Slack は text を読む
 			body: JSON.stringify({ content: text, text }),
 		});
-		if (!res.ok) console.error(`notifyOperator: HTTP ${res.status}`);
+		if (!res.ok) console.error(`postWebhook: HTTP ${res.status}`);
 	} catch (e) {
-		// 通知が失敗しても、連絡そのものは受け付ける（/admin/reports には残っている）
-		console.error(`notifyOperator: ${e}`);
+		// 通知が失敗しても、呼んだ側は続ける（連絡は /admin/reports に残っている）
+		console.error(`postWebhook: ${e}`);
 	}
 }
 

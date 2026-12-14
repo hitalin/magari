@@ -1,0 +1,1 @@
+ALTER TABLE `actors` ADD `calendar_fails` integer DEFAULT 0 NOT NULL;

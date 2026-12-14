@@ -112,6 +112,38 @@ export function storeHoursFor(
 	return { start, end };
 }
 
+// 営業時間の控え（sources.ts の storeHours）の無い店は、時刻の分かっている会でいちばん多い時間を営業時間とみなす。
+// 会が 3 つに満たない、いちばん多い時間が 4 割に届かない（ばらばら）ときは決めない（時刻の無い会は終日のまま）
+const INFER_MIN = 3;
+const INFER_SHARE = 0.4;
+export function inferStoreHours(
+	timed: { title: string; start: Date; end: Date | null }[],
+): StoreHours | null {
+	const hm = (min: number) =>
+		`${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+	const common = (list: typeof timed): [string, string] | null => {
+		const counts = new Map<string, number>();
+		for (const e of list) {
+			if (!e.end) continue;
+			const start =
+				Math.floor((e.start.getTime() + JST_OFFSET_MS) / 60_000) % 1440;
+			const span = (e.end.getTime() - e.start.getTime()) / 60_000;
+			if (span <= 0 || span >= 1440) continue;
+			const key = `${hm(start)}-${hm(start + span)}`;
+			counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+		const [top] = [...counts].sort((a, b) => b[1] - a[1]);
+		if (!top || top[1] < INFER_MIN || top[1] < list.length * INFER_SHARE)
+			return null;
+		const [from, to] = top[0].split("-");
+		return [from, to];
+	};
+	const hours = common(timed.filter((e) => !/昼/.test(e.title)));
+	if (!hours) return null;
+	const dayHours = common(timed.filter((e) => /昼/.test(e.title)));
+	return dayHours ? { hours, dayHours } : { hours };
+}
+
 // 説明文のタグを落として、素の文にする。改行は残す。リンクだけの説明は使わない
 export function descriptionText(description: string | null): string | null {
 	if (!description || /^<a href/.test(description)) return null;

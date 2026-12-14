@@ -24,6 +24,7 @@ import { deleteMedia } from "../media.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
 import { putPostFlyer } from "../post-flyer.ts";
 import { setHeaderKey } from "../spaces.ts";
+import { alertCalendar, shouldAlert } from "./alert.ts";
 import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
 import {
@@ -34,6 +35,7 @@ import {
 	descriptionText,
 	expandOccurrences,
 	hostHandleUrl,
+	inferStoreHours,
 	inheritInSeries,
 	type PostFacts,
 	parseEdenTitle,
@@ -315,7 +317,13 @@ async function importCalendar(
 			.map((e) => `${e.uid}:${e.recurrenceId?.toISOString()}`),
 	);
 	const now = new Date();
-	const rows: (Row & { title: string; fallbackUrl: boolean })[] = [];
+	const rows: (Row & {
+		title: string;
+		startsAt: Date;
+		fallbackUrl: boolean;
+	})[] = [];
+	// 時刻が分からず終日のままの会（rows の位置）。営業時間の控えの無い店だけ
+	const waiting: number[] = [];
 	// 前の取り込みで、告知のポストの本文から読んだ時刻と料金（copyPostFlyers）。告知がそのポストのあいだ使う
 	const facts = new Map(
 		(
@@ -356,8 +364,15 @@ async function importCalendar(
 			let start = occ.start;
 			let end = occ.end;
 			let allDay = ev.allDay;
-			if (src.id.startsWith("eden")) {
-				const t = parseEdenTitle(ev.summary, occ.start);
+			// 題に書かれた時刻（「13-17 ◯◯カフェ」）。エデンの書き方で、ほかの店は、時刻の無い予定の、
+			// 「:」か「時」のある書き方だけを読む（「1-2月の予定」を時刻にしない）
+			const t = parseEdenTitle(ev.summary, occ.start);
+			if (
+				src.id.startsWith("eden") ||
+				(ev.allDay &&
+					t.start &&
+					/[:：時]/.test(ev.summary.replace(t.title, "")))
+			) {
 				title = t.title;
 				if (t.start) {
 					start = t.start;
@@ -392,7 +407,7 @@ async function importCalendar(
 					start = h.start;
 					end = h.end;
 					allDay = false;
-				}
+				} else if (!src.storeHours) waiting.push(rows.length);
 			}
 			// 場のエリア > 会場文字列の都道府県
 			const area = src.area ?? detectArea(ev.location) ?? null;
@@ -420,6 +435,25 @@ async function importCalendar(
 		}
 	}
 
+	// 営業時間の控えの無い店は、時刻の分かっている会から営業時間を推し量って、時刻の無い会を置く
+	const inferred =
+		waiting.length > 0 &&
+		inferStoreHours(
+			rows
+				.filter((r) => !r.allDay)
+				.map((r) => ({
+					title: r.title,
+					start: r.startsAt,
+					end: r.endsAt ?? null,
+				})),
+		);
+	if (inferred)
+		for (const i of waiting) {
+			const r = rows[i];
+			const h = storeHoursFor(r.title, r.startsAt, inferred);
+			if (h)
+				Object.assign(r, { startsAt: h.start, endsAt: h.end, allDay: false });
+		}
 	inheritInSeries(rows);
 
 	// D1 は 1 文の bind 変数が 100 までなので、1 行ずつの upsert を batch で送る
@@ -755,12 +789,16 @@ export async function runImports(
 			url: actors.url,
 			region: actors.region,
 			calendarUrl: actors.calendarUrl,
+			calendarFails: actors.calendarFails,
 		})
 		.from(actors)
 		.where(isNotNull(actors.calendarUrl));
+	const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
 	for (const actor of connected) {
 		if (blocked.has(actor.handle) || !actor.calendarUrl) continue;
 		const src = sourceOf(actor);
+		// 続けて読めなかった回数。読めたら戻し、続いたら運営に知らせる
+		let fails = 0;
 		try {
 			results.push(
 				await importCalendar(
@@ -782,7 +820,20 @@ export async function runImports(
 				deleted: 0,
 				error: String(e),
 			});
+			fails = actor.calendarFails + 1;
+			if (shouldAlert(fails))
+				await alertCalendar(
+					REPORT_WEBHOOK_URL,
+					env.PUBLIC_ORIGIN,
+					actor.handle,
+					fails,
+				);
 		}
+		if (fails !== actor.calendarFails)
+			await db
+				.update(actors)
+				.set({ calendarFails: fails })
+				.where(eq(actors.id, actor.id));
 	}
 	await copyPostFlyers(db).catch((e) => console.error(`flyers: ${e}`));
 	return results;
