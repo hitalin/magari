@@ -67,7 +67,7 @@ const WORDS = [
 </script>
 
 <svelte:head>
-	<title>◱ | 今日も、誰かが開けている。</title>
+	<title>まがり</title>
 	<meta name="description" content="今日も、誰かが開けている。行ってもいい。ひとこと書けば、開けられる。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
