@@ -331,6 +331,7 @@ async function importCalendar(
 				.select({
 					id: events.id,
 					url: events.flyerUrl,
+					override: events.urlOverride,
 					facts: events.postFacts,
 				})
 				.from(events)
@@ -393,7 +394,9 @@ async function importCalendar(
 				hostHandleUrl(`${ev.summary}\n${text ?? ""}`);
 			const url = announced ?? officialUrl(src.actor);
 			const known = facts.get(id);
-			const posted: PostFacts = (known?.url === url && known.facts) || {};
+			// 告知が、読んだポストのまま（予定表の告知か、知らされて載せた告知）のあいだ使う
+			const posted: PostFacts =
+				(known?.url === (known?.override ?? url) && known.facts) || {};
 			// 時刻の無い 1 日の会は、説明か告知のポストに書かれた時刻か、店の営業時間に置く（複数日にまたがる会は終日のまま）
 			if (allDay && end && end.getTime() - start.getTime() === DAY_MS) {
 				const at = (min: number) => new Date(start.getTime() + min * 60_000);

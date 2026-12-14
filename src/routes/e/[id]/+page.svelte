@@ -58,6 +58,13 @@ const canGroup = $derived(
 );
 // 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
 const embed = $derived(postEmbed(event.url));
+// 写した、これからの会で、告知がまだポストでなければ、誰でも告知のポストを知らせられる（/e/{id}/announce）
+const canAnnounce = $derived(
+	!!event.source &&
+		!event.source.endsWith("/manual") &&
+		!embed &&
+		new Date(event.startsAt).getTime() > Date.now() - 86_400_000,
+);
 // 写した会の告知の URL を差し替えられる人（その会のハコの管理者と運営者）
 const canReplaceUrl = $derived(
 	!!event.source &&
@@ -326,6 +333,8 @@ async function printFlyer() {
 				</PostEmbed>
 			{/if}
 			{#if canGroup}<p class="mt-4 text-sm"><a href="/e/{event.id}/group" class="underline underline-offset-2 hover:text-accent-ink">{event.group ? '界隈を変える・外す' : '界隈に入れる'}</a></p>{/if}
+			<!-- 写した会で、告知がまだポストでなければ、誰でも知らせられる -->
+			{#if canAnnounce}<p class="mt-4 text-sm"><a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">告知のポストを知っていたら、教えてください</a></p>{/if}
 			{#if canReplaceUrl}<p class="mt-4 text-sm"><a href="/e/{event.id}/url" class="underline underline-offset-2 hover:text-accent-ink">告知の URL を差し替える</a></p>{/if}
 			<!-- まがりは載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">

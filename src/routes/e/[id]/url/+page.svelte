@@ -21,6 +21,24 @@ let { data, form }: PageProps = $props();
 	</ul>
 	{#if data.imported}<p class="mt-3 break-all text-xs text-dim">予定表から拾った URL: {data.imported}</p>{/if}
 
+	{#if data.candidates.length}
+		<div class="mt-8 border-t border-line pt-6">
+			<h2 class="text-sm">知らされた告知</h2>
+			<p class="mt-1 text-xs text-muted">誰かが「この会の告知」として知らせてくれたポストです。主催やお店のポストと確かめられなかったので、まだ載せていません。開いて確かめ、合っていれば載せてください。どれも違えば、下の欄をそのまま保存すると片づきます。</p>
+			<ul class="mt-3 space-y-2">
+				{#each data.candidates as c (c)}
+					<li class="panel flex flex-wrap items-center gap-3 p-3 text-sm">
+						<a href={c} class="min-w-0 flex-1 break-all underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">{c}</a>
+						<form method="POST">
+							<input type="hidden" name="url" value={c} />
+							<button type="submit" class="btn text-xs">これを載せる</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
 	<form method="POST" class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<label class="block text-sm">

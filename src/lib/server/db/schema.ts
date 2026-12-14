@@ -239,6 +239,20 @@ export const eventHosts = sqliteTable(
 	],
 );
 
+// 写した会の告知として知らされたポストのうち、機械では確かめられなかったもの（src/lib/server/announce.ts）。
+// ハコの管理者か運営者が /e/{id}/url で見て、載せるか捨てる。誰が知らせたかは持たない
+export const urlCandidates = sqliteTable(
+	"url_candidates",
+	{
+		eventId: text("event_id")
+			.notNull()
+			.references(() => events.id, { onDelete: "cascade" }),
+		url: text("url").notNull(),
+		createdAt: timestamp("created_at").notNull().$defaultFn(now),
+	},
+	(t) => [primaryKey({ columns: [t.eventId, t.url] })],
+);
+
 // 主催どうしの関係のメモ（共演 NG・師弟・権威）。書いたページの管理者だけが見る（src/lib/server/host-moderations.ts）。
 // 種別と相手は sealed に封じて持つ（src/lib/server/seal.ts）。客・参加者・スタッフのことは持たない
 export const hostModerations = sqliteTable(

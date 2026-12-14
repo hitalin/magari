@@ -44,6 +44,12 @@
 			"name": "VIEW_LIMIT",
 			"namespace_id": "1002",
 			"simple": { "limit": 30, "period": 60 }
+		},
+		// 告知のポストの知らせ（/e/{id}/announce）も誰でも送れる。同じ IP からは 1 分に 5 回まで
+		{
+			"name": "ANNOUNCE_LIMIT",
+			"namespace_id": "1003",
+			"simple": { "limit": 5, "period": 60 }
 		}
 	],
 	// いま描いている落書きを、見ている全員に配る部屋（src/lib/server/graffiti-room.ts。WebSocket、保存はしない）。

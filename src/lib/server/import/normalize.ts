@@ -200,6 +200,10 @@ export function plainDescription(description: string | null): string | null {
 }
 
 // 題や説明に書かれた主催の X の ID（「れん@hanatogohanto」）を、プロフィールの URL にする。告知の URL が無い会のリンク先
+// 題や説明に書かれた X の ID をぜんぶ（小文字で）
+export const hostHandles = (text: string): string[] =>
+	[...text.matchAll(new RegExp(HANDLE, "g"))].map((m) => m[1].toLowerCase());
+
 export function hostHandleUrl(text: string): string | null {
 	const handle = HANDLE.exec(text)?.[1];
 	return handle ? `https://x.com/${handle}` : null;
@@ -282,7 +286,7 @@ export function postFacts(text: string | null): PostFacts {
 
 // 同じ題で何度も開かれる会は、主催の X や料金がある回にだけ書かれていることがある。書かれていない回へ引き継ぐ。
 // 引き継ぐのはプロフィール（ポストはその回の告知）。回によって違うものは、どれが正しいか分からないので引き継がない
-const xProfile = (url: string | null) => {
+export const xProfile = (url: string | null) => {
 	const user = url?.match(
 		/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})(?:\/status\/\d+)?\/?(?:\?.*)?$/,
 	)?.[1];
@@ -378,7 +382,7 @@ function cleanUrl(href: string): string | null {
 
 // 載せないでと言われた主催の名前（運営が控えた語）が題に入っている会は写さない。
 // 全角半角・大文字小文字・空白の違いは同じとみなす
-const fold = (s: string) =>
+export const fold = (s: string) =>
 	s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
 export function titleBlocked(title: string, phrases: string[]): boolean {

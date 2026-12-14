@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { judgeAnnounce } from "./announce";
+
+const event = {
+	title: "漢検忘年会（昼）",
+	description: "主催：澪 @mio_myullkkr",
+	url: "https://x.com/mio_myullkkr",
+	// JST 2026-12-26
+	startsAt: new Date("2026-12-26T04:00:00Z"),
+	spaceX: "EBE_Nippori",
+	spaceMisskey: null,
+};
+const post = (over: object = {}) => ({
+	author: "mio_myullkkr",
+	text: "12/26(土) 13-17時\nエデン日暮里",
+	quoted: null,
+	image: null,
+	sensitive: false,
+	...over,
+});
+
+describe("judgeAnnounce", () => {
+	it("主催のポストで、日付か題が合っていれば、そのまま載せる", () => {
+		expect(judgeAnnounce(event, post())).toBe("accept");
+		expect(
+			judgeAnnounce(
+				event,
+				post({ author: "MIO_myullkkr", text: "12月26日やります" }),
+			),
+		).toBe("accept");
+		expect(
+			judgeAnnounce(
+				{
+					...event,
+					title: "アークナイツを語ろうバー(えい@pink_no_shell)",
+					description: null,
+					url: null,
+				},
+				post({
+					author: "pink_no_shell",
+					text: "「アークナイツを語ろうバー」やります！",
+				}),
+			),
+		).toBe("accept");
+	});
+	it("ハコのアカウントのポストも、合っていれば載せる", () => {
+		expect(
+			judgeAnnounce(
+				event,
+				post({ author: "ebe_nippori", text: "26日は漢検忘年会！" }),
+			),
+		).toBe("accept");
+	});
+	it("引用した先に日付や題があれば、合っているとみなす", () => {
+		expect(
+			judgeAnnounce(
+				event,
+				post({
+					text: "来週はこれ！",
+					quoted: {
+						author: "EBE_Nippori",
+						text: "12/26(土) 漢検忘年会／@mio_myullkkr",
+					},
+				}),
+			),
+		).toBe("accept");
+	});
+	it("主催でもハコでもない人のポストは、候補にとどめる", () => {
+		expect(judgeAnnounce(event, post({ author: "stranger" }))).toBe(
+			"candidate",
+		);
+		expect(judgeAnnounce(event, post({ author: null }))).toBe("candidate");
+	});
+	it("主催のポストでも、この会のことと分からなければ、候補にとどめる", () => {
+		expect(
+			judgeAnnounce(event, post({ text: "今日のごはん。12/2 に食べた" })),
+		).toBe("candidate");
+		// 126 日や 1/26 を、26 日と読まない
+		expect(judgeAnnounce(event, post({ text: "1/26 に別の会をします" }))).toBe(
+			"candidate",
+		);
+	});
+	it("閲覧注意のポストは受け取らない", () => {
+		expect(judgeAnnounce(event, post({ sensitive: true }))).toBe("reject");
+	});
+});

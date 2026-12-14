@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { warmCard } from "#lib/server/card.ts";
-import { events } from "#lib/server/db/schema.ts";
+import { events, urlCandidates } from "#lib/server/db/schema.ts";
 import { listManagedActorIds, requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { putPostFlyer } from "#lib/server/post-flyer.ts";
@@ -47,6 +47,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		id: params.id,
 		title: ev.title,
+		// 誰かが知らせてくれた告知のうち、機械では確かめられなかったもの
+		candidates: (
+			await locals.db
+				.select({ url: urlCandidates.url })
+				.from(urlCandidates)
+				.where(eq(urlCandidates.eventId, params.id))
+		).map((c) => c.url),
 		// 予定表から拾った URL と、差し替えた URL
 		imported: ev.url,
 		override: ev.urlOverride,
@@ -75,6 +82,10 @@ export const actions: Actions = {
 			// 空に戻したら、次の取り込みが予定表から拾った告知のフライヤーを写し直す
 			.set({ urlOverride: url || null, coverKey, flyerUrl: null })
 			.where(eq(events.id, params.id));
+		// 決めたので、候補は片づける
+		await locals.db
+			.delete(urlCandidates)
+			.where(eq(urlCandidates.eventId, params.id));
 		if (ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);
 		warmCard(locals.db, params.id, here.origin);

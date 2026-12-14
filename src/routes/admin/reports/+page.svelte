@@ -69,6 +69,18 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	{/if}
 </section>
 
+{#if data.candidates.length}
+	<section class="mt-12">
+		<div class="section-head"><h2 class="section-title">知らされた告知</h2></div>
+		<p class="mb-4 text-sm text-muted">誰かが知らせてくれた告知のポストのうち、主催やお店のものと確かめられなかったもの。開いて、載せるか片づけます。</p>
+		<ul class="space-y-2">
+			{#each data.candidates as c (c.id)}
+				<li class="panel p-3 text-sm"><a href="/e/{c.id}/url" class="underline underline-offset-2 hover:text-accent-ink">{c.title}</a></li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 <section class="mt-12">
 	<div class="section-head"><h2 class="section-title">非表示</h2></div>
 	<p class="mb-6 text-sm text-muted">消さずに隠すので、いつでも戻せます。ページを隠すと、そこで開かれる間と、そこが主催の間も隠れます。繰り返しの間は、どの回を指しても、その繰り返しの回すべてに効きます。</p>

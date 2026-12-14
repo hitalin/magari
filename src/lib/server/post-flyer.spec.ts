@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { misskeyNoteImage, xPostImage } from "./post-flyer";
+import {
+	misskeyNoteImage,
+	misskeyNoteRead,
+	xPostImage,
+	xPostRead,
+} from "./post-flyer";
 
 describe("misskeyNoteImage", () => {
 	const file = (over: object = {}) => ({
@@ -79,5 +84,54 @@ describe("xPostImage", () => {
 	it("写真の無いポストと、読めなかった応答は null", () => {
 		expect(xPostImage({ text: "hi" })).toBeNull();
 		expect(xPostImage(null)).toBeNull();
+	});
+});
+
+describe("xPostRead / misskeyNoteRead", () => {
+	it("X のポストの、投稿した人・本文・引用先を読む", () => {
+		expect(
+			xPostRead({
+				text: "来週はこれ！",
+				user: { screen_name: "host_a" },
+				quoted_tweet: {
+					text: "12/26 漢検忘年会",
+					user: { screen_name: "EBE_Nippori" },
+					mediaDetails: [
+						{
+							type: "photo",
+							media_url_https: "https://pbs.twimg.com/media/Q.jpg",
+						},
+					],
+				},
+			}),
+		).toEqual({
+			author: "host_a",
+			text: "来週はこれ！",
+			quoted: { author: "EBE_Nippori", text: "12/26 漢検忘年会" },
+			image: "https://pbs.twimg.com/media/Q.jpg?name=large",
+			sensitive: false,
+		});
+		expect(xPostRead({ text: "a", possibly_sensitive: true })?.sensitive).toBe(
+			true,
+		);
+		expect(xPostRead(null)).toBeNull();
+	});
+	it("Misskey のノートの投稿した人は、サーバーを付けて読む。畳んだノートは閲覧注意の扱い", () => {
+		expect(
+			misskeyNoteRead(
+				{ text: "やります", user: { username: "bar", host: null }, files: [] },
+				"misskey.io",
+			),
+		).toEqual({
+			author: "bar@misskey.io",
+			text: "やります",
+			quoted: null,
+			image: null,
+			sensitive: false,
+		});
+		expect(
+			misskeyNoteRead({ text: "x", cw: "注意", user: {} }, "misskey.io")
+				?.sensitive,
+		).toBe(true);
 	});
 });

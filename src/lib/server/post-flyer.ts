@@ -49,11 +49,13 @@ async function postImageUrl(
 	strict: boolean,
 	// ポストの本文を渡す先（取り込みが、時刻と料金を読む。本文は残さない）。内容を畳んだ（CW）ノートは渡さない
 	onText?: (text: string) => void,
+	onJson?: (json: unknown) => void,
 ): Promise<string | null> {
 	const post = parsePost(url);
 	if (!post) return null;
 	const got = (json: unknown) => {
 		if (strict && json === null) throw new Error("ポストに届かない");
+		onJson?.(json);
 		if (isRecord(json) && typeof json.text === "string" && !json.cw)
 			onText?.(json.text);
 		return json;
@@ -77,6 +79,75 @@ async function postImageUrl(
 			}),
 		),
 	);
+}
+
+// 誰でも知らせられる告知（/e/{id}/announce）を確かめるために読む、ポストの中身。残すのは判定の結果だけ
+export type PostRead = {
+	// 投稿した人。X は ID、Misskey は "name@host"
+	author: string | null;
+	text: string;
+	// 引用した先（X だけ）
+	quoted: { author: string | null; text: string } | null;
+	image: string | null;
+	// 閲覧注意のポスト、内容を畳んだノート
+	sensitive: boolean;
+};
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const xAuthor = (tweet: Record<string, unknown>) =>
+	(isRecord(tweet.user) && str(tweet.user.screen_name)) || null;
+
+export function xPostRead(tweet: unknown): PostRead | null {
+	if (!isRecord(tweet)) return null;
+	const q = tweet.quoted_tweet;
+	return {
+		author: xAuthor(tweet),
+		text: str(tweet.text),
+		quoted: isRecord(q) ? { author: xAuthor(q), text: str(q.text) } : null,
+		image: xPostImage(tweet),
+		sensitive:
+			!!tweet.possibly_sensitive || (isRecord(q) && !!q.possibly_sensitive),
+	};
+}
+
+export function misskeyNoteRead(note: unknown, host: string): PostRead | null {
+	if (!isRecord(note)) return null;
+	const user = isRecord(note.user) ? note.user : {};
+	const name = str(user.username);
+	return {
+		author: name ? `${name}@${str(user.host) || host}` : null,
+		text: str(note.text),
+		quoted: null,
+		image: misskeyNoteImage(note),
+		sensitive:
+			!!note.cw ||
+			(Array.isArray(note.files) &&
+				note.files.some((f) => isRecord(f) && !!f.isSensitive)),
+	};
+}
+
+// ポストを読む。届かなければ null
+export async function readPost(url: string): Promise<PostRead | null> {
+	const post = parsePost(url);
+	if (!post) return null;
+	const got: { read: PostRead | null } = { read: null };
+	await postImageUrl(url, false, undefined, (json) => {
+		got.read =
+			post.kind === "x" ? xPostRead(json) : misskeyNoteRead(json, post.host);
+	});
+	return got.read;
+}
+
+// 読んだポストの画像を R2 に写し、フライヤーのキーを返す
+export async function putImageFlyer(
+	media: R2Bucket,
+	images: ImagesBinding | undefined,
+	eventId: string,
+	image: string,
+): Promise<string | null> {
+	const file = await remoteFile(image, MAX_FLYER);
+	if (!file || checkFlyer(file)) return null;
+	return putFlyer(media, eventId, file, await imageSize(images, file));
 }
 
 // 告知のポストの 1 枚目の画像を R2 に写し、フライヤーのキーを返す
