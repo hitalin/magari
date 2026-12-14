@@ -15,6 +15,7 @@ let { data, form }: PageProps = $props();
 	<p class="mt-3 text-sm text-muted">
 		この会の告知のポスト（X のポストか Misskey のノート）を知っていたら、URL を教えてください。ログインは要りません。誰が知らせたかは残しません。
 	</p>
+	{#if data.byHost}<p class="notice mt-3">この会の主催としてログインしています。入れたポストが、そのまま告知になります（いま載っている告知も替わります）。</p>{/if}
 	<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
 		<li>主催かお店のポストで、この会の日付か名前が書かれていれば、すぐに載ります。画像が付いていれば、フライヤーになります。</li>
 		<li>そうと確かめられないポストは、お店の管理者か運営が見てから載せます。</li>

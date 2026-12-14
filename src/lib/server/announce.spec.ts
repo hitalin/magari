@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judgeAnnounce } from "./announce";
+import { isHostX, judgeAnnounce } from "./announce";
 
 const event = {
 	title: "漢検忘年会（昼）",
@@ -82,5 +82,34 @@ describe("judgeAnnounce", () => {
 	});
 	it("閲覧注意のポストは受け取らない", () => {
 		expect(judgeAnnounce(event, post({ sensitive: true }))).toBe("reject");
+	});
+	it("ログイン中の主催本人が知らせたポストは、日付や題が無くても載せる。閲覧注意は載せない", () => {
+		const other = post({ author: "stranger", text: "来てね" });
+		expect(judgeAnnounce(event, other, true)).toBe("accept");
+		expect(judgeAnnounce(event, post({ sensitive: true }), true)).toBe(
+			"reject",
+		);
+	});
+});
+
+describe("isHostX", () => {
+	it("予定表の告知の X のアカウントか、題・説明に書かれた X の ID なら主催", () => {
+		expect(isHostX(event, "MIO_myullkkr")).toBe(true);
+		expect(
+			isHostX(
+				{
+					...event,
+					url: null,
+					description: null,
+					title: "会(澪@mio_myullkkr)",
+				},
+				"mio_myullkkr",
+			),
+		).toBe(true);
+	});
+	it("ハコのアカウントやほかの人、X をつないでいない人は主催ではない", () => {
+		expect(isHostX(event, "EBE_Nippori")).toBe(false);
+		expect(isHostX(event, "stranger")).toBe(false);
+		expect(isHostX(event, null)).toBe(false);
 	});
 });
