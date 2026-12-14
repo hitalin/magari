@@ -222,19 +222,18 @@ const wish = $derived(wishResult());
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
 	{#if filterItems}
-		<!-- 探す欄は 1 つ。チャットの入力欄のように横いっぱいの 1 行を使い、エリアはその下。
+		<!-- 探す欄は 1 つ。横いっぱいの 1 行を使い、エリアはその下。見た目はほかの入力欄とボタンに揃える。
 			打っている間は語句で絞り、会の一覧では、送る（Enter か右のボタン）と言葉として読んで絞る（wishFilter） -->
 		<form class="mt-4" onsubmit={(e) => { e.preventDefault(); if (wishable) readWish(); }}>
-			<div class="relative">
-				<input type="search" class="input rounded-full py-3 text-base {wishable ? 'pr-13' : ''}" maxlength="200" enterkeyhint="search" placeholder={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} bind:value={areaFilter.query} oninput={() => { if (wishFilter.state === 'error') wishFilter.state = 'idle'; }} />
+			<div class="flex items-center gap-2">
+				<input type="search" class="input min-w-0 flex-1 text-base" maxlength="200" enterkeyhint="search" placeholder={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} bind:value={areaFilter.query} oninput={() => { if (wishFilter.state === 'error') wishFilter.state = 'idle'; }} />
 				{#if wishable}
-					<button class="absolute top-1/2 right-1.5 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-accent text-bg transition disabled:opacity-40" disabled={!areaFilter.query.trim() || wishFilter.state === 'reading'} aria-label="言葉として読んで探す" title="言葉として読んで探す">
-						<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-					</button>
+					<!-- 押すものはテープ（ほかの送るボタンと同じ） -->
+					<button class="btn btn-primary btn-sm" disabled={!areaFilter.query.trim() || wishFilter.state === 'reading'}>言葉で探す</button>
 				{/if}
 			</div>
 			{#if wishable}
-				<p class="mt-2 px-4 text-xs text-muted empty:hidden" role="status">
+				<p class="mt-2 text-xs text-muted empty:hidden" role="status">
 					{#if wishFilter.state === 'reading'}
 						読んでいます…
 					{:else if wishFilter.state === 'error'}
