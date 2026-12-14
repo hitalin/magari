@@ -58,7 +58,7 @@ const canGroup = $derived(
 );
 // 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
 const embed = $derived(postEmbed(event.url));
-// 写した、これからの会で、告知がまだポストでなければ、誰でも告知のポストを知らせられる（/e/{id}/announce）
+// 写した、これからの会で、告知がまだポストでなければ、誰でも告知のポストを載せられる（/e/{id}/announce）
 const canAnnounce = $derived(
 	!!event.source &&
 		!event.source.endsWith("/manual") &&

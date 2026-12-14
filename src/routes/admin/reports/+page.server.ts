@@ -1,9 +1,7 @@
 import { env } from "cloudflare:workers";
 import { error, fail } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
 import { parseHandleInput } from "#lib/id.ts";
 import { parseModerationTarget } from "#lib/report-form.ts";
-import { events, urlCandidates } from "#lib/server/db/schema.ts";
 import {
 	overpaint,
 	overpaintTarget,
@@ -40,13 +38,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		listHidden(locals.db),
 		listBlockedTitles(locals.db),
 	]);
-	// 知らされた告知のうち、確かめを待っているもの（会ごと）
-	const candidates = await locals.db
-		.selectDistinct({ id: events.id, title: events.title })
-		.from(urlCandidates)
-		.innerJoin(events, eq(events.id, urlCandidates.eventId));
 	return {
-		candidates,
 		// 連絡の対象が非表示にできる形（@handle か会の URL）なら、その場で非表示にするボタンを出す
 		reports: reports.map((r) => ({
 			...r,

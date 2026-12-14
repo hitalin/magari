@@ -1,18 +1,16 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { parsePost } from "#lib/post-embed.ts";
 import { isHostX, judgeAnnounce } from "#lib/server/announce.ts";
 import { warmCard } from "#lib/server/card.ts";
-import { actors, events, urlCandidates } from "#lib/server/db/schema.ts";
+import { actors, events } from "#lib/server/db/schema.ts";
 import { postFacts } from "#lib/server/import/normalize.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { postWebhook } from "#lib/server/moderation.ts";
 import { putImageFlyer, readPost } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
-// 1 つの会に置いておく候補の数。越えたら受け取らない（見る人の手に余る）
-const MAX_CANDIDATES = 3;
 const DAY_MS = 86_400_000;
 
 // 知らせを受け取るのは、予定表から写した、これからの会で、告知がまだポストでないもの。
@@ -77,51 +75,32 @@ export const actions: Actions = {
 		if (verdict === "reject")
 			return fail(400, { url, error: "閲覧注意のポストは載せられません" });
 
-		if (verdict === "candidate") {
-			const [{ n }] = await locals.db
-				.select({ n: count() })
-				.from(urlCandidates)
-				.where(eq(urlCandidates.eventId, params.id));
-			if (n < MAX_CANDIDATES) {
-				const added = await locals.db
-					.insert(urlCandidates)
-					.values({ eventId: params.id, url })
-					.onConflictDoNothing()
-					.returning({ url: urlCandidates.url });
-				// 見る人が気づけるよう、運営に知らせる（送るのは会のページだけ）
-				if (added.length) {
-					const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
-					await postWebhook(
-						REPORT_WEBHOOK_URL,
-						`まがりに告知の候補が届きました\n${here.origin}/e/${params.id}/url`,
-					);
-				}
-			}
-			return { held: true };
-		}
-
-		// 主催かハコのポストで、この会のことと確かめられた。告知にして、画像をフライヤーに、本文の時刻と料金を控える
+		// 告知にして、画像をフライヤーに、本文の時刻と料金を控える。
+		// 主催かハコのポストで、この会のことと確かめられなくても、そのまま載せる
 		const coverKey = post.image
 			? await putImageFlyer(env.MEDIA, env.IMAGES, params.id, post.image)
 			: null;
 		const facts = postFacts(post.text);
-		await locals.db.batch([
-			locals.db
-				.update(events)
-				.set({
-					urlOverride: url,
-					flyerUrl: url,
-					postFacts: Object.keys(facts).length ? facts : null,
-					...(coverKey ? { coverKey } : {}),
-				})
-				.where(eq(events.id, params.id)),
-			locals.db
-				.delete(urlCandidates)
-				.where(eq(urlCandidates.eventId, params.id)),
-		]);
+		await locals.db
+			.update(events)
+			.set({
+				urlOverride: url,
+				flyerUrl: url,
+				postFacts: Object.keys(facts).length ? facts : null,
+				...(coverKey ? { coverKey } : {}),
+			})
+			.where(eq(events.id, params.id));
 		if (coverKey && ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);
 		warmCard(locals.db, params.id, here.origin);
+		// 確かめられなかったものは、あとから見られるよう運営に知らせる（送るのは会のページだけ。することは無くてよい）
+		if (verdict === "unverified") {
+			const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
+			await postWebhook(
+				REPORT_WEBHOOK_URL,
+				`まがりに、確かめられなかった告知が載りました\n${here.origin}/e/${params.id}`,
+			);
+		}
 		redirect(303, `/e/${params.id}`);
 	},
 };

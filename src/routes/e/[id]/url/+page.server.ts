@@ -2,14 +2,14 @@ import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { warmCard } from "#lib/server/card.ts";
-import { events, urlCandidates } from "#lib/server/db/schema.ts";
+import { events } from "#lib/server/db/schema.ts";
 import { listManagedActorIds, requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { putPostFlyer } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 写した会の告知の URL を差し替えられるのは、その会のハコの管理者と運営者だけ。
-// 誰でも替えられると、他人の会に、関係のないポストや嫌がらせのポストを貼れてしまう
+// 告知がまだポストでない会には誰でもポストを載せられるが（/e/{id}/announce）、載ったものを直すのはここ
 async function replaceable(locals: App.Locals, id: string) {
 	// ハコを引き取っただけの人は、自分のページ（人）を持たない
 	const session = requireLogin(locals, `/e/${id}/url`);
@@ -47,13 +47,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		id: params.id,
 		title: ev.title,
-		// 誰かが知らせてくれた告知のうち、機械では確かめられなかったもの
-		candidates: (
-			await locals.db
-				.select({ url: urlCandidates.url })
-				.from(urlCandidates)
-				.where(eq(urlCandidates.eventId, params.id))
-		).map((c) => c.url),
 		// 予定表から拾った URL と、差し替えた URL
 		imported: ev.url,
 		override: ev.urlOverride,
@@ -82,10 +75,6 @@ export const actions: Actions = {
 			// 空に戻したら、次の取り込みが予定表から拾った告知のフライヤーを写し直す
 			.set({ urlOverride: url || null, coverKey, flyerUrl: null })
 			.where(eq(events.id, params.id));
-		// 決めたので、候補は片づける
-		await locals.db
-			.delete(urlCandidates)
-			.where(eq(urlCandidates.eventId, params.id));
 		if (ev.coverKey && ev.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, ev.coverKey);
 		warmCard(locals.db, params.id, here.origin);

@@ -65,19 +65,19 @@ describe("judgeAnnounce", () => {
 			),
 		).toBe("accept");
 	});
-	it("主催でもハコでもない人のポストは、候補にとどめる", () => {
+	it("主催でもハコでもない人のポストは、確かめられなかったものとする", () => {
 		expect(judgeAnnounce(event, post({ author: "stranger" }))).toBe(
-			"candidate",
+			"unverified",
 		);
-		expect(judgeAnnounce(event, post({ author: null }))).toBe("candidate");
+		expect(judgeAnnounce(event, post({ author: null }))).toBe("unverified");
 	});
-	it("主催のポストでも、この会のことと分からなければ、候補にとどめる", () => {
+	it("主催のポストでも、この会のことと分からなければ、確かめられなかったものとする", () => {
 		expect(
 			judgeAnnounce(event, post({ text: "今日のごはん。12/2 に食べた" })),
-		).toBe("candidate");
+		).toBe("unverified");
 		// 126 日や 1/26 を、26 日と読まない
 		expect(judgeAnnounce(event, post({ text: "1/26 に別の会をします" }))).toBe(
-			"candidate",
+			"unverified",
 		);
 	});
 	it("閲覧注意のポストは受け取らない", () => {

@@ -1,6 +1,6 @@
 // 写した会の告知のポストは、誰でも知らせられる（/e/{id}/announce。ログインは要らず、誰が知らせたかは残さない）。
-// ポストは公開のものだが、関係のないポストや嫌がらせを他人の会に貼れてはいけないので、
-// 「その会の告知らしい」と機械が確かめられたものだけをそのまま載せ、ほかはハコの管理者と運営者が見る候補にとどめる
+// 知らされたポストは、閲覧注意のものを除いて、そのまま告知にする（善意を信じる。見てから載せると、見る人の手が回らない）。
+// 「その会の告知らしい」と機械が確かめられなかったものは、載せたうえで運営に知らせる
 import { fold, hostHandles, xProfile } from "./import/normalize.ts";
 import type { PostRead } from "./post-flyer.ts";
 
@@ -49,7 +49,7 @@ export function judgeAnnounce(
 	target: AnnounceTarget,
 	post: PostRead,
 	byHost = false,
-): "accept" | "candidate" | "reject" {
+): "accept" | "unverified" | "reject" {
 	if (post.sensitive) return "reject";
 	if (byHost) return "accept";
 	const author = post.author?.toLowerCase();
@@ -58,8 +58,8 @@ export function judgeAnnounce(
 		target.spaceX?.toLowerCase(),
 		target.spaceMisskey?.toLowerCase(),
 	];
-	if (!author || !known.includes(author)) return "candidate";
+	if (!author || !known.includes(author)) return "unverified";
 	return about(target, `${post.text}\n${post.quoted?.text ?? ""}`)
 		? "accept"
-		: "candidate";
+		: "unverified";
 }
