@@ -12,6 +12,7 @@ export type ClefInput = {
 };
 export type ClefOutput = {
 	answers: Record<string, { type: string; noul?: number }>;
+	usage?: { input_tokens?: number };
 };
 export type ClefRunner = (input: ClefInput) => Promise<ClefOutput>;
 
@@ -75,6 +76,20 @@ function eventState(e: Readable, i: number): Record<string, string> {
 	);
 }
 
+const DAY_MS = 86_400_000;
+// 「明日」「今週末」が何日かを、言葉で渡す（日付と曜日だけ並べても、今週末を金曜や翌週まで広げて読んだ）
+function calendar(now: Date): string {
+	const days = Array.from({ length: 7 }, (_, i) =>
+		formatDay(new Date(now.getTime() + i * DAY_MS)),
+	);
+	// 次の日曜までの土日（土曜なら今日と明日、日曜なら今日だけ）
+	const sunday = days.findIndex((d) => d.includes("(日)"));
+	const weekend = days
+		.slice(0, sunday + 1)
+		.filter((d) => /\((土|日)\)/.test(d));
+	return `今日は${days[0]}、明日は${days[1]}、今週末は${weekend.join("と")}`;
+}
+
 export function matchRequests(
 	wish: string,
 	events: Readable[],
@@ -86,17 +101,17 @@ export function matchRequests(
 		requests.push({
 			model: "clef",
 			state: {
-				// 「明日」「今週末」を読めるように
-				today: formatDay(now),
+				calendar: calendar(now),
 				wish,
 				events: batch.map((e, i) => eventState(e, from + i)),
 			},
+			// 問いの文は会の数だけ繰り返すので、短くする
 			questions: Object.fromEntries(
 				batch.map((_, i) => [
 					key(from + i),
 					{
 						type: "noul" as const,
-						instructions: `events のうち key が ${key(from + i)} の会は、wish に書かれたユーザーの望み（内容・雰囲気・日時・場所）に合うか`,
+						instructions: `events の ${key(from + i)} は、wish の望み（内容・雰囲気・日時・場所）に合う会か`,
 					},
 				]),
 			),
@@ -105,8 +120,24 @@ export function matchRequests(
 	return requests;
 }
 
-// 合うと読んだ会の ID。束は並列に投げ、読めなかった束の会は合わない側に置く（complete が false）。
-// どの束も読めなければ null（無料枠が尽きたときなど）
+// 読めなかった束を半分に割る。同じ束をそのまま投げ直しても、Clef が決定を返せない入力なら同じ結果になる（missmatch の実測）
+function split(req: ClefInput): ClefInput[] {
+	const keys = Object.keys(req.questions);
+	if (keys.length < 2) return [req];
+	const state = req.state as { events: { key: string }[] };
+	const half = Math.ceil(keys.length / 2);
+	return [keys.slice(0, half), keys.slice(half)].map((part) => ({
+		...req,
+		state: {
+			...state,
+			events: state.events.filter((e) => part.includes(e.key)),
+		},
+		questions: Object.fromEntries(part.map((k) => [k, req.questions[k]])),
+	}));
+}
+
+// 合うと読んだ会の ID。束は並列に投げ、読めなかった束は半分に割ってもう一度だけ投げる。
+// それでも読めなかった束の会は合わない側に置く（complete が false）。どの束も読めなければ null（無料枠が尽きたときなど）
 export async function matchEvents(
 	runner: ClefRunner,
 	wish: string,
@@ -114,16 +145,32 @@ export async function matchEvents(
 	now: Date,
 ): Promise<{ ids: string[]; complete: boolean } | null> {
 	const requests = matchRequests(wish, events, now);
-	const settled = await Promise.allSettled(requests.map(runner));
-	const failed = settled.filter((s) => s.status === "rejected");
-	if (failed.length) console.error("[match]", failed[0].reason);
-	if (requests.length && failed.length === requests.length) return null;
-	const ids = settled.flatMap((s) =>
-		s.status === "fulfilled"
-			? events
-					.filter((_, i) => (s.value.answers[key(i)]?.noul ?? 0) >= THRESHOLD)
-					.map((e) => e.id)
-			: [],
-	);
-	return { ids, complete: failed.length === 0 };
+	const attempt = async (reqs: ClefInput[]) => {
+		const settled = await Promise.allSettled(reqs.map(runner));
+		return {
+			outputs: settled.flatMap((s) =>
+				s.status === "fulfilled" ? [s.value] : [],
+			),
+			failed: reqs.filter((_, i) => settled[i].status === "rejected"),
+			reason: settled.find((s) => s.status === "rejected")?.reason,
+		};
+	};
+	const first = await attempt(requests);
+	// 全部だめなら枠か障害なので、割って投げ直さない（投げるだけ無駄になる）
+	if (requests.length && first.failed.length === requests.length) {
+		console.error("[match]", first.reason);
+		return null;
+	}
+	const second = await attempt(first.failed.flatMap(split));
+	if (second.failed.length) console.error("[match]", second.reason);
+	const answers = Object.assign(
+		{},
+		...[...first.outputs, ...second.outputs].map((o) => o.answers),
+	) as ClefOutput["answers"];
+	return {
+		ids: events
+			.filter((_, i) => (answers[key(i)]?.noul ?? 0) >= THRESHOLD)
+			.map((e) => e.id),
+		complete: second.failed.length === 0,
+	};
 }

@@ -5,6 +5,38 @@ export const AREA_KEY = "magari-area";
 export const QUERY_KEY = "magari-query";
 export const WALL_KEY = "magari-wall";
 export const SORT_KEY = "magari-space-sort";
+// 言葉で絞った結果。開き直しても続きから見られるよう、タブを閉じるまで（sessionStorage）覚える
+export const WISH_KEY = "magari-wish";
+// 覚えた結果を使う間。サーバーが同じ言葉の結果を使い回す間（/api/events/match）に揃える
+export const WISH_KEEP_MS = 30 * 60 * 1000;
+
+export type WishResult = {
+	wish: string;
+	ids: string[];
+	days: number;
+	// 読んだエリア（空ならすべて）
+	areas: string[];
+	at: number;
+};
+export function parseWish(raw: string | null, now: number): WishResult | null {
+	try {
+		const v = JSON.parse(raw ?? "null");
+		return v &&
+			typeof v.wish === "string" &&
+			Array.isArray(v.ids) &&
+			Array.isArray(v.areas) &&
+			typeof v.days === "number" &&
+			now - v.at < WISH_KEEP_MS
+			? v
+			: null;
+	} catch {
+		return null;
+	}
+}
+// 読んだエリアが、いま選んでいるエリアを含むか（すべてを読んでいれば、どう選んでも含む）
+export const coversAreas = (read: string[], selected: string[]): boolean =>
+	read.length === 0 ||
+	(selected.length > 0 && selected.every((a) => read.includes(a)));
 
 // 壁の見せ方。once: 繰り返し開かれる会は、いちばん先の 1 枚だけ。
 // uploaded: 主催が上げた画像のフライヤーだけ（自動のビラを貼らない）。cols: デスクトップでの列の数

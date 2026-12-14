@@ -12,7 +12,8 @@
 					localStorage["magari-area"] ||
 					localStorage["magari-wall"] ||
 					localStorage["magari-space-sort"] ||
-					localStorage["magari-query"]
+					localStorage["magari-query"] ||
+					sessionStorage["magari-wish"]
 				) {
 					document.documentElement.dataset.restoring = "";
 					setTimeout(() => delete document.documentElement.dataset.restoring, 3000);

@@ -1,12 +1,16 @@
 import {
 	AREA_KEY,
+	coversAreas,
 	parseAreas,
 	parseSort,
 	parseWall,
+	parseWish,
 	QUERY_KEY,
 	SORT_KEY,
 	WALL_DEFAULT,
 	WALL_KEY,
+	WISH_KEY,
+	type WishResult,
 } from "./saved-filter.ts";
 import { matchesQuery } from "./search.ts";
 import type { SpaceSort } from "./space-sort.ts";
@@ -23,30 +27,55 @@ export const spaceSort = $state({ value: "many" as SpaceSort });
 // result は送って返ってきた結果。欄の言葉が送ったときのままの間だけ効き、書き直せば語句の絞り込みに戻る
 export const wishFilter = $state({
 	state: "idle" as "idle" | "reading" | "error",
-	result: null as { wish: string; ids: Set<string>; days: number } | null,
+	// 読めなかったわけ（サーバーの返事）
+	error: "",
+	result: null as (Omit<WishResult, "ids"> & { ids: Set<string> }) | null,
 });
 export async function readWish() {
 	const wish = areaFilter.query.trim();
-	if (!wish) return;
+	if (!wish || wishFilter.state === "reading") return;
 	wishFilter.state = "reading";
+	// 読むのは、選んでいるエリアの会だけ（読む量がそのまま費用になる）
 	const res = await fetch("/api/events/match", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ wish }),
+		body: JSON.stringify({ wish, areas: areaFilter.value }),
 	}).catch(() => null);
-	if (!res?.ok) {
+	const body = (await res?.json().catch(() => null)) as {
+		ids?: string[];
+		days?: number;
+		areas?: string[];
+		message?: string;
+	} | null;
+	if (!res?.ok || !body?.ids) {
+		wishFilter.error =
+			body?.message ??
+			"いまは読めませんでした。少し置いて、もう一度試してください";
 		wishFilter.state = "error";
 		return;
 	}
-	const { ids, days } = (await res.json()) as { ids: string[]; days: number };
-	wishFilter.result = { wish, ids: new Set(ids), days };
+	wishFilter.result = {
+		wish,
+		ids: new Set(body.ids),
+		days: body.days ?? 0,
+		areas: body.areas ?? [],
+		at: Date.now(),
+	};
 	wishFilter.state = "idle";
 }
-// いま効いている、言葉で絞った結果
-export const wishResult = () =>
+// 送った言葉が欄に残っている間の結果（読んだエリアが、いまの選択を含むとは限らない）
+const sentResult = () =>
 	wishFilter.result?.wish === areaFilter.query.trim()
 		? wishFilter.result
 		: null;
+// いま効いている、言葉で絞った結果
+export const wishResult = () => {
+	const result = sentResult();
+	return result && coversAreas(result.areas, areaFilter.value) ? result : null;
+};
+// 言葉で絞ったあとで、読んでいないエリアを選んだ（読み直しが要る。+layout.svelte）
+export const wishStale = () =>
+	wishFilter.state === "idle" && sentResult() !== null && !wishResult();
 // 言葉で絞っていれば、合うと読まれた会だけ
 export const inWish = <T extends { id: string }>(items: T[]): T[] => {
 	const result = wishResult();
@@ -60,6 +89,12 @@ export function restoreFilters() {
 		areaFilter.query = localStorage.getItem(QUERY_KEY) ?? "";
 		Object.assign(wallView, parseWall(localStorage.getItem(WALL_KEY)));
 		spaceSort.value = parseSort(localStorage.getItem(SORT_KEY));
+		// 言葉で絞っていたら、その言葉と結果を戻す（読み直さない）
+		const wish = parseWish(sessionStorage.getItem(WISH_KEY), Date.now());
+		if (wish) {
+			areaFilter.query = wish.wish;
+			wishFilter.result = { ...wish, ids: new Set(wish.ids) };
+		}
 	} catch {
 		// 読めないブラウザでは、何も選んでいない形のまま
 	}
@@ -78,7 +113,14 @@ export function saveFilters() {
 		],
 		[SORT_KEY, spaceSort.value !== "many" && spaceSort.value],
 	];
+	const wish = wishResult();
 	try {
+		if (wish)
+			sessionStorage.setItem(
+				WISH_KEY,
+				JSON.stringify({ ...wish, ids: [...wish.ids] }),
+			);
+		else sessionStorage.removeItem(WISH_KEY);
 		for (const [key, value] of entries)
 			if (value) localStorage.setItem(key, value);
 			else localStorage.removeItem(key);
@@ -97,7 +139,8 @@ export const inQuery = <T>(
 	items: T[],
 	text: (item: T) => (string | null | undefined)[],
 ): T[] =>
-	areaFilter.query.trim() && !wishResult()
+	// 言葉で絞っている間と、読んでいる間は、語句では絞らない（文は語句として何にも当たらず、読む間だけ一覧が空になる）
+	areaFilter.query.trim() && !wishResult() && wishFilter.state !== "reading"
 		? items.filter((i) => matchesQuery(areaFilter.query, text(i)))
 		: items;
 

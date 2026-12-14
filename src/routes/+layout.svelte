@@ -2,16 +2,20 @@
 import { onMount, tick } from "svelte";
 import {
 	areaFilter,
+	inQuery,
 	readWish,
 	restoreFilters,
 	saveFilters,
 	wishFilter,
 	wishResult,
+	wishStale,
 } from "#lib/area-filter.svelte.ts";
 import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
+import { eventText } from "#lib/search.ts";
+import type { EventSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
 import { afterNavigate, onNavigate } from "$app/navigation";
@@ -153,6 +157,17 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 // 言葉で絞れるのは会だけ（ハコの一覧には出さない）
 const wishable = $derived(page.url.pathname !== "/spaces");
 const wish = $derived(wishResult());
+// 言葉で絞ったあとでエリアを選び直したら、読んでいないエリアの会を読み直す
+$effect(() => {
+	if (wishable && wishStale()) readWish();
+});
+// 打った語句ではこのページの会が 1 件も当たらない（文を打って、まだ送っていないとき）。送れば言葉として読めると伝える
+const wordless = $derived(
+	wishable &&
+		areaFilter.query.trim() !== "" &&
+		!!filterItems?.length &&
+		inQuery(filterItems as EventSummary[], eventText).length === 0,
+);
 </script>
 
 <svelte:window onscroll={onScroll} ononline={checkOnline} onoffline={checkOnline} onsubmit={markBusy} onpageshow={clearBusy} />
@@ -237,9 +252,11 @@ const wish = $derived(wishResult());
 					{#if wishFilter.state === 'reading'}
 						読んでいます…
 					{:else if wishFilter.state === 'error'}
-						いまは読めませんでした。少し置いて、もう一度試してください。
+						{wishFilter.error}。
 					{:else if wish}
-						「{wish.wish}」に合いそうな間は、この先 {wish.days} 日に {wish.ids.size} 件。
+						「{wish.wish}」に合いそうな間は、{wish.areas.length ? `${wish.areas.join('・')}で、` : ''}この先 {wish.days} 日に {wish.ids.size} 件。
+					{:else if wordless}
+						語句では見つかりません。「言葉で探す」を押すと、言葉として読んで探します。
 					{/if}
 				</p>
 			{/if}

@@ -24,7 +24,11 @@ const event = (n: number, over: Partial<Readable> = {}): Readable => ({
 	hosts: [],
 	...over,
 });
-type State = { today: string; wish: string; events: Record<string, string>[] };
+type State = {
+	calendar: string;
+	wish: string;
+	events: Record<string, string>[];
+};
 
 describe("matchRequests", () => {
 	it("会を BATCH 件ずつに分け、1 件につき 1 つの問いにする", () => {
@@ -53,7 +57,9 @@ describe("matchRequests", () => {
 		);
 		const state = req.state as State;
 		expect(state.wish).toBe("週末に無料で行ける所");
-		expect(state.today).toBe("12月15日(火)");
+		expect(state.calendar).toBe(
+			"今日は12月15日(火)、明日は12月16日(水)、今週末は12月19日(土)と12月20日(日)",
+		);
 		expect(state.events[0]).toEqual({
 			key: "e0",
 			title: "読書会",
@@ -62,6 +68,18 @@ describe("matchRequests", () => {
 			by: "あおい",
 			fee: "無料",
 		});
+	});
+
+	it("土曜なら今週末は今日と明日、日曜なら今日だけ", () => {
+		const calendar = (iso: string) =>
+			(matchRequests("x", [event(0)], new Date(iso))[0].state as State)
+				.calendar;
+		expect(calendar("2026-12-19T12:00:00+09:00")).toContain(
+			"今週末は12月19日(土)と12月20日(日)",
+		);
+		expect(calendar("2026-12-20T12:00:00+09:00")).toContain(
+			"今週末は12月20日(日)",
+		);
 	});
 
 	it("紹介文は頭だけ渡す", () => {
@@ -95,15 +113,35 @@ describe("matchEvents", () => {
 		});
 	});
 
-	it("読めなかった束があっても、読めたぶんは返す", async () => {
+	it("読めなかった束は、半分に割ってもう一度読む", async () => {
+		const sizes: number[] = [];
+		const runner = async (input: ClefInput) => {
+			const keys = Object.keys(input.questions);
+			sizes.push(keys.length);
+			if (keys.length === BATCH) throw new Error("3043");
+			// 割った束の state には、その束の会だけが載る
+			expect((input.state as State).events.map((e) => e.key)).toEqual(keys);
+			return out(Object.fromEntries(keys.map((k) => [k, noul(0.9)])));
+		};
+		const result = await matchEvents(runner, "x", events, now);
+		expect(sizes.sort()).toEqual([2, BATCH, BATCH / 2, BATCH / 2].sort());
+		expect(result?.ids).toHaveLength(BATCH + 2);
+		expect(result?.complete).toBe(true);
+	});
+
+	it("割っても読めなかった束があれば、読めたぶんだけ返す", async () => {
 		const runner = async (input: ClefInput) => {
 			if ("e0" in input.questions) throw new Error("3043");
-			return out({ [`e${BATCH}`]: noul(0.8) });
+			return out(
+				Object.fromEntries(
+					Object.keys(input.questions).map((k) => [k, noul(0.8)]),
+				),
+			);
 		};
-		expect(await matchEvents(runner, "x", events, now)).toEqual({
-			ids: [`id-${BATCH}`],
-			complete: false,
-		});
+		const result = await matchEvents(runner, "x", events, now);
+		expect(result?.complete).toBe(false);
+		expect(result?.ids).not.toContain("id-0");
+		expect(result?.ids).toContain(`id-${BATCH}`);
 	});
 
 	it("どの束も読めなければ null", async () => {

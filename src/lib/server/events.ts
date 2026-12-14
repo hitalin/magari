@@ -469,11 +469,13 @@ export async function listUpcomingEvents(
 	return rows.map((r) => toSummary(toDetail(r, hosts.get(r.id) ?? [])));
 }
 
-// 言葉で絞る判定（match.ts）に読ませる会。一覧に出る、いま開いている会と to までに始まる会に、紹介文と料金を付けたもの
+// 言葉で絞る判定（match.ts）に読ませる会。一覧に出る、いま開いている会と to までに始まる会に、紹介文と料金を付けたもの。
 export async function listEventsToRead(
 	db: Db,
 	to: Date,
 	now = new Date(),
+	// エリアで絞る（空なら絞らない）
+	areas: string[] = [],
 ): Promise<EventDetail[]> {
 	const rows = await selectEvents(db)
 		.where(
@@ -482,6 +484,7 @@ export async function listEventsToRead(
 				listed(),
 				or(gte(events.startsAt, now), gt(events.endsAt, now)),
 				lt(events.startsAt, to),
+				areas.length ? inArray(events.area, areas) : undefined,
 				notHidden(db),
 			),
 		)
