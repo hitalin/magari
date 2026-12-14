@@ -131,7 +131,7 @@ const nav = [
 		icon: "M3 10l2-6h14l2 6M3 10h18M5 10v10h14V10M10 20v-6h4v6",
 	},
 ];
-const REPO = "https://github.com/hitalin/magari";
+const REPO = "https://github.com/kawanishicomlab/magari";
 // 一覧・フライヤー・カレンダーはイベントの見せ方（EventViews）。どれにいてもナビは「イベント」
 // 本文がナビの下に入ったら、ナビに地の色を敷く
 // 0（一番上）〜 1。スクロールし始めの 120px で、地の色を少しずつ濃くする
