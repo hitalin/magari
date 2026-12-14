@@ -33,6 +33,7 @@ const QUIET = [
 	/^\/api\/graffiti/,
 	/^\/api\/push$/,
 	/^\/api\/views$/,
+	/^\/api\/events\/match$/,
 	/^\/api\/auth\//,
 	/^\/logout$/,
 	/^\/contact$/,

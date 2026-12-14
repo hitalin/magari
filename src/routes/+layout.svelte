@@ -2,8 +2,10 @@
 import { onMount, tick } from "svelte";
 import {
 	areaFilter,
+	readWish,
 	restoreFilters,
 	saveFilters,
+	wishFilter,
 } from "#lib/area-filter.svelte.ts";
 import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
@@ -147,6 +149,8 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 			? page.data.spaces
 			: undefined,
 );
+// 言葉で絞れるのは会だけ（ハコの一覧には出さない）
+const wishable = $derived(page.url.pathname !== "/spaces");
 </script>
 
 <svelte:window onscroll={onScroll} ononline={checkOnline} onoffline={checkOnline} onsubmit={markBusy} onpageshow={clearBusy} />
@@ -218,7 +222,28 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 	{#if filterItems}
 		<!-- 狭い画面では検索を上、エリアを下。広い画面ではエリアの右に検索 -->
 		<div class="mt-4 flex flex-col gap-3 sm:flex-row-reverse sm:items-start sm:justify-between sm:gap-6">
-			<input type="search" class="input py-1.5 text-base sm:w-56 sm:py-1 sm:text-sm" placeholder="名前や場所で探す" aria-label="名前や場所で探す" bind:value={areaFilter.query} />
+			<div class="flex flex-col gap-2 sm:items-end">
+				<div class="flex flex-col gap-2 sm:flex-row">
+					<input type="search" class="input py-1.5 text-base sm:w-44 sm:py-1 sm:text-sm" placeholder="名前や場所で探す" aria-label="名前や場所で探す" bind:value={areaFilter.query} />
+					{#if wishable}
+						<!-- 言葉で絞る。読むのは送ったときだけ（打つたびには読まない）。空にして送るか × で消すと、絞るのをやめる -->
+						<form onsubmit={(e) => { e.preventDefault(); readWish(); }}>
+							<input type="search" class="input py-1.5 text-base sm:w-64 sm:py-1 sm:text-sm" maxlength="200" enterkeyhint="search" placeholder="言葉で探す: 静かに一人で飲める所" aria-label="どんな間を探しているか、言葉で" bind:value={wishFilter.text} oninput={() => { if (!wishFilter.text) readWish(); }} />
+						</form>
+					{/if}
+				</div>
+				{#if wishable}
+					<p class="text-xs text-muted empty:hidden" role="status">
+						{#if wishFilter.state === 'reading'}
+							読んでいます…
+						{:else if wishFilter.state === 'error'}
+							いまは読めませんでした。少し置いて、もう一度試してください。
+						{:else if wishFilter.result}
+							「{wishFilter.result.wish}」に合いそうな間は、この先 {wishFilter.result.days} 日に {wishFilter.result.ids.size} 件。
+						{/if}
+					</p>
+				{/if}
+			</div>
 			<div class="min-w-0 sm:flex-1">
 				<AreaFilter items={filterItems} bind:value={areaFilter.value} />
 			</div>

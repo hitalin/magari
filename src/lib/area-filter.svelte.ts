@@ -18,6 +18,42 @@ export const areaFilter = $state({ value: [] as string[], query: "" });
 export const wallView = $state({ ...WALL_DEFAULT });
 export const spaceSort = $state({ value: "many" as SpaceSort });
 
+// 言葉で絞る（自由な一言に合う会を Clef が読む。src/lib/server/match.ts）。text は入力欄、result は送って返ってきた結果。
+// 読むたびに Workers AI の枠を使うので、打つたびでなく送ったときだけ読み、ブラウザには覚えない（開き直したら絞らない）
+export const wishFilter = $state({
+	text: "",
+	state: "idle" as "idle" | "reading" | "error",
+	result: null as { wish: string; ids: Set<string>; days: number } | null,
+});
+export async function readWish() {
+	const wish = wishFilter.text.trim();
+	if (!wish) {
+		wishFilter.result = null;
+		wishFilter.state = "idle";
+		return;
+	}
+	wishFilter.state = "reading";
+	const res = await fetch("/api/events/match", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ wish }),
+	}).catch(() => null);
+	// 待つあいだに書き直されていたら、あとの結果に任せる
+	if (wish !== wishFilter.text.trim()) return;
+	if (!res?.ok) {
+		wishFilter.state = "error";
+		return;
+	}
+	const { ids, days } = (await res.json()) as { ids: string[]; days: number };
+	wishFilter.result = { wish, ids: new Set(ids), days };
+	wishFilter.state = "idle";
+}
+// 言葉で絞っていれば、合うと読まれた会だけ
+export const inWish = <T extends { id: string }>(items: T[]): T[] => {
+	const { result } = wishFilter;
+	return result ? items.filter((i) => result.ids.has(i.id)) : items;
+};
+
 // ブラウザに覚えたものを戻す。開いた直後に 1 度だけ（+layout.svelte）
 export function restoreFilters() {
 	try {
@@ -65,8 +101,10 @@ export const inQuery = <T>(
 		? items.filter((i) => matchesQuery(areaFilter.query, text(i)))
 		: items;
 
-// 絞った結果が空のときの題。検索語があればそれを、無ければ fallback
-export const emptyTitle = (fallback: string): string =>
+// 絞った結果が空のときの題。検索語があればそれを、会の一覧（events）で言葉で絞っていればそれを、無ければ fallback
+export const emptyTitle = (fallback: string, events = false): string =>
 	areaFilter.query.trim()
 		? `「${areaFilter.query.trim()}」は見つかりませんでした。`
-		: fallback;
+		: events && wishFilter.result
+			? `「${wishFilter.result.wish}」に合いそうな間は見つかりませんでした。`
+			: fallback;

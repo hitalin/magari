@@ -137,7 +137,17 @@ const FIRST = sessionCookie(FIRST_TOKEN);
 
 const server = spawn(
 	"pnpm",
-	["exec", "wrangler", "dev", "--port", String(PORT), "--persist-to", STATE],
+	// --local: Workers AI（言葉で絞る）は本物にしかつながらず、Cloudflare にログインしていないと起動で止まるので、つながない
+	[
+		"exec",
+		"wrangler",
+		"dev",
+		"--local",
+		"--port",
+		String(PORT),
+		"--persist-to",
+		STATE,
+	],
 	{ stdio: ["ignore", "pipe", "pipe"], detached: true },
 );
 let log = "";

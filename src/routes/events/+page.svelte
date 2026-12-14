@@ -5,6 +5,7 @@ import {
 	emptyTitle,
 	inArea,
 	inQuery,
+	inWish,
 } from "#lib/area-filter.svelte.ts";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
@@ -20,7 +21,7 @@ import type { PageProps, Snapshot } from "./$types";
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
 // 始まった会は「これから」から外れるので、いま開いているものを日付の並びの先頭に置く
-const openEvents = $derived(inQuery(inArea(data.open), eventText));
+const openEvents = $derived(inWish(inQuery(inArea(data.open), eventText)));
 
 const openNow = $derived(new Set(data.open.map((e) => e.id)));
 
@@ -43,7 +44,7 @@ let moreWeeks = $state(0);
 // タグで絞ったときは、この先をまとめて取ってあるので足さない（+page.ts）
 let moreState = $state<Paging>(untrack(() => data.group) ? "end" : "idle");
 const comingEvents = $derived(
-	inQuery(inArea(uniq([...data.events, ...more])), eventText),
+	inWish(inQuery(inArea(uniq([...data.events, ...more])), eventText)),
 );
 async function loadMore() {
 	const from = new Date(new Date(data.to).getTime() + moreWeeks * WEEK_MS);
@@ -67,9 +68,8 @@ let pastState = $state<Paging>("idle");
 let head: HTMLElement;
 const pastEvents = $derived.by(() => {
 	// いま開いている会は下の「今開いている」に出ているので、こちらには重ねない
-	return inQuery(
-		inArea(uniq(past).filter((e) => !openNow.has(e.id))),
-		eventText,
+	return inWish(
+		inQuery(inArea(uniq(past).filter((e) => !openNow.has(e.id))), eventText),
 	);
 });
 async function loadPast() {
@@ -151,7 +151,7 @@ export const snapshot: Snapshot = {
 </div>
 
 {#if comingEvents.length === 0 && openEvents.length === 0 && moreState === 'end'}
-	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。')} hint={data.group ? (area.length ? 'このタグの会は、選んだエリアにはありません。エリアを変えてみてください。' : undefined) : 'エリアを変えるか、カレンダーで先を見てみてください。'} />
+	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。', true)} hint={data.group ? (area.length ? 'このタグの会は、選んだエリアにはありません。エリアを変えてみてください。' : undefined) : 'エリアを変えるか、カレンダーで先を見てみてください。'} />
 {/if}
 {#if openEvents.length}
 	<section class="day mb-10">

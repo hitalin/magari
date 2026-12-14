@@ -469,6 +469,31 @@ export async function listUpcomingEvents(
 	return rows.map((r) => toSummary(toDetail(r, hosts.get(r.id) ?? [])));
 }
 
+// 言葉で絞る判定（match.ts）に読ませる会。一覧に出る、いま開いている会と to までに始まる会に、紹介文と料金を付けたもの
+export async function listEventsToRead(
+	db: Db,
+	to: Date,
+	now = new Date(),
+): Promise<EventDetail[]> {
+	const rows = await selectEvents(db)
+		.where(
+			and(
+				eq(events.status, "published"),
+				listed(),
+				or(gte(events.startsAt, now), gt(events.endsAt, now)),
+				lt(events.startsAt, to),
+				notHidden(db),
+			),
+		)
+		.orderBy(asc(events.startsAt), asc(events.id))
+		.limit(400);
+	const hosts = await hostsByEvent(
+		db,
+		rows.map((r) => r.id),
+	);
+	return rows.map((r) => toDetail(r, hosts.get(r.id) ?? []));
+}
+
 // いま開いている会。始まっていて、まだ終わっていないもの（終わりの時刻が無い会は、開いているか分からないので入れない）。
 // 終日の会は、店の営業時間のあいだだけ入れる（allDayOpenAt）。
 // もうすぐ終わる順に並べる（いまから行って間に合うかで読める。何日も続く会は終わりが遠いので下へ行く）。

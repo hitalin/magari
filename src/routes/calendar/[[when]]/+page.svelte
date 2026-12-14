@@ -1,5 +1,5 @@
 <script lang="ts">
-import { inArea, inQuery } from "#lib/area-filter.svelte.ts";
+import { inArea, inQuery, inWish } from "#lib/area-filter.svelte.ts";
 import { monthKey, shiftDay, shiftMonth, weekLabel } from "#lib/calendar.ts";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
@@ -12,7 +12,7 @@ import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
-const events = $derived(inQuery(inArea(data.events), eventText));
+const events = $derived(inWish(inQuery(inArea(data.events), eventText)));
 // スマホではグリッドの題が読めないので、この月（週）の間を下に並べる
 const ym = $derived(monthKey(data.year, data.month));
 const from = $derived(data.week ? data.week[0] : `${ym}-01`);
