@@ -35,15 +35,27 @@ function about(target: AnnounceTarget, text: string): boolean {
 }
 
 // 会の主催の X の ID（小文字）。予定表の告知のアカウントと、題・説明に書かれた ID
-const hostsOf = (target: AnnounceTarget): string[] =>
+const hostsOf = (target: {
+	title: string;
+	description?: string | null;
+	url?: string | null;
+}): string[] =>
 	[
 		...hostHandles(`${target.title}\n${target.description ?? ""}`),
-		xProfile(target.url)?.slice("https://x.com/".length).toLowerCase(),
+		xProfile(target.url ?? null)
+			?.slice("https://x.com/".length)
+			.toLowerCase(),
 	].filter((h) => h !== undefined);
 
 // X でログインしている人が、その会の主催本人か（X のログインで本人と確かめてある）
 export const isHostX = (target: AnnounceTarget, x: string | null): boolean =>
 	!!x && hostsOf(target).includes(x.toLowerCase());
+
+// 載せないと本人が決めた主催（/optout。xs は小文字の X の ID）の会か
+export const optedOut = (
+	target: Parameters<typeof hostsOf>[0],
+	xs: ReadonlySet<string>,
+): boolean => hostsOf(target).some((h) => xs.has(h));
 
 // byHost: 知らせたのが、ログイン中の主催本人。本人が決めた告知なので、ポストの中身は確かめない
 export function judgeAnnounce(

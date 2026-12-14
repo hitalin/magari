@@ -968,6 +968,17 @@ check("ハコの予定表は、読めるものだけつなげる", async () => {
 	}
 });
 
+check(
+	"自分の会を載せないと決められるのは、X で本人と確かめた人だけ",
+	async () => {
+		assert.match(await (await get("/optout")).text(), /自分の会を載せない/);
+		// X をつないでいない人は断る。会は残る
+		assert.equal((await post("/optout?/stop", {})).status, 403);
+		assert.equal((await post("/optout?/resume", {})).status, 403);
+		assert.equal((await get("/e/smkcmxxxxx")).status, 200);
+	},
+);
+
 check("写した会は、告知に書かれた X の本人だけが引き取れる", async () => {
 	// 告知が X のアカウントの会にだけ、入口が出る
 	const page = await (await get("/e/smkcmxxxxx")).text();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announceState, isHostX, judgeAnnounce } from "./announce";
+import { announceState, isHostX, judgeAnnounce, optedOut } from "./announce";
 
 const event = {
 	title: "漢検忘年会（昼）",
@@ -153,5 +153,29 @@ describe("announceState", () => {
 		expect(
 			announceState({ ...ev, urlOverride: postUrl, urlRemovals: 3 }, true),
 		).toBe("open");
+	});
+});
+
+describe("optedOut", () => {
+	it("載せないと決めた X の ID が、題・説明・告知のアカウントにある会", () => {
+		const out = new Set(["mio_myullkkr"]);
+		expect(optedOut(event, out)).toBe(true);
+		expect(
+			optedOut(
+				{ title: "会(澪@MIO_myullkkr)", description: null, url: null },
+				out,
+			),
+		).toBe(true);
+		expect(
+			optedOut(
+				{ title: "会", url: "https://x.com/mio_myullkkr/status/1" },
+				out,
+			),
+		).toBe(true);
+	});
+	it("ほかの人の会と、名前が似ているだけの会は、そのまま", () => {
+		const out = new Set(["mio"]);
+		expect(optedOut(event, out)).toBe(false);
+		expect(optedOut(event, new Set())).toBe(false);
 	});
 });

@@ -18,10 +18,12 @@ import { cardKeys } from "#lib/card.ts";
 import { eventDays } from "#lib/date.ts";
 import { parsePost } from "#lib/post-embed.ts";
 import { mediaUrl } from "#lib/types.ts";
+import { optedOut } from "../announce.ts";
 import type { Db } from "../db/index.ts";
 import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
 import { deleteMedia } from "../media.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
+import { listOptOuts } from "../opt-out.ts";
 import { putPostFlyer } from "../post-flyer.ts";
 import { setHeaderKey } from "../spaces.ts";
 import { alertCalendar, shouldAlert } from "./alert.ts";
@@ -306,6 +308,7 @@ async function importCalendar(
 	from: Date,
 	to: Date,
 	blockedTitles: string[],
+	optOuts: ReadonlySet<string>,
 ): Promise<ImportResult> {
 	const sourceKey = calendarSourceKey(src);
 	const parsed = await fetchCalendar(url, from, to, src.calendarShop);
@@ -458,6 +461,10 @@ async function importCalendar(
 				Object.assign(r, { startsAt: h.start, endsAt: h.end, allDay: false });
 		}
 	inheritInSeries(rows);
+	// 載せないと本人が決めた主催（/optout）の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
+	for (let i = rows.length - 1; i >= 0; i--)
+		if (optedOut(rows[i], optOuts)) rows.splice(i, 1);
+	const kept = new Set(rows.map((r) => r.id as string));
 
 	// D1 は 1 文の bind 変数が 100 までなので、1 行ずつの upsert を batch で送る
 	const CHUNK = 50;
@@ -491,8 +498,9 @@ async function importCalendar(
 		);
 		await db.batch(stmts as [(typeof stmts)[number], ...typeof stmts]);
 	}
-	for (let i = 0; i < hostRows.length; i += CHUNK) {
-		const stmts = hostRows
+	const hosted = hostRows.filter((h) => kept.has(h.eventId));
+	for (let i = 0; i < hosted.length; i += CHUNK) {
+		const stmts = hosted
 			.slice(i, i + CHUNK)
 			.map((h) =>
 				db
@@ -506,7 +514,6 @@ async function importCalendar(
 	// 元のカレンダーから消えた会を消す（この取り込み元の、まだ始まっていないものだけ）。
 	// 始まった会は消さない: 題の時刻や営業時間で開始をずらした会は、翌日に元の開始（0 時）が範囲から外れて
 	// rows に入らなくなるので、from で切ると済んだ会がぜんぶ消える。済んだ会の URL は残す
-	const keep = new Set(rows.map((r) => r.id as string));
 	const existing = await db
 		.select({ id: events.id })
 		.from(events)
@@ -517,7 +524,7 @@ async function importCalendar(
 				lt(events.startsAt, to),
 			),
 		);
-	const stale = existing.map((e) => e.id).filter((id) => !keep.has(id));
+	const stale = existing.map((e) => e.id).filter((id) => !kept.has(id));
 	for (let i = 0; i < stale.length; i += 90) {
 		await db.delete(events).where(inArray(events.id, stale.slice(i, i + 90)));
 	}
@@ -710,6 +717,7 @@ export async function connectCalendar(
 		from,
 		to,
 		blockedTitles,
+		await listOptOuts(db),
 	);
 	await copyPostFlyers(db);
 	await db
@@ -754,6 +762,7 @@ export async function runImports(
 	const results: ImportResult[] = [];
 	const blockedTitles = (await listBlockedTitles(db)).map((b) => b.phrase);
 	const blocked = new Set((await listBlockedHandles(db)).map((b) => b.handle));
+	const optOuts = await listOptOuts(db);
 	// 運営が先に立てたページ（sources.ts）。管理者のいないあいだは、控えのとおりに保つ（予定表も）
 	for (const src of SOURCES) {
 		// 掲載を断られた取り込み元は飛ばす
@@ -812,6 +821,7 @@ export async function runImports(
 					from,
 					to,
 					blockedTitles,
+					optOuts,
 				),
 			);
 		} catch (e) {

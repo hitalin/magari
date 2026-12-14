@@ -298,6 +298,13 @@ export const blockedTitles = sqliteTable("blocked_titles", {
 	createdAt: timestamp("created_at").notNull().$defaultFn(now),
 });
 
+// 自分の会を載せないと、本人が決めた主催の X の ID（小文字、@ なし。/optout、src/lib/server/opt-out.ts）。
+// X でログインした本人だけが入れ、外せる。題・説明・告知にこの ID が書かれた会は、取り込みで写さない
+export const hostOptOuts = sqliteTable("host_opt_outs", {
+	x: text("x").primaryKey(),
+	createdAt: timestamp("created_at").notNull().$defaultFn(now),
+});
+
 // 落書き。1 行 = 1 回ぶんの線（src/lib/graffiti.ts の形）か、上塗りの印。誰が描いたかは持たない。
 export const graffiti = sqliteTable(
 	"graffiti",
