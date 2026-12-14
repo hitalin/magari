@@ -34,8 +34,11 @@ import {
 	descriptionText,
 	expandOccurrences,
 	hostHandleUrl,
+	inheritInSeries,
+	type PostFacts,
 	parseEdenTitle,
 	plainDescription,
+	postFacts,
 	storeHoursFor,
 	titleBlocked,
 	titleClosed,
@@ -312,7 +315,20 @@ async function importCalendar(
 			.map((e) => `${e.uid}:${e.recurrenceId?.toISOString()}`),
 	);
 	const now = new Date();
-	const rows: Row[] = [];
+	const rows: (Row & { title: string; fallbackUrl: boolean })[] = [];
+	// 前の取り込みで、告知のポストの本文から読んだ時刻と料金（copyPostFlyers）。告知がそのポストのあいだ使う
+	const facts = new Map(
+		(
+			await db
+				.select({
+					id: events.id,
+					url: events.flyerUrl,
+					facts: events.postFacts,
+				})
+				.from(events)
+				.where(and(eq(events.source, sourceKey), isNotNull(events.postFacts)))
+		).map((r) => [r.id, r]),
+	);
 	const hostRows: { eventId: string }[] = [];
 	// 店が休み・貸切・仮押さえの日。会としては載せず、日付だけを控える（空いている日に出さないため）
 	const busy = new Set<string>();
@@ -355,10 +371,22 @@ async function importCalendar(
 						busy.add(d);
 				continue;
 			}
-			// 時刻の無い 1 日の会は、説明に書かれた時刻か、店の営業時間に置く（複数日にまたがる会は終日のまま）
+			const id = await stableId(`${sourceKey}:${ev.uid}:${occ.occurrenceKey}`);
+			// 告知ページが無い会は、題や説明に書かれた主催の X、それも無ければ取り込み元の公式ページを出典にする
+			const announced =
+				unwrapUrl(ev.description) ??
+				hostHandleUrl(`${ev.summary}\n${text ?? ""}`);
+			const url = announced ?? officialUrl(src.actor);
+			const known = facts.get(id);
+			const posted: PostFacts = (known?.url === url && known.facts) || {};
+			// 時刻の無い 1 日の会は、説明か告知のポストに書かれた時刻か、店の営業時間に置く（複数日にまたがる会は終日のまま）
 			if (allDay && end && end.getTime() - start.getTime() === DAY_MS) {
+				const at = (min: number) => new Date(start.getTime() + min * 60_000);
 				const h =
 					describedTime(text, start) ??
+					(posted.start !== undefined && posted.end !== undefined
+						? { start: at(posted.start), end: at(posted.end) }
+						: null) ??
 					(src.storeHours && storeHoursFor(title, start, src.storeHours));
 				if (h) {
 					start = h.start;
@@ -368,7 +396,6 @@ async function importCalendar(
 			}
 			// 場のエリア > 会場文字列の都道府県
 			const area = src.area ?? detectArea(ev.location) ?? null;
-			const id = await stableId(`${sourceKey}:${ev.uid}:${occ.occurrenceKey}`);
 			rows.push({
 				id,
 				title: (named ?? title).slice(0, 200),
@@ -382,12 +409,9 @@ async function importCalendar(
 				groupId: titleGroup(summary, groups)?.id ?? null,
 				area,
 				locationName: ev.location?.slice(0, 200) ?? null,
-				// 告知ページが無い会は、題や説明に書かれた主催の X、それも無ければ取り込み元の公式ページを出典にする
-				url:
-					unwrapUrl(ev.description) ??
-					hostHandleUrl(`${ev.summary}\n${text ?? ""}`) ??
-					officialUrl(src.actor),
-				feeText: describedFee(text),
+				url,
+				fallbackUrl: !announced,
+				feeText: describedFee(text) ?? posted.fee ?? null,
 				source: sourceKey,
 				sourceUid: ev.uid,
 				updatedAt: now,
@@ -396,11 +420,13 @@ async function importCalendar(
 		}
 	}
 
+	inheritInSeries(rows);
+
 	// D1 は 1 文の bind 変数が 100 までなので、1 行ずつの upsert を batch で送る
 	const CHUNK = 50;
 	for (let i = 0; i < rows.length; i += CHUNK) {
 		const chunk = rows.slice(i, i + CHUNK);
-		const stmts = chunk.map((r) =>
+		const stmts = chunk.map(({ fallbackUrl: _, ...r }) =>
 			db
 				.insert(events)
 				.values(r)
@@ -588,9 +614,20 @@ async function copyPostFlyers(db: Db): Promise<void> {
 		if (!post && !r.flyerUrl) continue;
 		if (post && (left <= 0 || tries-- <= 0)) break;
 		let coverKey: string | null = null;
+		// 本文から読んだ時刻と料金。次の取り込みで、予定表に無い項目に入る
+		let read: PostFacts = {};
 		if (post) {
 			try {
-				coverKey = await putPostFlyer(env.MEDIA, env.IMAGES, r.id, r.url, true);
+				coverKey = await putPostFlyer(
+					env.MEDIA,
+					env.IMAGES,
+					r.id,
+					r.url,
+					true,
+					(text) => {
+						read = postFacts(text);
+					},
+				);
 			} catch (e) {
 				// 取れなかった会は控えずに、次の取り込みでもう一度
 				console.error(`flyer ${r.id}: ${e}`);
@@ -600,7 +637,11 @@ async function copyPostFlyers(db: Db): Promise<void> {
 		}
 		await db
 			.update(events)
-			.set({ coverKey, flyerUrl: r.url })
+			.set({
+				coverKey,
+				flyerUrl: r.url,
+				postFacts: Object.keys(read).length ? read : null,
+			})
 			.where(eq(events.id, r.id));
 		if (r.coverKey && r.coverKey !== coverKey)
 			await deleteMedia(env.MEDIA, r.coverKey);

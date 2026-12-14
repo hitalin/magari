@@ -207,12 +207,83 @@ export function describedTime(
 
 // 説明に書かれた料金の行（「チャージ500円、ドリンク500円〜」）。料金の語と金額がそろった短い行だけを拾う
 const FEE =
-	/(チャージ|料金|参加費|会費|入場料|ドリンク|アルコール|フード).*?(\d[\d,，]*\s*円|無料)/;
+	/(チャージ|charge|料金|参加費|会費|入場料|ドリンク|アルコール|フード).*?(\d[\d,，]*\s*円|無料)/i;
 export function describedFee(text: string | null): string | null {
 	const lines = (text?.split("\n") ?? [])
 		.map((l) => l.replace(/^[・※\s]+/, "").trim())
 		.filter((l) => l.length <= 40 && !/https?:/.test(l) && FEE.test(l));
 	return lines.length ? lines.join(" / ").slice(0, 200) : null;
+}
+
+// 告知のポストの本文から読んだこと（events.post_facts）。本文そのものは持たず、読んだ項目だけを控える。
+// start / end は、その日の始まり（JST 0 時）からの分
+export type PostFacts = { start?: number; end?: number; fee?: string };
+
+// ポストは文の中に時刻を書く（「12/17(木) 18時-23時」）ので、行を問わずに探す。
+// 時刻がいくつもあるポストは予定の一覧かもしれないので、1 つだけのときに読む。飾り文字の数字は NFKC で素の数字にする
+const POST_RANGE = new RegExp(
+	`(?<![\\d/.:])${T}時?${SEP}翌?${T}時?(?![\\d/:])`,
+	"g",
+);
+export function postFacts(text: string | null): PostFacts {
+	if (!text) return {};
+	// 末尾に付く短縮 URL（付けた画像の URL）は、行から外す
+	const plain = text.normalize("NFKC").replace(/\s*https:\/\/t\.co\/\S+/g, "");
+	const facts: PostFacts = {};
+	const ranges = new Map<string, { start: number; end: number }>();
+	for (const m of plain.matchAll(POST_RANGE)) {
+		if (!/[:時]/.test(m[0])) continue;
+		const at = (h: string, mi?: string, half?: string) =>
+			+h * 60 + (mi ? +mi : half ? 30 : 0);
+		if (+m[1] >= 30 || +m[4] >= 30 || +(m[2] ?? 0) >= 60 || +(m[5] ?? 0) >= 60)
+			continue;
+		const start = at(m[1], m[2], m[3]);
+		let end = at(m[4], m[5], m[6]);
+		if (end <= start) end += 24 * 60;
+		ranges.set(`${start}-${end}`, { start, end });
+	}
+	if (ranges.size === 1) Object.assign(facts, [...ranges.values()][0]);
+	const fee = describedFee(plain);
+	if (fee) facts.fee = fee;
+	return facts;
+}
+
+// 同じ題で何度も開かれる会は、主催の X や料金がある回にだけ書かれていることがある。書かれていない回へ引き継ぐ。
+// 引き継ぐのはプロフィール（ポストはその回の告知）。回によって違うものは、どれが正しいか分からないので引き継がない
+const xProfile = (url: string | null) => {
+	const user = url?.match(
+		/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})(?:\/status\/\d+)?\/?(?:\?.*)?$/,
+	)?.[1];
+	return user ? `https://x.com/${user}` : null;
+};
+export function inheritInSeries(
+	rows: {
+		title: string;
+		url?: string | null;
+		feeText?: string | null;
+		fallbackUrl: boolean;
+	}[],
+): void {
+	const series = new Map<string, typeof rows>();
+	for (const r of rows) {
+		const key = fold(r.title);
+		series.set(key, [...(series.get(key) ?? []), r]);
+	}
+	const only = <T>(values: (T | null | undefined)[]) => {
+		const set = new Set(values.filter((v) => v != null));
+		return set.size === 1 ? [...set][0] : null;
+	};
+	for (const group of series.values()) {
+		if (group.length < 2) continue;
+		const profile = only(
+			group.filter((r) => !r.fallbackUrl).map((r) => xProfile(r.url ?? null)),
+		);
+		const fee = only(group.map((r) => r.feeText));
+		for (const r of group) {
+			if (profile && r.fallbackUrl) r.url = profile;
+			if (fee && !r.feeText) r.feeText = fee;
+		}
+	}
 }
 
 // 説明に「正式名：」があれば、会の名前（予定表の題は、店が縮めて書いていることがある）

@@ -7,8 +7,10 @@ import {
 	describedTitle,
 	expandOccurrences,
 	hostHandleUrl,
+	inheritInSeries,
 	parseEdenTitle,
 	plainDescription,
+	postFacts,
 	storeHoursFor,
 	titleBlocked,
 	titleClosed,
@@ -440,5 +442,93 @@ describe("titleClosed", () => {
 			"[仮昼スイシさん]",
 		])
 			expect(titleClosed(t), t).toBe(false);
+	});
+});
+
+describe("postFacts（告知のポストの本文から）", () => {
+	it("日付に続く時刻を、その日の始まりからの分で返す", () => {
+		expect(
+			postFacts(
+				"【本年最終開催】\n★12/17(木) 18時-23時\n★エデン日暮里 @EBE_Nippori",
+			),
+		).toEqual({ start: 1080, end: 1380 });
+		expect(postFacts("12/26(土) 13-17時\nエデン日暮里")).toEqual({
+			start: 780,
+			end: 1020,
+		});
+		expect(postFacts("今月は20日の13時〜17時です！")).toEqual({
+			start: 780,
+			end: 1020,
+		});
+		// 飾り文字の数字
+		expect(postFacts("𝟏𝟐.𝟐𝟓 (𝐅𝐫𝐢.) 𝟏𝟕:𝟎𝟎 - 𝟐𝟑:𝟎𝟎")).toEqual({
+			start: 1020,
+			end: 1380,
+		});
+		expect(postFacts("20時〜翌2時")).toEqual({ start: 1200, end: 1560 });
+	});
+	it("時刻がいくつもあるポスト（予定の一覧）や、時刻の無いポストからは読まない", () => {
+		expect(postFacts("昼 13時-17時 / 夜 19時-23時")).toEqual({});
+		expect(postFacts("12月16日にレゴバーをやります！")).toEqual({});
+		expect(postFacts("12-13 に開催")).toEqual({});
+		expect(postFacts(null)).toEqual({});
+	});
+	it("料金の行も読む", () => {
+		expect(
+			postFacts(
+				// 末尾の短縮 URL（付けた画像）があっても読む
+				"12/17(木) 18時-23時\nなお、Charge料は1000円となっております。 https://t.co/qXhZ5nxhRQ",
+			),
+		).toEqual({
+			start: 1080,
+			end: 1380,
+			fee: "なお、Charge料は1000円となっております。",
+		});
+	});
+});
+
+describe("inheritInSeries", () => {
+	const row = (over: object) => ({
+		title: "初見さん歓迎バー",
+		url: "https://shop.example/",
+		feeText: null as string | null,
+		fallbackUrl: true,
+		...over,
+	});
+	it("同じ題の会のうち、主催の X や料金が書かれた回から、書かれていない回へ引き継ぐ", () => {
+		const rows = [
+			row({}),
+			row({
+				url: "https://x.com/matsuge/status/123",
+				feeText: "チャージ500円",
+				fallbackUrl: false,
+			}),
+			row({ title: "別の会" }),
+		];
+		inheritInSeries(rows);
+		// ポストはその回の告知なので、プロフィールを引き継ぐ
+		expect(rows[0].url).toBe("https://x.com/matsuge");
+		expect(rows[0].feeText).toBe("チャージ500円");
+		expect(rows[1].url).toBe("https://x.com/matsuge/status/123");
+		expect(rows[2].url).toBe("https://shop.example/");
+		expect(rows[2].feeText).toBeNull();
+	});
+	it("回によって主催や料金が違う会は、引き継がない", () => {
+		const rows = [
+			row({}),
+			row({
+				url: "https://x.com/aaaa",
+				feeText: "チャージ500円",
+				fallbackUrl: false,
+			}),
+			row({
+				url: "https://x.com/bbbb",
+				feeText: "参加費 無料",
+				fallbackUrl: false,
+			}),
+		];
+		inheritInSeries(rows);
+		expect(rows[0].url).toBe("https://shop.example/");
+		expect(rows[0].feeText).toBeNull();
 	});
 });

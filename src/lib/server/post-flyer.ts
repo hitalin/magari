@@ -47,11 +47,15 @@ const xToken = (id: string) =>
 async function postImageUrl(
 	url: string,
 	strict: boolean,
+	// ポストの本文を渡す先（取り込みが、時刻と料金を読む。本文は残さない）。内容を畳んだ（CW）ノートは渡さない
+	onText?: (text: string) => void,
 ): Promise<string | null> {
 	const post = parsePost(url);
 	if (!post) return null;
 	const got = (json: unknown) => {
 		if (strict && json === null) throw new Error("ポストに届かない");
+		if (isRecord(json) && typeof json.text === "string" && !json.cw)
+			onText?.(json.text);
 		return json;
 	};
 	if (post.kind === "x")
@@ -82,8 +86,9 @@ export async function putPostFlyer(
 	eventId: string,
 	url: string | null,
 	strict = false,
+	onText?: (text: string) => void,
 ): Promise<string | null> {
-	const image = url && (await postImageUrl(url, strict));
+	const image = url && (await postImageUrl(url, strict, onText));
 	const file = image && (await remoteFile(image, MAX_FLYER));
 	if (strict && image && !file) throw new Error("画像に届かない");
 	// 受け取るのは、手で上げるフライヤーと同じ種類まで

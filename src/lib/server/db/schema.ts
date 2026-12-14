@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { shortId } from "#lib/id.ts";
 import { VISIBILITIES } from "#lib/visibility.ts";
+import type { PostFacts } from "../import/normalize.ts";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -169,6 +170,9 @@ export const events = sqliteTable(
 		// 写した会で、フライヤーを写した（写そうとした）告知の URL。url がここと違えば、取り込みが写し直す。
 		// 画像の無いポストを毎時たずね直さないための控え
 		flyerUrl: text("flyer_url"),
+		// 写した会で、告知のポスト（flyer_url）の本文から読んだ時刻と料金。本文そのものは持たない。
+		// 取り込みが、予定表に時刻や料金の無い会に使う
+		postFacts: text("post_facts", { mode: "json" }).$type<PostFacts>(),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる
 		flyerVariant: text("flyer_variant"),
 		flyerColor: text("flyer_color"),
