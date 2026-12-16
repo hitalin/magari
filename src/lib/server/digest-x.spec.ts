@@ -40,7 +40,7 @@ describe("xSafe", () => {
 });
 
 describe("xDrafts", () => {
-	it("地域ごとに 1 本。見出しは日付と地域、行は【ハコ】時刻 題", () => {
+	it("地域ごとに 1 本。見出しは日付と地域と、地域ごとのタグ。行は【ハコ】時刻 題", () => {
 		const { drafts } = xDrafts(DAY, [
 			row(),
 			row({
@@ -57,17 +57,17 @@ describe("xDrafts", () => {
 		]);
 		expect(drafts).toEqual([
 			{
-				text: "12/17(木) 東京\n【エデン神田】17:00 ごみごはん",
+				text: "12/17(木) 東京 #まがり東京\n【エデン神田】17:00 ごみごはん\n#イベントバー",
 				eventIds: ["e1"],
 				coverKeys: [],
 			},
 			{
-				text: "12/17(木) 関西\n【エデン神戸】18:00 婚活お悩み相談バー｜ガルシア",
+				text: "12/17(木) 関西 #まがり関西\n【エデン神戸】18:00 婚活お悩み相談バー｜ガルシア\n#イベントバー",
 				eventIds: ["e2"],
 				coverKeys: ["flyers/kobe.jpg"],
 			},
 			{
-				text: "12/17(木) 神奈川・福岡・そのほか\n【エデン横浜】17:00 ごみごはん\n【エデン福岡】17:00 ごみごはん\n17:00 ごみごはん",
+				text: "12/17(木) 神奈川・福岡・そのほか #まがり各地\n【エデン横浜】17:00 ごみごはん\n【エデン福岡】17:00 ごみごはん\n17:00 ごみごはん\n#イベントバー",
 				eventIds: ["e4", "e3", "e5"],
 				coverKeys: [],
 			},
@@ -91,9 +91,9 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, many(9));
 		expect(drafts.map((d) => d.eventIds.length)).toEqual([3, 3, 3]);
 		expect(drafts.map((d) => d.text.split("\n")[0])).toEqual([
-			"12/17(木) 東京 (1/3)",
-			"12/17(木) 東京 (2/3)",
-			"12/17(木) 東京 (3/3)",
+			"12/17(木) 東京 (1/3) #まがり東京",
+			"12/17(木) 東京 (2/3) #まがり東京",
+			"12/17(木) 東京 (3/3) #まがり東京",
 		]);
 	});
 
@@ -111,15 +111,22 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, many(14));
 		expect(drafts).toHaveLength(3);
 		expect(drafts.map((d) => d.eventIds.length)).toEqual([4, 4, 4]);
-		expect(drafts[2].text.split("\n").at(-1)).toBe("ほか 2 件");
+		expect(drafts[2].text.split("\n").slice(-2)).toEqual([
+			"ほか 2 件",
+			"#イベントバー",
+		]);
 		for (const d of drafts) expect(weight(d.text)).toBeLessThanOrEqual(280);
 	});
 
-	it("どの本にも、リンクやメンションやタグになる文字が無い", () => {
+	it("会の行には、リンクやメンションやタグになる文字が無い（タグは運営が決めたものだけ）", () => {
 		const { drafts } = xDrafts(DAY, [
 			row({ title: "@someone #tag $X note.com https://a.b/c", venue: "a.b店" }),
 		]);
-		expect(drafts[0].text).not.toMatch(/[.@＠#＃$]|http/);
+		expect(drafts[0].text.split("\n")[1]).not.toMatch(/[.@＠#＃$]|http/);
+		expect(drafts[0].text.match(/[#＃]\S+/g)).toEqual([
+			"#まがり東京",
+			"#イベントバー",
+		]);
 	});
 
 	it("無害化して題が空になった行は省く", () => {

@@ -1,4 +1,4 @@
-// 「きょうの会」の X での書き方。地域のかたまりごとに独立した投稿にし、返信・リンク・メンション・ハッシュタグは使わない
+// 「きょうの会」の X での書き方。地域のかたまりごとに独立した投稿にし、返信・リンク・メンションは使わず、ハッシュタグは運営が決めた 2 つだけを付ける
 // （返信は API から制限されていて、リンクの付いた投稿は料金が 13 倍になる）
 import { compareArea } from "../area.ts";
 import { formatDay } from "../date.ts";
@@ -13,6 +13,14 @@ const ROWS = 4;
 const POSTS = 3;
 const TITLE = 60;
 const VENUE = 40;
+// 地域ごとのタグ。読む人が、要らない地域だけをミュートできる（X の「ミュートするキーワード」に入れる）
+const AREA_TAGS: Record<string, string> = {
+	東京: "#まがり東京",
+	関西: "#まがり関西",
+	"": "#まがり各地",
+};
+// 探している人に見つけてもらうためのタグ。どの本にも 1 つだけ付ける
+const TAG = "#イベントバー";
 const KANSAI = ["京都", "大阪", "兵庫", "滋賀", "奈良", "和歌山"];
 
 // X は半角英数などを 1、かなや漢字や絵文字を 2 と数える。ASCII だけを 1 にして、多めに数える（少なく数えると投稿が弾かれる）
@@ -60,12 +68,17 @@ const groupOf = (area: string | null): string =>
 type Line = { row: DigestRow; text: string };
 
 // 1 つのかたまりを、行数をならして分ける。280 に収まらなければ本数を増やし、POSTS 本を超えるなら前から詰めて残りを「ほか N 件」にする
-function split(head: string, lines: Line[]): { text: string; rows: Line[] }[] {
+function split(
+	head: string,
+	tag: string,
+	lines: Line[],
+): { text: string; rows: Line[] }[] {
 	const build = (rows: Line[], i: number, n: number, more = 0) => ({
 		text: [
-			n > 1 ? `${head} (${i + 1}/${n})` : head,
+			`${head}${n > 1 ? ` (${i + 1}/${n})` : ""} ${tag}`,
 			...rows.map((l) => l.text),
 			...(more ? [`ほか ${more} 件`] : []),
+			TAG,
 		].join("\n"),
 		rows,
 	});
@@ -136,7 +149,7 @@ export function xDrafts(
 				"・",
 			);
 		}
-		for (const post of split(`${date} ${name}`, lines))
+		for (const post of split(`${date} ${name}`, AREA_TAGS[key], lines))
 			drafts.push({
 				text: post.text,
 				eventIds: post.rows.map((l) => l.row.eventId),
