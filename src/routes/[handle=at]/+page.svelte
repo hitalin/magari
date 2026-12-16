@@ -66,7 +66,7 @@ const canEditAsOperator = $derived(
 		(actor.hasManager ? actor.kind !== "person" : actor.kind === "space"),
 );
 
-// カレンダーで見ている週（月）。移っても、ページは替えずにこの升目だけを替える。開いたときは今週。
+// カレンダーで見ている週（月）。移っても、ページは替えずにこの升目だけを替える。開いたときは今月。
 // 今月の升目の先頭から先の会は data.events にぜんぶ入っている。それより前だけ、そのぶんを取ってくる
 type Span = { week: string[] | null; year: number; month: number };
 let moved = $state<(Span & { handle: string; past: EventSummary[] }) | null>(
@@ -80,9 +80,11 @@ const weekSpan = (day: string): Span => {
 		...(parseMonth(week[3].slice(0, 7)) as { year: number; month: number }),
 	};
 };
-// ほかのページへ移ったら今週に戻す（同じ部品のまま中身だけ替わる）
+// ほかのページへ移ったら今月に戻す（同じ部品のまま中身だけ替わる）
 const shown = $derived(moved?.handle === actor.handle ? moved : null);
-const span = $derived<Span>(shown ?? weekSpan(today));
+const span = $derived<Span>(
+	shown ?? { week: null, year: data.calendar.year, month: data.calendar.month },
+);
 const grid = $derived(
 	span.week ? [span.week] : monthGrid(span.year, span.month),
 );
@@ -153,7 +155,7 @@ const reviewsUrl = $derived(
 );
 // 間取り・タイムライン・フライヤー・カレンダーは、同じ場所で切り替えて見せる（縦に並べると長い）。
 // 並びはイベントの一覧（EventViews）と揃える。
-// いまの見せ方は URL の ?tab= に持つ。指定が無ければ、間取りのあるページは間取り、無ければタイムライン
+// いまの見せ方は URL の ?tab= に持つ。指定が無ければタイムライン（初めて来た人がまず知りたいのは、ここで何が開かれるか）
 const tabs = $derived(
 	[
 		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
@@ -163,8 +165,7 @@ const tabs = $derived(
 	].filter((t): t is { id: string; label: string } => !!t),
 );
 const tab = $derived(
-	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ??
-		(actor.rooms.length ? "plan" : "timeline"),
+	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ?? "timeline",
 );
 // タブの下に続く節への目次
 const sections = $derived(
@@ -378,7 +379,7 @@ async function printPoster() {
 					<button type="button" aria-pressed={!span.week} onclick={() => span.week && move(toMonth())}>月</button>
 				</span>
 				<button type="button" class="btn btn-sm" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
-				<button type="button" class="btn btn-sm" onclick={() => move(span.week ? null : { week: null, year: data.calendar.year, month: data.calendar.month })}>今日</button>
+				<button type="button" class="btn btn-sm" onclick={() => move(span.week ? weekSpan(today) : null)}>今日</button>
 				<button type="button" class="btn btn-sm" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
 			</nav>
 		</div>
