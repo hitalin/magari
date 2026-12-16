@@ -15,7 +15,8 @@ import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
 import { eventText } from "#lib/search.ts";
-import { X_HANDLE, X_URL } from "#lib/social.ts";
+import { MISSKEY_ICON } from "#lib/sns.ts";
+import { MISSKEY_ACCOUNT, MISSKEY_URL, X_HANDLE, X_URL } from "#lib/social.ts";
 import type { EventSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
@@ -287,6 +288,9 @@ const wordless = $derived(
 				</a>
 				<a href={X_URL} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="X（@{X_HANDLE}）" title="X（@{X_HANDLE}）">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" /></svg>
+				</a>
+				<a href={MISSKEY_URL} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="Misskey（@{MISSKEY_ACCOUNT}）" title="Misskey（@{MISSKEY_ACCOUNT}）">
+					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>
 				</a>
 				<a href={REPO} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="ソース（GitHub）" title="ソース（GitHub）">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.1c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z" /></svg>

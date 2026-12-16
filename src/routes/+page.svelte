@@ -3,7 +3,7 @@ import { areaFilter } from "#lib/area-filter.svelte.ts";
 import EventRow from "#lib/components/EventRow.svelte";
 import HeroLogo from "#lib/components/HeroLogo.svelte";
 import { dayKey, formatDay, formatTime } from "#lib/date.ts";
-import { X_HANDLE, X_URL } from "#lib/social.ts";
+import { MISSKEY_URL, X_URL } from "#lib/social.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
@@ -138,7 +138,7 @@ const WORDS = [
 			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
 		{/if}
 		<!-- 毎日ここを見に来なくても、受け取れるように -->
-		<p class="text-sm text-muted">毎日昼に、きょうの間を X でお知らせしています。<a href={X_URL} class="underline hover:text-accent-ink" rel="noopener">@{X_HANDLE} をフォローする ›</a></p>
+		<p class="text-sm text-muted">毎日昼に、きょうの間をお知らせしています。フォローする: <a href={X_URL} class="underline hover:text-accent-ink" rel="noopener">X ›</a> <a href={MISSKEY_URL} class="ml-2 underline hover:text-accent-ink" rel="noopener">Misskey ›</a></p>
 	</section>
 {/if}
 
