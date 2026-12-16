@@ -123,13 +123,11 @@ onMount(() => {
 			scene.add(tapeMesh);
 		}
 
-		// どう回しても枠からはみ出ない距離に置く。はじめは少し斜めから見せて、厚みが分かるようにする
+		// どう回しても枠からはみ出ない距離に置く。はじめは正面から、絵のロゴと同じ向きで見せる
 		const FOV = 30;
 		const reach = Math.hypot(R, R, DEPTH / 2 + TAPE);
 		const camera = new THREE.PerspectiveCamera(FOV, 1, 10, reach * 10);
-		camera.position
-			.set(-0.4, 0.25, 1)
-			.setLength(reach / Math.sin((FOV * Math.PI) / 360));
+		camera.position.z = reach / Math.sin((FOV * Math.PI) / 360);
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enablePan = false;
 		controls.enableZoom = false;
