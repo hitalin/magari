@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { type LinkedSns, nameOnlyIfUnmanaged, shownSns } from "#lib/actor.ts";
+import { fullAddress } from "#lib/area.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
 import { parseFlyerLook } from "#lib/flyer.ts";
 import { wallKey } from "#lib/graffiti.ts";
@@ -88,6 +89,8 @@ function selectEvents(db: Db) {
 			spaceKind: actors.kind,
 			spaceAvatarUrl: actors.avatarUrl,
 			spaceHeaderKey: actors.headerKey,
+			spaceRegion: actors.region,
+			spaceAddress: actors.address,
 			spaceManaged: sql<number>`exists (select 1 from ${actorMembers} where ${actorMembers.actorId} = ${actors.id})`,
 		})
 		.from(events)
@@ -241,6 +244,11 @@ function toDetail(
 		locationAddress:
 			row.locationVisibility === "public" ? row.locationAddress : null,
 		locationVisibility: row.locationVisibility,
+		// ハコの住所（地図へのリンクに使う）。こちらも「主催に聞いてもらう」会には出さない
+		spaceAddress:
+			row.locationVisibility === "public"
+				? fullAddress(row.spaceRegion, row.spaceAddress)
+				: null,
 		onlineUrl: row.onlineUrl,
 		feeText: row.feeText,
 		flyerUrl: mediaUrl(row.coverKey),

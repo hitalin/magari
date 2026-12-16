@@ -163,6 +163,7 @@ const when = $derived.by(() => {
 // どこ: 上にハコ（無ければ場所の名前）、下に区画と住所。詳しい場所を伏せている会は、住所の代わりにそう書く
 const where = $derived.by(() => {
 	const hush = event.locationVisibility === "attendees";
+	const address = event.locationAddress ?? event.spaceAddress;
 	const name =
 		event.space?.name ??
 		event.locationName ??
@@ -171,9 +172,17 @@ const where = $derived.by(() => {
 	const sub = [
 		event.space && event.room,
 		event.space && event.locationName,
-		hush ? "詳しい場所は主催に聞いてください" : event.locationAddress,
+		hush ? "詳しい場所は主催に聞いてください" : address,
 	].filter(Boolean);
-	return { name, sub: sub.join(" · ") || null };
+	return {
+		name,
+		sub: sub.join(" · ") || null,
+		// 行く人が最後に見るページなので、ここから地図を開けるようにする（API は使わずリンクだけ）
+		mapUrl:
+			!hush && address
+				? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+				: null,
+	};
 });
 
 // フライヤーだけを紙 1 枚に刷る
@@ -258,7 +267,7 @@ async function printFlyer() {
 				{#if where}
 					<div class="fact">
 						<span class="fact-tile" aria-hidden="true"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6" /></svg></span>
-						<p>{#if event.space}<a href="/@{event.space.handle}" class="fact-main hover:text-accent-ink">{where.name}</a>{:else}<span class="fact-main">{where.name}</span>{/if}{#if where.sub}<span class="fact-sub">{where.sub}</span>{/if}</p>
+						<p>{#if event.space}<a href="/@{event.space.handle}" class="fact-main hover:text-accent-ink">{where.name}</a>{:else}<span class="fact-main">{where.name}</span>{/if}{#if where.sub}<span class="fact-sub">{where.sub}{#if where.mapUrl}<a href={where.mapUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}</span>{/if}</p>
 					</div>
 				{/if}
 			</div>
