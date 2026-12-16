@@ -1,7 +1,7 @@
 <script lang="ts">
 import { areaFilter } from "#lib/area-filter.svelte.ts";
-import logo from "#lib/assets/logo.svg";
 import EventRow from "#lib/components/EventRow.svelte";
+import HeroLogo from "#lib/components/HeroLogo.svelte";
 import { dayKey, formatDay, formatTime } from "#lib/date.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
@@ -100,7 +100,7 @@ const WORDS = [
 			{/each}
 		</dl>
 	</div>
-	<img src={logo} alt="" class="hero-logo" width="512" height="512" />
+	<HeroLogo />
 </section>
 
 <!-- 説明より先に実物を見せる。一覧（/events）と同じ並びで、いま開いている間と、今日これから開く間。
@@ -177,20 +177,11 @@ const WORDS = [
 		align-items: center;
 		padding-block: 2.5rem 3rem;
 	}
-	.hero-logo {
-		order: -1;
-		width: 6.5rem;
-		height: auto;
-	}
 	@media (min-width: 48rem) {
 		.landing {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 3rem;
 			padding-block: 4rem 3.5rem;
-		}
-		.hero-logo {
-			order: 0;
-			width: 15rem;
 		}
 	}
 	/* いまの規模。罫線で区切った数表 */

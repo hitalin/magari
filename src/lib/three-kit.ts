@@ -1,4 +1,4 @@
-// 間取りの立体（FloorModel.svelte）が使う three.js の部品だけを出す。
+// 間取りの立体（FloorModel.svelte）とロゴの立体（HeroLogo.svelte）が使う three.js の部品だけを出す。
 // まるごと読むと gzip 185KB になるので、使う名前だけを並べて、束ねるときに残りを落とさせる
 
 export {
@@ -15,6 +15,8 @@ export {
 	Mesh,
 	MeshLambertMaterial,
 	OrthographicCamera,
+	Path,
+	PerspectiveCamera,
 	Scene,
 	Shape,
 	Vector2,
