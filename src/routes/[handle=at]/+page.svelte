@@ -153,19 +153,23 @@ const reviewsUrl = $derived(
 		[actor.name, address].filter(Boolean).join(" "),
 	)}`,
 );
-// 間取り・タイムライン・フライヤー・カレンダーは、同じ場所で切り替えて見せる（縦に並べると長い）。
+// タイムライン・フライヤー・カレンダー・間取りは、同じ場所で切り替えて見せる（縦に並べると長い）。
 // 並びはイベントの一覧（EventViews）と揃える。
-// いまの見せ方は URL の ?tab= に持つ。指定が無ければタイムライン（初めて来た人がまず知りたいのは、ここで何が開かれるか）
+// いまの見せ方は URL の ?tab= に持つ。指定が無ければタイムライン（初めて来た人がまず知りたいのは、ここで何が開かれるか）。
+// 会がひとつも無いハコは、空の一覧でなく間取りから見せる
 const tabs = $derived(
 	[
-		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
 		{ id: "timeline", label: "タイムライン" },
 		{ id: "wall", label: "フライヤー" },
 		{ id: "calendar", label: "カレンダー" },
+		actor.rooms.length > 0 && { id: "plan", label: "間取り" },
 	].filter((t): t is { id: string; label: string } => !!t),
 );
 const tab = $derived(
-	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ?? "timeline",
+	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ??
+		(actor.rooms.length && !upcoming.length && !data.past.length
+			? "plan"
+			: "timeline"),
 );
 // タブの下に続く節への目次
 const sections = $derived(
