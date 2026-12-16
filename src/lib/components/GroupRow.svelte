@@ -1,4 +1,5 @@
 <script lang="ts">
+import { actorDayHref } from "#lib/calendar.ts";
 import ActorFace from "#lib/components/ActorFace.svelte";
 import { dayKey } from "#lib/date.ts";
 import type { ActorRef, EventSummary } from "#lib/types.ts";
@@ -12,7 +13,7 @@ let {
 const preview = $derived(events.slice(0, 3).map((e) => e.title));
 </script>
 
-<a href="/@{actor.handle}?tab=timeline#d-{day}" class="row group">
+<a href={actorDayHref(actor.handle, day)} class="row group">
 	<span class="relative block min-h-9 min-w-0 pl-12">
 		<ActorFace {actor} />
 		<span class="meta text-sm leading-snug text-muted">

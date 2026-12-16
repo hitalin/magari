@@ -1,5 +1,10 @@
 <script lang="ts">
-import { monthKey, previewPosition, weekLabel } from "#lib/calendar.ts";
+import {
+	actorDayHref,
+	monthKey,
+	previewPosition,
+	weekLabel,
+} from "#lib/calendar.ts";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import { dayKey, eventDays, formatTime, formatWhen } from "#lib/date.ts";
@@ -140,7 +145,7 @@ $effect(() => {
 							</a>
 						{:else}
 							<a
-								href="/@{item.actor.handle}?tab=timeline#d-{day}"
+								href={actorDayHref(item.actor.handle, day)}
 								class="block rounded-[3px] px-1 py-0.5 text-2xs leading-tight font-semibold text-accent-ink hover:bg-accent-soft sm:text-xs {week ? 'week-item mb-1.5' : 'mb-0.5 truncate'}"
 								title="{item.actor.name} の間 {item.events.length} 件"
 							>

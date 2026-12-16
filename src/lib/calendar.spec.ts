@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	actorDayHref,
 	gridRange,
 	monthGrid,
 	parseDay,
@@ -128,6 +129,24 @@ describe("週", () => {
 		expect(weekLabel(weekOf("2026-12-01"))).toBe("2026年11月29日〜12月5日");
 		expect(weekLabel(weekOf("2026-12-30"))).toBe(
 			"2026年12月27日〜2027年1月2日",
+		);
+	});
+});
+
+describe("actorDayHref", () => {
+	// 2026-12-16 12:00 JST
+	const now = new Date("2026-12-16T03:00:00.000Z");
+	it("これからの日と、始まって 1 日以内の日は、ページのタイムラインのその日へ", () => {
+		expect(actorDayHref("eden", "2026-12-20", now)).toBe(
+			"/@eden?tab=timeline#d-2026-12-20",
+		);
+		expect(actorDayHref("eden", "2026-12-15", now)).toBe(
+			"/@eden?tab=timeline#d-2026-12-15",
+		);
+	});
+	it("それより前の日は、これまでの間の、その日から前へ", () => {
+		expect(actorDayHref("eden", "2026-12-10", now)).toBe(
+			"/@eden/past?before=2026-12-10T15%3A00%3A00.000Z#d-2026-12-10",
 		);
 	});
 });

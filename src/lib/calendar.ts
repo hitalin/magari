@@ -84,6 +84,21 @@ export function shiftDay(day: string, delta: number): string {
 	return key(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
 
+// ハコや主催のページの、その日の会が並んでいる所（まとめの行・升から飛ぶ先）。
+// ページのタイムラインが持つのは、これからの間と、これまでの数件だけ。
+// それより前の日は「これまでの間」（/past）を、その日の終わりから前へ出す
+export function actorDayHref(
+	handle: string,
+	day: string,
+	now = new Date(),
+): string {
+	// 始まってから 1 日は「これから」に残る（types.ts の pastBefore と同じ境目）
+	if (day >= dayKey(new Date(now.getTime() - 86_400_000)))
+		return `/@${handle}?tab=timeline#d-${day}`;
+	const before = new Date(`${shiftDay(day, 1)}T00:00:00+09:00`).toISOString();
+	return `/@${handle}/past?before=${encodeURIComponent(before)}#d-${day}`;
+}
+
 // その日を含む週（日曜始まりの 7 日）
 export function weekOf(day: string): string[] {
 	const [y, m, d] = day.split("-").map(Number);
