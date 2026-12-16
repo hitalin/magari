@@ -266,10 +266,10 @@ function clearFile() {
 	{#if canChoose}
 		<div>
 			<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="postedBySpace" checked={others} onchange={(e) => pickOthers(e.currentTarget.checked)} class="mt-1 accent-accent" /><span>ほかの人の会として載せる（主催は自分ではない）</span></label>
-			{#if others}<p class="mt-2 text-xs leading-relaxed text-dim">主催なしで載せます。載るのは題・日時・区画・告知のリンクだけです。</p>{/if}
+			{#if others}<p class="mt-2 text-xs leading-relaxed text-dim">主催なしで載せます。載るのは題・日時・区画・告知のリンクだけです。告知のポストに画像があれば、フライヤーになります。</p>{/if}
 		</div>
 	{:else if posting}
-		<p class="text-xs leading-relaxed text-dim">主催なしで載せた会です。載るのは題・日時・区画・告知のリンクだけです。</p>
+		<p class="text-xs leading-relaxed text-dim">主催なしで載せた会です。載るのは題・日時・区画・告知のリンクだけです。告知のポストに画像があれば、フライヤーになります。</p>
 	{/if}
 	<!-- 区画は、ハコが間取りを分けているときだけ要る。候補が分かっていれば上に、無ければ「もっと書く」の中に置く -->
 	{#if roomUp || posting}{@render roomField()}{/if}
@@ -343,7 +343,7 @@ function clearFile() {
 			</div>
 			<!-- 画像を選んでも型と差し色は送る（あとで自動のビラに戻したときに使う） -->
 			<div hidden={!!preview && !posting}><FlyerPicker bind:look={chosen} {...flyer} /></div>
-			<!-- ほかの人の会は、主催の画像を載せないので自動のビラだけ。選んだ画像は送らずに持っておく -->
+			<!-- ほかの人の会には、画像を上げられない（フライヤーになるのは、告知のポストに付いた画像だけ）。選んだ画像は送らずに持っておく -->
 			<div class="mt-4" hidden={posting}>
 				<label for="flyer-file" class="label mb-1 block">画像のフライヤーを使う</label>
 				<div class="flex items-center gap-2">

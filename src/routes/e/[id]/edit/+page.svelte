@@ -65,8 +65,9 @@ function drawn(file: File) {
 					<p class="mt-4 text-center"><button type="submit" class="btn btn-sm">このビラにする</button></p>
 				</form>
 			{/if}
-			{#if !others}
+			<!-- ほかの人の会は、画像を上げられない（告知のポストに付いた画像だけ）。自動のビラへは戻せる -->
 			<div class="mt-6">
+				{#if !others}
 				<form method="POST" action="?/flyer" enctype="multipart/form-data">
 					<div class="flex items-center gap-2">
 						<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" required bind:this={fileInput} class="input min-w-0 flex-1 text-sm" />
@@ -74,6 +75,7 @@ function drawn(file: File) {
 					</div>
 					{@render following()}
 				</form>
+				{/if}
 				{#if data.flyer.url}
 					<form method="POST" action="?/removeFlyer" class="mt-3">
 						<button type="submit" class="text-xs text-muted underline underline-offset-2 hover:text-accent-ink">自動のビラに戻す</button>
@@ -81,7 +83,6 @@ function drawn(file: File) {
 					</form>
 				{/if}
 			</div>
-			{/if}
 		</div>
 		<div class="min-w-0">
 			<!-- 題は下の欄に出ているので繰り返さない。保存せずに戻る道だけ右に置く -->
@@ -146,7 +147,7 @@ function drawn(file: File) {
 	{#if data.canMakeOthers}
 	<section class="mt-12 border-t border-line pt-6">
 		<h2 class="section-sub">ほかの人の会にする</h2>
-		<p class="mt-4 mb-4 text-sm text-muted">主催を外します。残るのは題・日時・区画・告知のリンクだけです{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
+		<p class="mt-4 mb-4 text-sm text-muted">主催を外します。残るのは題・日時・区画・告知のリンクだけです（上げた画像は外れ、告知のポストに画像があれば、それがフライヤーになります）{#if data.series}（{data.series}の回すべて）{/if}。元には戻せません。</p>
 		{#if form && 'othersError' in form}<p class="mb-4 notice" role="alert">{form.othersError}</p>{/if}
 		<form method="POST" action="?/makeOthers" onsubmit={(e) => { if (!confirm('主催を外して、ほかの人の会にしますか？元に戻せません。')) e.preventDefault(); }}>
 			<button type="submit" class="btn">ほかの人の会にする</button>

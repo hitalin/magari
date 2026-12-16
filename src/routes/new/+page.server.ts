@@ -183,12 +183,11 @@ export const actions: Actions = {
 				parsed.event.status === "draft" ? "/me" : `/e/${id}?opened`,
 			);
 		if (id) {
-			// フライヤーを上げていなければ、告知のポストに付いた画像を使う（本人の会だけ）
+			// フライヤーを上げていなければ、告知のポストに付いた画像を使う。
+			// ほかの人の会も同じ（写した会と揃える。手で上げた画像は付けられないが、主催が告知に付けた画像は使う）
 			const coverKey = file
 				? await putFlyer(env.MEDIA, id, file, await imageSize(env.IMAGES, file))
-				: others
-					? null
-					: await putPostFlyer(env.MEDIA, env.IMAGES, id, ev.url);
+				: await putPostFlyer(env.MEDIA, env.IMAGES, id, ev.url);
 			if (coverKey) await setEventFlyer(locals.db, id, coverKey);
 			// 繰り返すなら、先の回もここで作る（フライヤーを付けたあと。先の回は同じ画像を指す）
 			if (repeat)

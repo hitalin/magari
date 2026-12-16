@@ -246,6 +246,14 @@ export const actions: Actions = {
 		const changed = await makePostedBySpace(locals.db, ev);
 		for (const old of new Set(changed.map((c) => c.coverKey)))
 			await dropFlyer(locals, old);
+		// 手で上げた画像は外し、告知のポストに付いた画像があれば、それをフライヤーにする
+		const key = await putPostFlyer(env.MEDIA, env.IMAGES, ev.id, ev.url);
+		if (key)
+			await setFlyerFor(
+				locals.db,
+				changed.map((c) => c.id),
+				key,
+			);
 		warmCard(locals.db, ev.id, url.origin);
 		return { othersMade: true };
 	},
@@ -319,21 +327,25 @@ export const actions: Actions = {
 					until.until,
 				);
 		}
-		// 告知の URL を替えたとき、フライヤーを上げていなければ、そのポストに付いた画像を使う（本人の会だけ）。
-		// 替えたときだけにするのは、自動のビラに戻した人の会へ、保存のたびに付け直さないため
-		if (!current.postedBySpace && !current.coverKey && ev.url !== current.url) {
+		// 告知の URL を替えたとき、フライヤーを上げていなければ、そのポストに付いた画像を使う。
+		// 替えたときだけにするのは、自動のビラに戻した人の会へ、保存のたびに付け直さないため。
+		// ほかの人の会のフライヤーは、いつも告知のポストのもの: 替えれば替わり、外せば外れる
+		// （主催に外してほしいと言われたら、告知の URL を外せば画像も消える。写した会と同じ）
+		const others = current.postedBySpace;
+		if (ev.url !== current.url && (others || !current.coverKey)) {
 			const key = await putPostFlyer(env.MEDIA, env.IMAGES, params.id, ev.url);
-			if (key) {
-				const targets = await flyerTargets(
-					locals.db,
-					current,
-					form.get("following") !== null,
-				);
+			if (key || others) {
+				const targets = (
+					await flyerTargets(locals.db, current, form.get("following") !== null)
+				).filter((t) => others || !t.coverKey);
 				await setFlyerFor(
 					locals.db,
-					targets.filter((t) => !t.coverKey).map((t) => t.id),
+					targets.map((t) => t.id),
 					key,
 				);
+				if (others)
+					for (const old of new Set(targets.map((t) => t.coverKey)))
+						if (old !== key) await dropFlyer(locals, old);
 			}
 		}
 		warmCard(locals.db, params.id, url.origin);
