@@ -5,7 +5,8 @@ import { formatDay } from "../date.ts";
 import type { DigestRow } from "./digest.ts";
 import { KANSAI } from "./digest-x.ts";
 
-export type MisskeyDraft = { text: string; eventIds: string[] };
+// cw は畳んだときに見える見出しと、一覧へのリンク（Misskey の「内容を隠す」）。text はその中身
+export type MisskeyDraft = { cw: string; text: string; eventIds: string[] };
 
 // ノートの長さの上限（サーバーの既定）
 export const MISSKEY_LIMIT = 3000;
@@ -68,7 +69,7 @@ export function misskeyDraft(
 		.replace("月", "/")
 		.replace("日(", "(");
 	const compose = (count: number) => {
-		const lines = [`${date} きょうの会`, ""];
+		const lines: string[] = [];
 		let group = "";
 		for (const e of events.slice(0, count)) {
 			if (groupOf(e.row.area) !== group) {
@@ -83,13 +84,14 @@ export function misskeyDraft(
 		}
 		if (count < events.length)
 			lines.push(`ほか ${events.length - count} 件`, "");
-		lines.push(`ぜんぶ見る ${origin}/#events`, TAGS);
+		lines.push(TAGS);
 		return lines.join("\n");
 	};
 	// 上限に収まるまで、後ろの会から省く
 	let count = events.length;
 	while (count > 1 && compose(count).length > MISSKEY_LIMIT) count--;
 	return {
+		cw: `${date} きょうの会 ${origin}/#events`,
 		text: compose(count),
 		eventIds: events.slice(0, count).map((e) => e.row.eventId),
 	};

@@ -385,7 +385,7 @@ export async function sendMisskeyDigest(
 
 	const planned = await db.run(sql`
 		insert into bot_posts (channel, day, seq, text, event_ids, state)
-		select 'misskey', ${day}, 0, ${draft.text}, ${JSON.stringify(draft.eventIds)}, 'sending'
+		select 'misskey', ${day}, 0, ${`${draft.cw}\n\n${draft.text}`}, ${JSON.stringify(draft.eventIds)}, 'sending'
 		where not exists (select 1 from bot_posts where channel = 'misskey' and day = ${day})`);
 	if (!planned.meta.changes)
 		return done(`${day} の分は、もう走っています`, true);
@@ -395,7 +395,12 @@ export async function sendMisskeyDigest(
 		eq(botPosts.seq, 0),
 	);
 
-	const res = await api.post(channel.host, channel.accessToken, draft.text);
+	const res = await api.post(
+		channel.host,
+		channel.accessToken,
+		draft.text,
+		draft.cw,
+	);
 	if (res.outcome !== "sent") {
 		if (res.outcome === "rejected") {
 			await db.update(botPosts).set({ state: "failed" }).where(mine);

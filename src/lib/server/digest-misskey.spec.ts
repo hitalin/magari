@@ -46,9 +46,9 @@ describe("misskeyDraft", () => {
 			ORIGIN,
 		);
 		expect(draft).toEqual({
+			// 見出しと一覧へのリンクだけを見せて、会の並びは畳む（タイムラインを長く占めない）
+			cw: "12/17(木) きょうの会 https://magari.cc/#events",
 			text: [
-				"12/17(木) きょうの会",
-				"",
 				"【東京】",
 				"17:00 エデン神田",
 				"[ごみごはん](https://magari.cc/e/e1)",
@@ -61,7 +61,6 @@ describe("misskeyDraft", () => {
 				"17:00",
 				"[ごみごはん](https://magari.cc/e/e3)",
 				"",
-				"ぜんぶ見る https://magari.cc/#events",
 				"#まがり #イベントバー",
 			].join("\n"),
 			eventIds: ["e1", "e2", "e3"],

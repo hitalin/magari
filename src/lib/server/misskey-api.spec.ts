@@ -62,6 +62,13 @@ describe("misskeyApi", () => {
 			text: "本文",
 			visibility: "public",
 		});
+		// 見出しを渡すと、本文を畳んで出す
+		await api.post(HOST, KEY, "本文", "見出し");
+		expect(await calls[1].json()).toEqual({
+			text: "本文",
+			cw: "見出し",
+			visibility: "public",
+		});
 	});
 
 	it("4xx は出ていない、5xx と通信の失敗は出たか分からない", async () => {

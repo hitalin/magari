@@ -69,10 +69,12 @@ export function misskeyApi(fetchImpl: Fetch = fetch) {
 			host: string,
 			accessToken: string,
 			text: string,
+			cw?: string,
 		): Promise<NoteResult> {
 			try {
 				const res = await call(host, "notes/create", accessToken, {
 					text,
+					...(cw ? { cw } : {}),
 					visibility: "public",
 				});
 				if (res.status >= 400 && res.status < 500)
