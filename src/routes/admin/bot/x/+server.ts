@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { error, redirect } from "@sveltejs/kit";
+import { requireAdmin } from "#lib/server/admin.ts";
 import { saveTokens, X_ACCOUNT, xEnv } from "#lib/server/digest-send.ts";
 import { xApi } from "#lib/server/x-api.ts";
 import type { RequestHandler } from "./$types";
 
 // X の許可の画面からの戻り先。運営者が /admin/bot の「X をつなぐ」から始めたものだけを受ける
 export const GET: RequestHandler = async ({ url, locals, cookies }) => {
-	if (!env.ADMIN_HANDLE || locals.actor?.handle !== env.ADMIN_HANDLE)
-		error(404, "見つかりません");
+	requireAdmin(locals);
 	const [state, verifier] = (cookies.get("x_post_oauth") ?? "").split(".");
 	cookies.delete("x_post_oauth", { path: "/admin/bot" });
 	const code = url.searchParams.get("code");

@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
-import { error, fail, redirect } from "@sveltejs/kit";
+import { fail, redirect } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 import { dayKey } from "#lib/date.ts";
+import { requireAdmin } from "#lib/server/admin.ts";
 import { botChannels, botPosts } from "#lib/server/db/schema.ts";
 import {
 	getChannel,
@@ -11,12 +12,6 @@ import {
 } from "#lib/server/digest-send.ts";
 import { authorizeUrl, xApi } from "#lib/server/x-api.ts";
 import type { Actions, PageServerLoad } from "./$types";
-
-// 運営者（ADMIN_HANDLE の本人）だけ。ほかの人には無いページに見せる
-function requireAdmin(locals: App.Locals) {
-	if (!env.ADMIN_HANDLE || locals.actor?.handle !== env.ADMIN_HANDLE)
-		error(404, "見つかりません");
-}
 
 const base64url = (bytes: Uint8Array) =>
 	btoa(String.fromCharCode(...bytes))

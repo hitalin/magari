@@ -17,7 +17,11 @@ const bot = $derived(data.bot);
 	<a href="/admin/abuses" class="panel block p-5">
 		<p class="label">対応待ちの連絡</p>
 		<p class="mt-2 text-3xl font-bold tabular-nums">{data.openReports}</p>
-		<p class="mt-2 text-sm text-muted">非表示にしているもの {data.hidden} 件</p>
+		</a>
+
+	<a href="/admin/moderation" class="panel block p-5">
+		<p class="label">非表示にしているもの</p>
+		<p class="mt-2 text-3xl font-bold tabular-nums">{data.hidden}</p>
 	</a>
 
 	<a href="/admin/bot" class="panel block p-5">

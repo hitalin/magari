@@ -2,10 +2,13 @@
 import { page } from "$app/state";
 
 let { children } = $props();
-// URL は Misskey のコントロールパネルに合わせる（/admin が概要、/admin/abuses が通報）
+// URL は Misskey のコントロールパネルに合わせる（/admin が概要、/admin/abuses が通報、/admin/moderation、/admin/users）
 const PAGES = [
 	{ href: "/admin", label: "概要" },
-	{ href: "/admin/abuses", label: "連絡と対処" },
+	{ href: "/admin/abuses", label: "連絡" },
+	{ href: "/admin/moderation", label: "掲載の制限" },
+	{ href: "/admin/users", label: "ページ" },
+	{ href: "/admin/graffiti", label: "落書き" },
 	{ href: "/admin/bot", label: "X の投稿" },
 ];
 </script>
