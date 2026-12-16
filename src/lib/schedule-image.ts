@@ -20,7 +20,7 @@ const TIME_W = 130;
 // これより多い会は「ほか n 件」にまとめる（縦に長すぎる画像は、貼った先で読めない）
 const MAX_ITEMS = 40;
 const DARK = {
-	bg: "#151617",
+	bg: "#101112",
 	text: "#f1efe9",
 	muted: "#a9a49c",
 	line: "rgb(241 239 233 / 0.14)",
