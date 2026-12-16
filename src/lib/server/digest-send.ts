@@ -3,6 +3,7 @@
 import { env } from "cloudflare:workers";
 import { and, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { dayKey } from "../date.ts";
+import { X_HANDLE } from "../social.ts";
 import type { Db } from "./db/index.ts";
 import { botChannels, botPosts, events } from "./db/schema.ts";
 import { loadDigest } from "./digest-load.ts";
@@ -12,7 +13,7 @@ import { type MisskeyApi, misskeyApi } from "./misskey-api.ts";
 import { postWebhook } from "./moderation.ts";
 import { type XApi, type XTokens, xApi } from "./x-api.ts";
 
-export const X_ACCOUNT = "magari_cc";
+export const X_ACCOUNT = X_HANDLE;
 
 // X の投稿 1 本（リンクなし）の料金
 const POST_COST = 0.015;
