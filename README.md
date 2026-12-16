@@ -15,7 +15,11 @@ An event calendar for pop-ups, meetups, and borrowed spaces — no sign-up neede
 
 </div>
 
-場所を持たない人の「間」と、場所を貸す人のハコを一箇所に集める。何ができて何をしないかは [magari.cc](https://magari.cc) に書いてある。
+場所を持たない人の「間」と、場所を貸す人のハコを一箇所に集める。
+
+## できること・しないこと
+
+何ができて、何を作らないと決めているかは [FEATURES.md](FEATURES.md) を参照してください。
 
 ## 載っている方へ
 
