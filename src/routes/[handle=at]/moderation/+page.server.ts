@@ -12,7 +12,7 @@ import type { Actions, PageServerLoad } from "./$types";
 
 // ページの管理者だけ。ほかの人には無いページに見せる
 async function managed(locals: App.Locals, handle: string) {
-	const session = requireLogin(locals);
+	const session = requireLogin(locals, `/@${handle}/moderation`);
 	const actor = await getManagedActor(locals.db, handle, session.user.id);
 	if (!actor) error(404, "見つかりません");
 	return { actor, userId: session.user.id };

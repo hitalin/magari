@@ -314,6 +314,8 @@ const KIND_WORD: Record<string, string> = {
 			<div class="min-w-0 flex-1"><Field label="管理者を加える" hint="一緒に営む人の、まがりの @ID"><input name="person" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example" /></Field></div>
 			<button type="submit" class="btn mb-6 shrink-0">加える</button>
 		</form>
+		<!-- 引き取ったあとも、自分で止められる。入口は公開ページに無いので、ここに置く -->
+		{#if !data.closedBySelf}<p class="mt-8 text-sm text-muted">このページを止めたいときは、<a href="/takedown/{data.handle}" class="underline underline-offset-2 hover:text-accent-ink">非公開にする・取り下げる ›</a></p>{/if}
 	</section>
 {/if}
 {/if}

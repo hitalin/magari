@@ -42,7 +42,7 @@ import { mediaUrl } from "#lib/types.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 async function managed(locals: App.Locals, handle: string) {
-	const session = requireLogin(locals);
+	const session = requireLogin(locals, `/@${handle}/edit`);
 	const actor = await getManagedActor(locals.db, handle, session.user.id);
 	if (!actor) error(404, "そのページは見つからないか、編集できません");
 	return actor;
@@ -58,7 +58,7 @@ async function editable(
 	poster = false,
 ) {
 	// 店の X で引き取っただけの人は、自分のページ（人）を持たない
-	const session = requireLogin(locals);
+	const session = requireLogin(locals, `/@${handle}/edit`);
 	const own = await getManagedActor(locals.db, handle, session.user.id);
 	if (own) return { actor: own, asOperator: false, posterOnly: false };
 	const operator =

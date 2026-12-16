@@ -29,6 +29,8 @@ let { data, form }: PageProps = $props();
 
 	{#if form?.sent}
 		<p class="panel mt-8 p-6">送信しました。内容を確認して、いただいた返信先にお返事します。</p>
+		<!-- 送ったあとの行き先。どのページのことで来たかが分かっていれば、そこへ戻す -->
+		<p class="mt-4 text-sm">{#if /^(@[A-Za-z0-9_]+|\/e\/[A-Za-z0-9_-]+)$/.test(data.about)}<a href={data.about.startsWith('@') ? `/${data.about}` : data.about} class="more">元のページへ戻る ›</a>{:else}<a href="/" class="more">トップへ戻る ›</a>{/if}</p>
 	{:else}
 		<form method="POST" class="mt-8 space-y-5 border-t border-line pt-6">
 			{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}

@@ -16,7 +16,7 @@ const who = $derived(
 </svelte:head>
 
 <section class="mt-6 max-w-md">
-	<p class="label">{data.name}</p>
+	<p class="label"><a href="/@{data.handle}" class="hover:text-accent-ink">‹ {data.name} · @{data.handle}</a></p>
 	<h1 class="mt-2 text-2xl">非公開にする・取り下げる</h1>
 	<p class="mt-3 text-sm text-muted">
 		このページを、店・団体の方が自分で止められます。運営者とのやり取りは要りません。どちらも、いつでもここから元に戻せます。

@@ -59,7 +59,7 @@ const isOperator = (locals: App.Locals) =>
 	!!env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE;
 
 async function editable(locals: App.Locals, id: string) {
-	const { session, actor } = requireActor(locals);
+	const { session, actor } = requireActor(locals, `/e/${id}/edit`);
 	const actorIds = await listManagedActorIds(
 		locals.db,
 		session.user.id,
@@ -340,7 +340,13 @@ export const actions: Actions = {
 		// 下書きを公開にした、別のハコへ移した、のどちらかなら、そのハコの管理者に知らせる
 		if (locals.session)
 			notifySpace(locals.db, params.id, current, locals.session.user.id);
-		redirect(303, status === "draft" ? "/me" : `/e/${params.id}`);
+		// 下書きを公開にした直後は、新しく開けたときと同じく「貼る」（共有）を先頭に出す
+		redirect(
+			303,
+			status === "draft"
+				? "/me"
+				: `/e/${params.id}${current.status === "draft" ? "?opened" : ""}`,
+		);
 	},
 	// この会だけの落書きの壁を開ける・閉じる（繰り返しの中の回でも、この回だけ）
 	wall: async ({ request, locals, params }) => {

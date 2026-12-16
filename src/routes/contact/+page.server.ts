@@ -10,7 +10,8 @@ export const load: PageServerLoad = ({ url }) => {
 	const about = (url.searchParams.get("about") ?? "").slice(0, 200);
 	const handle = /^@([A-Za-z0-9_]+)$/.exec(about)?.[1];
 	return {
-		kind: url.searchParams.get("kind") ?? "takedown",
+		// 種別を決めずに来た人（フッターの「連絡」など）は「その他」から
+		kind: url.searchParams.get("kind") ?? "other",
 		about,
 		// 対象が、店のアカウントを控えてあるページなら、そのページを止める画面へじかに案内する。
 		// 控えていないページ（""）は /takedown/{handle} がここへ送り返すので、店への案内を出さない。
