@@ -270,6 +270,10 @@ check("運営の X の投稿は、運営者だけが操作できる", async () =
 });
 
 check("公開ページは公開の応答で、書き込みで消せる札が付く", async () => {
+	// トップの節は、URL で指せる（/#events など）
+	const top = await (await get("/")).text();
+	for (const id of ["events", "spaces", "areas"])
+		assert.match(top, new RegExp(`<section[^>]* id="${id}"`), id);
 	for (const path of ["/", "/events", "/calendar", "/wall", "/spaces"]) {
 		const res = await get(path);
 		assert.equal(res.status, 200, path);
