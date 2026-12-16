@@ -46,7 +46,7 @@ export async function notifyOperator(
 ): Promise<void> {
 	await postWebhook(
 		webhookUrl,
-		`まがりに連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/reports`,
+		`まがりに連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/abuses`,
 	);
 }
 
@@ -65,7 +65,7 @@ export async function postWebhook(
 		});
 		if (!res.ok) console.error(`postWebhook: HTTP ${res.status}`);
 	} catch (e) {
-		// 通知が失敗しても、呼んだ側は続ける（連絡は /admin/reports に残っている）
+		// 通知が失敗しても、呼んだ側は続ける（連絡は /admin/abuses に残っている）
 		console.error(`postWebhook: ${e}`);
 	}
 }

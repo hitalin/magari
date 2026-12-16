@@ -191,6 +191,20 @@ const day = (offset) =>
 const checks = [];
 const check = (name, fn) => checks.push([name, fn]);
 
+check("運営の画面は運営者だけに見え、概要から各画面へ行ける", async () => {
+	for (const path of ["/admin", "/admin/abuses", "/admin/bot"]) {
+		assert.equal((await get(path)).status, 404, path);
+		assert.equal((await get(path, { cookie: GUEST })).status, 404, path);
+		const res = await get(path, { cookie: ADMIN });
+		assert.equal(res.status, 200, path);
+		assert.match(await res.text(), /href="\/admin\/abuses"/, path);
+	}
+	// 前の場所からは、新しい場所へ送る
+	const old = await get("/admin/reports", { cookie: ADMIN });
+	assert.equal(old.status, 308);
+	assert.equal(old.headers.get("location"), "/admin/abuses");
+});
+
 check("運営の X の投稿は、運営者だけが操作できる", async () => {
 	assert.equal((await get("/api/admin/digest")).status, 401);
 	assert.equal(
