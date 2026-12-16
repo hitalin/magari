@@ -40,7 +40,7 @@ describe("xSafe", () => {
 });
 
 describe("xDrafts", () => {
-	it("地域ごとに 1 本。見出しは日付と地域と、地域ごとのタグ。行は【ハコ】時刻 題", () => {
+	it("地域ごとに 1 本。見出し、会（時刻とハコ、次の行に題）、タグを、空の行で分ける", () => {
 		const { drafts } = xDrafts(DAY, [
 			row(),
 			row({
@@ -57,17 +57,17 @@ describe("xDrafts", () => {
 		]);
 		expect(drafts).toEqual([
 			{
-				text: "12/17(木) 東京 #まがり東京\n【エデン神田】17:00 ごみごはん\n#イベントバー",
+				text: "12/17(木) 東京\n\n17:00 エデン神田\nごみごはん\n\n#まがり東京 #イベントバー",
 				eventIds: ["e1"],
 				coverKeys: [],
 			},
 			{
-				text: "12/17(木) 関西 #まがり関西\n【エデン神戸】18:00 婚活お悩み相談バー｜ガルシア\n#イベントバー",
+				text: "12/17(木) 関西\n\n18:00 エデン神戸\n婚活お悩み相談バー｜ガルシア\n\n#まがり関西 #イベントバー",
 				eventIds: ["e2"],
 				coverKeys: ["flyers/kobe.jpg"],
 			},
 			{
-				text: "12/17(木) 神奈川・福岡・そのほか #まがり各地\n【エデン横浜】17:00 ごみごはん\n【エデン福岡】17:00 ごみごはん\n17:00 ごみごはん\n#イベントバー",
+				text: "12/17(木) 神奈川・福岡・そのほか\n\n17:00 エデン横浜\nごみごはん\n\n17:00 エデン福岡\nごみごはん\n\n17:00\nごみごはん\n\n#まがり各地 #イベントバー",
 				eventIds: ["e4", "e3", "e5"],
 				coverKeys: [],
 			},
@@ -78,12 +78,12 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, [
 			row({ venue: "スパイスカレーミルズ大阪店, 日本、〒534-0021 大阪府" }),
 		]);
-		expect(drafts[0].text).toContain("【スパイスカレーミルズ大阪店】");
+		expect(drafts[0].text).toContain("17:00 スパイスカレーミルズ大阪店\n");
 	});
 
 	it("長い題は切って「…」", () => {
 		const { drafts } = xDrafts(DAY, [row({ title: "あ".repeat(40) })]);
-		expect(drafts[0].text).toContain(`17:00 ${"あ".repeat(29)}…\n`.trim());
+		expect(drafts[0].text).toContain(`\n${"あ".repeat(29)}…\n`);
 		expect(drafts[0].text).not.toContain("あ".repeat(30));
 	});
 
@@ -91,9 +91,9 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, many(9));
 		expect(drafts.map((d) => d.eventIds.length)).toEqual([3, 3, 3]);
 		expect(drafts.map((d) => d.text.split("\n")[0])).toEqual([
-			"12/17(木) 東京 (1/3) #まがり東京",
-			"12/17(木) 東京 (2/3) #まがり東京",
-			"12/17(木) 東京 (3/3) #まがり東京",
+			"12/17(木) 東京 (1/3)",
+			"12/17(木) 東京 (2/3)",
+			"12/17(木) 東京 (3/3)",
 		]);
 	});
 
@@ -111,9 +111,10 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, many(14));
 		expect(drafts).toHaveLength(3);
 		expect(drafts.map((d) => d.eventIds.length)).toEqual([4, 4, 4]);
-		expect(drafts[2].text.split("\n").slice(-2)).toEqual([
+		expect(drafts[2].text.split("\n").slice(-3)).toEqual([
 			"ほか 2 件",
-			"#イベントバー",
+			"",
+			"#まがり東京 #イベントバー",
 		]);
 		for (const d of drafts) expect(weight(d.text)).toBeLessThanOrEqual(280);
 	});
@@ -122,7 +123,9 @@ describe("xDrafts", () => {
 		const { drafts } = xDrafts(DAY, [
 			row({ title: "@someone #tag $X note.com https://a.b/c", venue: "a.b店" }),
 		]);
-		expect(drafts[0].text.split("\n")[1]).not.toMatch(/[.@＠#＃$]|http/);
+		expect(drafts[0].text.split("\n").slice(0, -1).join("\n")).not.toMatch(
+			/[.@＠#＃$]|http/,
+		);
 		expect(drafts[0].text.match(/[#＃]\S+/g)).toEqual([
 			"#まがり東京",
 			"#イベントバー",

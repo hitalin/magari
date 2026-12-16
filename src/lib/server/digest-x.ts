@@ -59,7 +59,8 @@ function line(row: DigestRow): string | null {
 		xSafe((row.venue ?? "").replace(/^イベントバー/, "").split(/[,、]/)[0]),
 		VENUE,
 	);
-	return `${venue ? `【${venue}】` : ""}${row.time} ${title}`;
+	// 1 行目に時刻とハコ、2 行目に題。長い題が折り返しても、どこからが次の会かが分かる
+	return `${row.time}${venue ? ` ${venue}` : ""}\n${title}`;
 }
 
 const groupOf = (area: string | null): string =>
@@ -74,12 +75,13 @@ function split(
 	lines: Line[],
 ): { text: string; rows: Line[] }[] {
 	const build = (rows: Line[], i: number, n: number, more = 0) => ({
+		// 見出し、会、タグを、空の行で分ける
 		text: [
-			`${head}${n > 1 ? ` (${i + 1}/${n})` : ""} ${tag}`,
+			`${head}${n > 1 ? ` (${i + 1}/${n})` : ""}`,
 			...rows.map((l) => l.text),
 			...(more ? [`ほか ${more} 件`] : []),
-			TAG,
-		].join("\n"),
+			`${tag} ${TAG}`,
+		].join("\n\n"),
 		rows,
 	});
 	for (let n = Math.ceil(lines.length / ROWS); n <= POSTS; n++) {
