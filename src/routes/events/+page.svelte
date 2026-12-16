@@ -20,6 +20,8 @@ import type { PageProps, Snapshot } from "./$types";
 
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
+// 絞っている間は、先を読み込んでいる途中でも「無い」と伝える（絞り込みのせいだと分かるように）
+const filtered = $derived(area.length > 0 || !!areaFilter.query.trim());
 // 始まった会は「これから」から外れるので、いま開いているものを日付の並びの先頭に置く
 const openEvents = $derived(inWish(inQuery(inArea(data.open), eventText)));
 
@@ -150,7 +152,7 @@ export const snapshot: Snapshot = {
 	<h1 class={weeks > 0 ? 'section-title' : 'sr-only'}>これからの間</h1>
 </div>
 
-{#if comingEvents.length === 0 && openEvents.length === 0 && moreState === 'end'}
+{#if comingEvents.length === 0 && openEvents.length === 0 && (moreState === 'end' || filtered)}
 	<Empty title={emptyTitle(area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。', true)} hint={data.group ? (area.length ? 'このタグの会は、選んだエリアにはありません。エリアを変えてみてください。' : undefined) : 'エリアを変えるか、カレンダーで先を見てみてください。'} />
 {/if}
 {#if openEvents.length}

@@ -30,7 +30,13 @@ const spaces = $derived(
 	),
 );
 // 界隈の帯。選んだエリアにハコのある団体だけ（探す欄の語では絞らない）
-const groups = $derived(spaceGroups(data.spaces, inArea(data.spaces)));
+// 選んでいるタグは、エリアにハコが無くても残す（押して外せるように）
+const groups = $derived(
+	spaceGroups(data.spaces, [
+		...inArea(data.spaces),
+		...data.spaces.filter((s) => group && s.group?.handle === group),
+	]),
+);
 // 店名は語の切れ目でだけ折り返す（「エデン本/店」のように語の途中で切れない）
 const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
 const words = (name: string) =>
@@ -73,7 +79,7 @@ const words = (name: string) =>
 		{/if}
 	</div>
 	{#if spaces.length === 0}
-		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} />
+		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} hint={group && area.length ? 'このタグのハコは、選んだエリアにはありません。エリアを変えるか、上のタグをもう一度押して外してください。' : undefined} />
 	{:else}
 		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
 		<div class="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">

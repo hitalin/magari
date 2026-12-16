@@ -5,7 +5,7 @@ import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Flyer from "#lib/components/Flyer.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import PostEmbed from "#lib/components/PostEmbed.svelte";
-import { eventDays, formatDay, formatWhen } from "#lib/date.ts";
+import { dayKey, eventDays, formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle } from "#lib/flyer.ts";
 import { eventJsonLd, jsonLdScript } from "#lib/jsonld.ts";
@@ -29,6 +29,13 @@ import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 const event = $derived(data.event);
+// 終わった会（最後の日がきのうより前）。配る HTML は誰にも同じなので、ブラウザで開いたときに確かめる。
+// あとから X などで着いた人を、同じハコ（無ければ主催）のこれからの間へ送る
+let ended = $state(false);
+$effect(() => {
+	ended = (eventDays(event).at(-1) as string) < dayKey(new Date());
+});
+const next = $derived(event.space ?? event.hosts[0] ?? null);
 // ?opened を付けずに貼る
 const cleanUrl = $derived(page.url.origin + page.url.pathname);
 const shareUrl = $derived(
@@ -239,6 +246,8 @@ async function printFlyer() {
 		<p class="mt-4 notice">中止になりました。</p>
 	{:else if event.status === 'draft'}
 		<p class="mt-4 notice">下書きです。あなたにだけ見えています。</p>
+	{:else if ended}
+		<p class="mt-4 notice">この間は終わりました。{#if next}<a href="/@{next.handle}" class="ml-1">{next.name}のこれからの間 ›</a>{/if}</p>
 	{/if}
 
 	<!-- 左にフライヤー（上げた画像が無ければ自動のビラ）、右に会の情報 -->
