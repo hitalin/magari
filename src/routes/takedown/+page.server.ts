@@ -1,7 +1,8 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { fail } from "@sveltejs/kit";
 import { cardKeys } from "#lib/card.ts";
 import { checkX } from "#lib/server/claim.ts";
+import { retractPosts } from "#lib/server/digest-send.ts";
 import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { isOptedOut, optIn, optOut } from "#lib/server/opt-out.ts";
@@ -35,6 +36,13 @@ export const actions: Actions = {
 		const me = await verifiedX(event);
 		if ("error" in me) return fail(me.status, { error: me.error });
 		const gone = await optOut(event.locals.db, me.x);
+		// 運営の X に載せていたら、その投稿も消す
+		waitUntil(
+			retractPosts(
+				event.locals.db,
+				gone.map((e) => e.id),
+			),
+		);
 		// 写したフライヤーと共有カードも残さない
 		for (const e of gone)
 			if (e.coverKey) await deleteMedia(env.MEDIA, e.coverKey);

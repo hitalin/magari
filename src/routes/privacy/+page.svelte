@@ -1,12 +1,12 @@
 <svelte:head>
-	<title>プライバシーポリシー | ◱</title>
-	<meta name="description" content="まがり（magari.cc）が預かる情報と、その扱い。" />
+	<title>プライバシーポリシー | イベントカレンダー◱</title>
+	<meta name="description" content="イベントカレンダー◱（magari.cc）が預かる情報と、その扱い。" />
 </svelte:head>
 
 <article class="doc mt-6 max-w-[40em]">
-	<p class="label">◱</p>
+	<p class="label">イベントカレンダー◱</p>
 	<h1>プライバシーポリシー</h1>
-	<p class="doc-lead">まがりが預かる情報と、その使いみちです。預かるのは、動かすのに要るものだけです。</p>
+	<p class="doc-lead">イベントカレンダー◱が預かる情報と、その使いみちです。預かるのは、動かすのに要るものだけです。</p>
 
 	<h2>1. 預かるもの</h2>
 	<ul>
@@ -35,7 +35,7 @@
 		<li><strong>通知</strong>: 連絡が届いたことを運営者に知らせるために使います。送るのは連絡の種別と対象のページだけで、名前・返信先・本文は送りません。</li>
 		<li><strong>ブラウザの通知</strong>: 「自分」のページで通知を入れたときだけ、そのブラウザの届け先（ブラウザの提供元が発行する宛先と鍵）を預かります。知らせは、ブラウザの提供元（Google、Mozilla、Microsoft、Apple）の配信の仕組みを通って届きます。中身は暗号化していて、提供元には読めません。止めると届け先は消えます。</li>
 		<li><strong>埋め込んだ告知</strong>: 主催の告知が X のポストか Misskey のノートの会のページには、そのポストを埋め込みます。その会のページを開くと、あなたのブラウザが X か、そのノートのある Misskey サーバーに直接つながります（X には追跡をしないよう指定しています）。どのページから開いたかは伝えません。</li>
-		<li><strong>Google マップ</strong>: リンクを置いているだけです。まがりから Google に情報は送りません。</li>
+		<li><strong>Google マップ</strong>: リンクを置いているだけです。イベントカレンダー◱から Google に情報は送りません。</li>
 	</ul>
 
 	<h2>5. Cookie</h2>

@@ -36,7 +36,7 @@ async function x() {
 <svelte:window onpageshow={() => (busy = false)} />
 
 <svelte:head>
-	<title>{data.title} を引き取る | ◱</title>
+	<title>{data.title} を引き取る | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

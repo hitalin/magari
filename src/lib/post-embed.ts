@@ -30,7 +30,7 @@ export function parsePost(url: string | null): Post | null {
 	return id ? { kind: "misskey", host: u.host, id } : null;
 }
 
-// まがりは暗い画面だけなので、埋め込みも暗いテーマで開く
+// イベントカレンダー◱は暗い画面だけなので、埋め込みも暗いテーマで開く
 export function postEmbed(url: string | null): PostEmbed | null {
 	const post = parsePost(url);
 	if (!post) return null;

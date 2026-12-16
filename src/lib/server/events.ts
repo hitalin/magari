@@ -101,7 +101,7 @@ type Row = Awaited<ReturnType<typeof selectEvents>>[number];
 
 // 運営が非表示にしていない会。会そのもの、ハコ（selectEvents が join している actors）、主催のどれかが
 // 非表示なら公開しない
-const notHidden = (db: Db) =>
+export const notHidden = (db: Db) =>
 	and(
 		isNull(events.hiddenAt),
 		isNull(actors.hiddenAt),
@@ -314,7 +314,7 @@ async function planOf(db: Db, row: Row): Promise<Room[]> {
 	return planRooms(space?.floorPlan ?? null);
 }
 
-// 共有文（題・場所）に書かれた @name と主催・管理者のいるハコのうち、まがりにいる人の、ページに出している X と Fediverse
+// 共有文（題・場所）に書かれた @name と主催・管理者のいるハコのうち、イベントカレンダー◱にいる人の、ページに出している X と Fediverse
 async function mentionsOf(
 	db: Db,
 	row: Row,

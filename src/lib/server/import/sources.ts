@@ -1,7 +1,7 @@
 import { googleIcal as gcal } from "./calendar-url";
 import type { StoreHours } from "./normalize";
 
-// 運営が先に立てたページの控え。各団体は今のカレンダー（Google カレンダー、フリカレ）で運用を続け、まがりが鏡写しにする。
+// 運営が先に立てたページの控え。各団体は今のカレンダー（Google カレンダー、フリカレ）で運用を続け、イベントカレンダー◱が鏡写しにする。
 // 写すときに読むのは、ページごとの予定表（actors.calendar_url）。ここの calendar は、管理者のいないページにそれを入れるための控え（run.ts）。
 
 export type SourceActor = {

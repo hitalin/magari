@@ -7,6 +7,7 @@ import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
+const follow = $derived(data.follow);
 // 次に開く間（data.events には、もう始まっている複数日の会も入っている）
 const soon = $derived.by(() => {
 	const now = Date.now();
@@ -67,7 +68,7 @@ const WORDS = [
 </script>
 
 <svelte:head>
-	<title>まがり</title>
+	<title>イベントカレンダー◱</title>
 	<meta name="description" content="今日も、誰かが開けている。行ってもいい。ひとこと書けば、開けられる。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
@@ -104,9 +105,10 @@ const WORDS = [
 </section>
 
 <!-- 説明より先に実物を見せる。一覧（/events）と同じ並びで、いま開いている間と、今日これから開く間。
-     どちらも無い時間帯も節は消さず、次にいつ開くかを一行で言う -->
+     どちらも無い時間帯も節は消さず、次にいつ開くかを一行で言う。
+     節には id を付け、URL で指せるようにする（/#events。運営の X のプロフィールから、ここへ直に着かせる） -->
 {#if data.open.length || next}
-	<section class="sect">
+	<section class="sect" id="events">
 		<div class="section-head">
 			<h2 class="section-title">これからの間</h2>
 			<a href="/events" class="more">ぜんぶ見る ›</a>
@@ -135,11 +137,18 @@ const WORDS = [
 		{#if !data.open.length && !today.length}
 			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
 		{/if}
+		<!-- 毎日ここを見に来なくても、受け取れるように -->
+		{#if follow.x || follow.misskey}
+			<p class="text-sm text-muted">毎日昼に、きょうの間をお知らせしています。フォローする:
+				{#if follow.x}<a href={follow.x.url} class="underline hover:text-accent-ink" rel="noopener">X ›</a>{/if}
+				{#if follow.misskey}<a href={follow.misskey.url} class="ml-2 underline hover:text-accent-ink" rel="noopener">Misskey ›</a>{/if}
+			</p>
+		{/if}
 	</section>
 {/if}
 
 <div class="sect two-col">
-	<section>
+	<section id="spaces">
 		<div class="section-head">
 			<h2 class="section-title">ハコ</h2>
 			<a href="/spaces" class="more">一覧 ›</a>
@@ -154,7 +163,7 @@ const WORDS = [
 			{/each}
 		</div>
 	</section>
-	<section>
+	<section id="areas">
 		<div class="section-head">
 			<h2 class="section-title">エリア</h2>
 			<a href="/events" class="more">この7日の間 ›</a>

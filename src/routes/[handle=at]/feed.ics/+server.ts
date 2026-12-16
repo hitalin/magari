@@ -20,7 +20,10 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 		limit: 500,
 	});
 	return new Response(
-		toIcs(events, { origin: url.origin, name: `${actor.name} | まがり` }),
+		toIcs(events, {
+			origin: url.origin,
+			name: `${actor.name} | イベントカレンダー◱`,
+		}),
 		{
 			headers: {
 				"content-type": "text/calendar; charset=utf-8",

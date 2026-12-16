@@ -105,11 +105,11 @@ export function createAuth(db: Db, env: AuthEnv) {
 		plugins: [
 			passkey({
 				rpID: origin.hostname,
-				rpName: "まがり",
+				rpName: "イベントカレンダー◱",
 				origin: env.PUBLIC_ORIGIN,
 			}),
 			miauth({
-				appName: "まがり",
+				appName: "イベントカレンダー◱",
 				isEmptyUser,
 			}),
 		],

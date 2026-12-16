@@ -138,7 +138,7 @@ async function copy() {
 </script>
 
 <svelte:head>
-	<title>{actor.name} の予定をまとめて告知する | ◱</title>
+	<title>{actor.name} の予定をまとめて告知する | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

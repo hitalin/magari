@@ -11,7 +11,7 @@ const who = $derived(
 </script>
 
 <svelte:head>
-	<title>{data.name} を非公開にする・取り下げる | ◱</title>
+	<title>{data.name} を非公開にする・取り下げる | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -22,7 +22,7 @@ const who = $derived(
 		このページを、店・団体の方が自分で止められます。運営者とのやり取りは要りません。どちらも、いつでもここから元に戻せます。
 	</p>
 	<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
-		<li><strong>非公開にする</strong>: ページと、ここで開かれる会を、まがりに出さなくなります。</li>
+		<li><strong>非公開にする</strong>: ページと、ここで開かれる会を、イベントカレンダー◱に出さなくなります。</li>
 		<li><strong>取り下げる</strong>: 非公開にしたうえで、予定表から写した会を消し、以後は予定表も読みません。</li>
 	</ul>
 	{#if !data.manager && who}<p class="mt-3 text-sm text-muted">決められるのは、このページの管理者か、{who} でログインした人です。</p>{/if}

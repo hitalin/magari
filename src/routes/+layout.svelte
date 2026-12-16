@@ -15,6 +15,7 @@ import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
 import { eventText } from "#lib/search.ts";
+import { MISSKEY_ICON } from "#lib/sns.ts";
 import type { EventSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
@@ -23,7 +24,8 @@ import { navigating, page } from "$app/state";
 import type { LayoutProps } from "./$types";
 import "./layout.css";
 
-let { children }: LayoutProps = $props();
+let { children, data }: LayoutProps = $props();
+const follow = $derived(data.follow);
 // だれが見ているかは HTML に入っていない（公開ページは全員に同じものを配る）。開いた直後と、ページを移るたびに Cookie から読む
 afterNavigate(() => {
 	refreshViewer();
@@ -177,7 +179,7 @@ const wordless = $derived(
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/manifest.webmanifest" />
 	<meta name="theme-color" content="#151617" />
-	<meta property="og:site_name" content="◱" />
+	<meta property="og:site_name" content="イベントカレンダー◱" />
 	<!-- ページが ogImage（会のフライヤー、ハコの写真）を返せばそれを、無ければ既定の画像 -->
 	<meta property="og:image" content="{page.url.origin}{page.data.ogImage ?? '/og.png'}" />
 	<meta name="twitter:card" content="summary_large_image" />
@@ -190,7 +192,7 @@ const wordless = $derived(
 <header class="site-header fixed inset-x-0 top-0 z-50 h-header" style:--nav-tint={tint}>
 	<!-- 画面の幅いっぱいに使う。図像は左端、顔は右端。あいだのナビは、広い画面では本文の左端に揃える -->
 	<div class="flex h-full items-center px-4 text-meta sm:text-sm">
-		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="まがり"><img src={logo} alt="" class="h-7 w-7" /></a>
+		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="イベントカレンダー◱"><img src={logo} alt="" class="h-7 w-7" /></a>
 		<!-- 左の余白: 本文の左端（幅の半分 − 本文の半分）から、図像の幅（28px）と左右の詰め物の差を引いたもの。狭い画面ではただの間隔 -->
 		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-3 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
 			{#each nav as item (item.href)}
@@ -272,7 +274,7 @@ const wordless = $derived(
 <footer class="mx-auto w-full max-w-content px-4">
 	<nav aria-label="フッター" class="border-t border-line pt-4 pb-20 text-meta font-medium text-muted sm:pb-6">
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-			<a href="/" class="footer-link -m-2.5 p-2.5" aria-label="まがり"><img src={logo} alt="" class="h-5 w-5" /></a>
+			<a href="/" class="footer-link -m-2.5 p-2.5" aria-label="イベントカレンダー◱"><img src={logo} alt="" class="h-5 w-5" /></a>
 			<!-- 知らないうちに載っていた人が、どのページからでも事情を読めるように -->
 			<a href="/owners" class="footer-link -my-2.5 py-2.5">お店の方へ</a>
 			<a href="/eventers" class="footer-link -my-2.5 py-2.5">会を開く方へ</a>
@@ -284,6 +286,16 @@ const wordless = $derived(
 				<a href="/contact" class="footer-link -mx-2 -my-3 px-2 py-3" aria-label="連絡" title="連絡">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
 				</a>
+				{#if follow.x}
+				<a href={follow.x.url} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="X（@{follow.x.account}）" title="X（@{follow.x.account}）">
+					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" /></svg>
+				</a>
+				{/if}
+				{#if follow.misskey}
+				<a href={follow.misskey.url} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="Misskey（@{follow.misskey.account}）" title="Misskey（@{follow.misskey.account}）">
+					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>
+				</a>
+				{/if}
 				<a href={REPO} class="footer-link -mx-2 -my-3 px-2 py-3" rel="noopener" aria-label="ソース（GitHub）" title="ソース（GitHub）">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.1c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z" /></svg>
 				</a>

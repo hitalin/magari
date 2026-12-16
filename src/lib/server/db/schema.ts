@@ -4,6 +4,7 @@ import {
 	index,
 	integer,
 	primaryKey,
+	real,
 	sqliteTable,
 	text,
 	uniqueIndex,
@@ -356,3 +357,47 @@ export const views = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.kind, t.targetId, t.day] })],
 );
+
+// 運営のアカウント（X。のちに Misskey）が毎日知らせる「きょうの会」の投稿（src/lib/server/digest-send.ts）。
+// 1 行 = 1 本。送る前に全部を planned で入れ、1 本ずつ sending にしてから送る。
+// sending のまま残った行は、送れたか分からない投稿（二重に出さないよう、やり直さない）
+export const botPosts = sqliteTable(
+	"bot_posts",
+	{
+		// 送り先。"x"
+		channel: text("channel").notNull(),
+		// JST の日付（2026-12-17）
+		day: text("day").notNull(),
+		seq: integer("seq").notNull(),
+		text: text("text").notNull(),
+		// 載せた会。掲載をやめた人の会を載せた投稿を消すのに使う
+		eventIds: text("event_ids", { mode: "json" }).notNull().$type<string[]>(),
+		state: text("state", {
+			enum: ["planned", "sending", "sent", "failed", "deleted"],
+		}).notNull(),
+		// 送り先での投稿の ID
+		postId: text("post_id"),
+	},
+	(t) => [primaryKey({ columns: [t.channel, t.day, t.seq] })],
+);
+
+// 送り先ごとの、つないだアカウントと設定。1 行 = 1 つの送り先
+export const botChannels = sqliteTable("bot_channels", {
+	channel: text("channel").primaryKey(),
+	// Misskey のサーバー（misskey.io など）と、つないだアカウントの ID。X では使わない
+	host: text("host"),
+	account: text("account"),
+	// つないだアカウントのトークン（切ると null）。ログインの account 表と同じく、そのまま持つ
+	accessToken: text("access_token"),
+	refreshToken: text("refresh_token"),
+	expiresAt: timestamp("expires_at"),
+	// トークンを更新している実行がいる間の印（2 つが同時に更新すると、片方の更新用トークンが無効になる）
+	refreshingUntil: timestamp("refreshing_until"),
+	// 止めている間は投稿しない。トークンは残すので、掲載をやめた人の会の投稿は消せる
+	paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+	// フライヤーを付けない。料金が見込みより減っていたら自動で立ち、運営者が /admin/bot で戻す
+	imagesOff: integer("images_off", { mode: "boolean" }).notNull().default(true),
+	// 残高の控え（ドル）と、控えた日。次に走るとき、減り方が見込みどおりかを見る
+	balance: real("balance"),
+	balanceDay: text("balance_day"),
+});

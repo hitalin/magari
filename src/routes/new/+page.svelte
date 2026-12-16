@@ -53,7 +53,7 @@ onMount(async () => {
 });
 </script>
 
-<svelte:head><title>まがりする | ◱</title></svelte:head>
+<svelte:head><title>まがりする | イベントカレンダー◱</title></svelte:head>
 
 <section>
 	<h1 class="sr-only">まがりする</h1>

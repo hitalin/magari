@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-label="まがり">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-label="イベントカレンダー◱">
   <!-- ◱ = 四角の一隅だけ仕切った形。人の場所の一角を借りる「間借り」。借りた一角にガムテープを貼る。 -->
   <defs>
     <linearGradient id="tape" x1="0" y1="0" x2="1" y2="0">

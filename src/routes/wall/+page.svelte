@@ -30,7 +30,7 @@ const events = $derived(once ? firstOfRepeats(filtered) : filtered);
 </script>
 
 <svelte:head>
-	<title>フライヤー | ◱</title>
+	<title>フライヤー | イベントカレンダー◱</title>
 	<meta name="description" content="これからの間のフライヤーを貼った壁。" />
 </svelte:head>
 

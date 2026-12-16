@@ -288,6 +288,20 @@
       "when": 1797252189444,
       "tag": "0040_closed_by_self",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797412315203,
+      "tag": "0041_bot_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797416590805,
+      "tag": "0042_bot_misskey",
+      "breakpoints": true
     }
   ]
 }

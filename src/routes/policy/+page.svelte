@@ -1,12 +1,12 @@
 <svelte:head>
-	<title>掲載と削除の方針 | ◱</title>
-	<meta name="description" content="まがり（magari.cc）に載せてよいものと、取り下げの申し出への対応。" />
+	<title>掲載と削除の方針 | イベントカレンダー◱</title>
+	<meta name="description" content="イベントカレンダー◱（magari.cc）に載せてよいものと、取り下げの申し出への対応。" />
 </svelte:head>
 
 <article class="doc mt-6 max-w-[40em]">
-	<p class="label">◱</p>
+	<p class="label">イベントカレンダー◱</p>
 	<h1>掲載と削除の方針</h1>
-	<p class="doc-lead">まがりに何が載るかと、問題があったときの対応です。</p>
+	<p class="doc-lead">イベントカレンダー◱に何が載るかと、問題があったときの対応です。</p>
 
 	<h2>1. 載るもの</h2>
 	<p>利用者が自分で載せた間（会）とページです。載せた時点で公開され、運営者は事前に中身を確かめません。載せられないものは<a href="/terms">利用規約</a>のとおりです。</p>

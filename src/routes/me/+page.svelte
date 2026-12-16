@@ -26,7 +26,9 @@ const LINK_ERRORS: Record<string, string> = {
 };
 
 async function addPasskey() {
-	const res = await authClient.passkey.addPasskey({ name: "まがり" });
+	const res = await authClient.passkey.addPasskey({
+		name: "イベントカレンダー◱",
+	});
 	passkeyMsg = res?.error
 		? "パスキーの登録に失敗しました"
 		: "パスキーを登録しました。次回からパスキーでログインできます。";
@@ -48,7 +50,7 @@ async function unlink(id: string) {
 }
 </script>
 
-<svelte:head><title>自分 | ◱</title></svelte:head>
+<svelte:head><title>自分 | イベントカレンダー◱</title></svelte:head>
 
 <header class="panel mt-4 mb-8 p-6 sm:p-8">
 	<div class="flex items-start gap-5">
@@ -69,7 +71,7 @@ async function unlink(id: string) {
 			<a href="/@{data.actor.handle}" class="btn">自分のページ ›</a>
 			<a href="/@{data.actor.handle}/edit" class="btn">ページを編集</a>
 		{/if}
-		{#if data.isAdmin}<a href="/admin/reports" class="btn">運営の画面 ›</a>{/if}
+		{#if data.isAdmin}<a href="/admin" class="btn">運営の画面 ›</a>{/if}
 		<form method="POST" action="/logout"><button type="submit" class="btn">ログアウト</button></form>
 	</div>
 	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分の名前で間を開けるときに、<a href="/welcome?next=/me" class="underline underline-offset-2 hover:text-accent-ink">自分のページ</a>を作ります。</p>{/if}

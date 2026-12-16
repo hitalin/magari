@@ -20,7 +20,7 @@ onMount(async () => {
 let kind = $derived(form?.kind ?? "space");
 </script>
 
-<svelte:head><title>ハコを登録する | ◱</title></svelte:head>
+<svelte:head><title>ハコを登録する | イベントカレンダー◱</title></svelte:head>
 
 <section class="mt-6 max-w-md">
 	<p class="label">ハコを登録する</p>

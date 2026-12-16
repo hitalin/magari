@@ -12,7 +12,7 @@ const said = $derived(
 );
 </script>
 
-<svelte:head><title>{notFound ? '道がくねくねしすぎました' : 'つまずきました'} | ◱</title></svelte:head>
+<svelte:head><title>{notFound ? '道がくねくねしすぎました' : 'つまずきました'} | イベントカレンダー◱</title></svelte:head>
 
 <section class="mt-10 py-16">
 	<p class="label">{page.status}</p>

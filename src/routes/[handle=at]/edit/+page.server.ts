@@ -195,7 +195,7 @@ export const actions: Actions = {
 		if (userId === locals.session?.user.id) redirect(303, `/@${actor.handle}`);
 		return { section: "members", ok: true };
 	},
-	// 一緒に営む人を管理者に加える。相手は、まがりに自分のページを持っている人
+	// 一緒に営む人を管理者に加える。相手は、イベントカレンダー◱に自分のページを持っている人
 	addMember: async ({ request, locals, params }) => {
 		const actor = await managed(locals, params.handle);
 		if (actor.kind === "person") error(404, "見つかりません");

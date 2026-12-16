@@ -13,7 +13,7 @@ import { type PushTarget, sendPush, type Vapid } from "./push.ts";
 
 // 通知（Web Push）で知らせる出来事。いまは 1 つだけ: 管理しているハコに、ほかの人が間を開けた。
 
-// VAPID の鍵。公開鍵は wrangler.jsonc の vars、秘密鍵は secret（README）。どちらかが無ければ通知は動かない。
+// VAPID の鍵。公開鍵は wrangler.jsonc の vars、秘密鍵は secret（DEVELOPMENT.md）。どちらかが無ければ通知は動かない。
 // 型の生成（wrangler types）には手元の .dev.vars の変数しか出ないので、ここで型を付ける
 export function vapid(): Vapid | null {
 	const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = env as {

@@ -59,7 +59,7 @@ describe("parseHandleInput", () => {
 });
 
 describe("suggestHandle", () => {
-	it("X の ID を小文字にして、まがりの ID の候補にする", () => {
+	it("X の ID を小文字にして、イベントカレンダー◱の ID の候補にする", () => {
 		expect(suggestHandle("Curry_Shop")).toBe("curry_shop");
 	});
 	it("ID に使えないもの（予約語など）や、X をつないでいない人には、候補を出さない", () => {

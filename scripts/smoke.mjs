@@ -63,6 +63,8 @@ INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,upda
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u3','運営','admin@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s3','${ADMIN_TOKEN}','u3',${now + 3600}000,${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,user_id,name,facilities,links,created_at,updated_at) VALUES ('a3','hitalin','person','u3','運営','[]','[]',${now},${now});
+INSERT INTO bot_channels (channel,access_token) VALUES ('x','t');
+INSERT INTO bot_channels (channel,access_token,host,account) VALUES ('misskey','t','yami.ski','magari');
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a4','smoke_vacant','space','空き家','[]','[]',${now},${now});
 INSERT INTO events (id,title,starts_at,status,space_actor_id,url,source,source_uid,created_at,updated_at) VALUES ('smkcmxxxxx','写した会',${now + 86400},'published','a4','https://x.com/smoke_x/status/1','smoke/main','x1',${now},${now});
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u4','店主','keeper@example.invalid',0,${now}000,${now}000);
@@ -191,7 +193,114 @@ const day = (offset) =>
 const checks = [];
 const check = (name, fn) => checks.push([name, fn]);
 
+check("運営の画面は運営者だけに見え、概要から各画面へ行ける", async () => {
+	for (const path of [
+		"/admin",
+		"/admin/abuses",
+		"/admin/moderation",
+		"/admin/users",
+		"/admin/graffiti",
+		"/admin/bot",
+	]) {
+		assert.equal((await get(path)).status, 404, path);
+		assert.equal((await get(path, { cookie: GUEST })).status, 404, path);
+		const res = await get(path, { cookie: ADMIN });
+		assert.equal(res.status, 200, path);
+		assert.match(await res.text(), /href="\/admin\/abuses"/, path);
+	}
+	// 分けた先のページで、操作が通る（非表示にして、戻す）
+	const hide = await post(
+		"/admin/moderation?/hide",
+		{ target: "@smoke_kept" },
+		{ cookie: ADMIN },
+	);
+	assert.equal(hide.status, 200);
+	assert.match(
+		await (await get("/admin/moderation", { cookie: ADMIN })).text(),
+		/@smoke_kept/,
+	);
+	await post(
+		"/admin/moderation?/unhide",
+		{ target: "@smoke_kept" },
+		{ cookie: ADMIN },
+	);
+	assert.equal(
+		(
+			await post(
+				"/admin/moderation?/hide",
+				{ target: "@smoke_kept" },
+				{ cookie: GUEST },
+			)
+		).status,
+		404,
+	);
+	// 前の場所からは、新しい場所へ送る（運営者にだけ）
+	assert.equal((await get("/admin/reports")).status, 404);
+	const old = await get("/admin/reports", { cookie: ADMIN });
+	assert.equal(old.status, 308);
+	assert.equal(old.headers.get("location"), "/admin/abuses");
+});
+
+check("運営の X の投稿は、運営者だけが操作できる", async () => {
+	assert.equal((await get("/api/admin/digest")).status, 401);
+	assert.equal(
+		(
+			await get("/api/admin/digest", {
+				method: "POST",
+				headers: { origin: BASE },
+			})
+		).status,
+		401,
+	);
+	assert.equal((await get("/admin/bot", { cookie: GUEST })).status, 404);
+	const res = await get("/admin/bot", { cookie: ADMIN });
+	assert.equal(res.status, 200);
+	assert.match(await res.text(), /つないでいません|無効/);
+	// 「X をつなぐ」は X の許可の画面へ送る（クライアント ID が無い環境では、その旨を返す）
+	const connect = await post("/admin/bot?/connect", {}, { cookie: ADMIN });
+	if (connect.status === 303)
+		assert.match(
+			connect.headers.get("location"),
+			/^https:\/\/x\.com\/i\/oauth2\/authorize\?/,
+		);
+	else assert.match(await connect.text(), /X_POST_CLIENT_ID/);
+	// Misskey は、サーバーの名前とアクセストークンが要る（外のサーバーは呼ばずに断る）
+	const mk = await post(
+		"/admin/bot?/connectMisskey",
+		{ host: "localhost", token: "x" },
+		{ cookie: ADMIN },
+	);
+	assert.match(
+		await mk.text(),
+		/サーバー（misskey.io など）とアクセストークン/,
+	);
+	assert.equal(
+		(
+			await get("/api/admin/digest?channel=misskey", {
+				method: "POST",
+				headers: { origin: BASE },
+			})
+		).status,
+		401,
+	);
+	// X の許可の画面から戻ってきても、始めた印（Cookie）が無ければ受けない
+	assert.equal(
+		(await get("/admin/bot/x?code=a&state=b", { cookie: ADMIN })).status,
+		400,
+	);
+});
+
 check("公開ページは公開の応答で、書き込みで消せる札が付く", async () => {
+	// トップの節は、URL で指せる（/#events など）
+	const top = await (await get("/")).text();
+	// 運営がつないでいる X と Misskey への入口が、トップと奥付にある（行き先は bot_channels から）
+	assert.equal(top.match(/href="https:\/\/x\.com\/magari_cc"/g)?.length, 2);
+	assert.equal(
+		top.match(/href="https:\/\/misskey\.io\/@magari@yami\.ski"/g)?.length,
+		2,
+	);
+	for (const id of ["events", "spaces", "areas"])
+		assert.match(top, new RegExp(`<section[^>]* id="${id}"`), id);
 	for (const path of ["/", "/events", "/calendar", "/wall", "/spaces"]) {
 		const res = await get(path);
 		assert.equal(res.status, 200, path);
@@ -577,7 +686,10 @@ check(
 		assert.deepEqual(event.hosts, []);
 		assert.equal((await json(`/api/events/${lentId}`)).byOperator, false);
 		const html = await (await get(`/e/${id}`)).text();
-		assert.match(html, /空き家の許しを得て、まがりが載せた情報です/);
+		assert.match(
+			html,
+			/空き家の許しを得て、イベントカレンダー◱が載せた情報です/,
+		);
 		const edit = `/e/${id}/edit`;
 		assert.equal((await get(edit, { cookie: SESSION })).status, 404);
 		assert.equal((await get(edit, { cookie: ADMIN })).status, 200);

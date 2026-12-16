@@ -2,6 +2,7 @@
 // 生成物は wrangler.adapter.jsonc の main に書かれる（adapter は main の場所を毎回消して書き直すので、この手書きの入口とは分けている）。
 // #kit-worker は package.json の imports で生成物に向く。型は kit-worker.d.ts（ビルド前でも型が決まる）
 import generated from "#kit-worker";
+import { cronPaths } from "#lib/cron.ts";
 import { parseWallKey } from "#lib/graffiti.ts";
 
 // いま描いている落書きを配る部屋（Durable Object）。クラスは Worker の入口から export する決まり
@@ -21,12 +22,12 @@ export default {
 		return generated.fetch(request, env, ctx);
 	},
 	// 毎時（wrangler.jsonc の triggers.crons）。繰り返しの間の先の回を足し、取り込みが有効なら取り込む。
-	// どちらも手動用の POST と同じ処理を、Worker 内で自分の fetch に投げて走らせる。
-	async scheduled(_controller, env, ctx) {
+	// 毎日 11:50（JST）には、運営の X に「きょうの会」を投稿する。
+	// どれも手動用の POST と同じ処理を、Worker 内で自分の fetch に投げて走らせる。
+	async scheduled(controller, env, ctx) {
 		const fetch = generated.fetch;
 		if (!fetch) return;
-		const paths = ["/api/admin/series"];
-		if (env.IMPORT_ENABLED === "1") paths.push("/api/admin/import");
+		const paths = cronPaths(controller.cron, env.IMPORT_ENABLED === "1");
 		const failed: string[] = [];
 		for (const path of paths) {
 			const request = new Request(`${env.PUBLIC_ORIGIN}${path}`, {

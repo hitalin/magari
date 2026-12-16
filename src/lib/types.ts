@@ -31,7 +31,7 @@ export type EventSummary = {
 	flyerLook: FlyerLook | null;
 };
 
-// 題などに書かれた @name のうち、まがりにいる人。Misskey で共有するときの宛先に使う
+// 題などに書かれた @name のうち、イベントカレンダー◱にいる人。Misskey で共有するときの宛先に使う
 export type ShareMention = {
 	handle: string;
 	// X の ID（@ なし）

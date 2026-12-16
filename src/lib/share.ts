@@ -54,7 +54,7 @@ export function xQuoteUrl(url: string | null): string | null {
 	return u.origin + u.pathname;
 }
 
-// 共有文の末尾に、主催（handles はまがりの ID）へのメンションを足す。共有したことが主催に届くように。
+// 共有文の末尾に、主催（handles はイベントカレンダー◱の ID）へのメンションを足す。共有したことが主催に届くように。
 // 足すのは、その先（X か Fediverse）にアカウントを出している人だけ（出していない人の ID を書くと、同じ名前の別人に届く）
 export function addMentions(
 	text: string,
@@ -79,7 +79,7 @@ export function misskeyShareUrl(text: string, url: string): string {
 // 文中の @name（前が英数字ならメールアドレスなどなので除く）。後ろに @host が続けば 2 つめの括弧に入る
 const MENTION_RE = /(?<![A-Za-z0-9])@([A-Za-z0-9_-]+)(@[A-Za-z0-9.-]+)?/g;
 
-// 共有文の中の、まがりの ID かもしれない @name（ホスト付きは除く）
+// 共有文の中の、イベントカレンダー◱の ID かもしれない @name（ホスト付きは除く）
 export function mentionHandles(text: string): string[] {
 	const handles = [...text.matchAll(MENTION_RE)]
 		.filter((m) => !m[2])
@@ -88,7 +88,7 @@ export function mentionHandles(text: string): string[] {
 	return [...new Set(handles)];
 }
 
-// X は @name を X の ID として読む。まがりにいて X を出している人なら、その人の X の ID に置き換える
+// X は @name を X の ID として読む。イベントカレンダー◱にいて X を出している人なら、その人の X の ID に置き換える
 export function xShareText(text: string, mentions: ShareMention[]): string {
 	return text.replace(MENTION_RE, (whole, name: string, host?: string) => {
 		if (host) return whole;
@@ -98,7 +98,7 @@ export function xShareText(text: string, mentions: ShareMention[]): string {
 }
 
 // Misskey はホストの無い @name を自分のサーバーの人へのメンションにしてしまう。
-// まがりにいる人なら、その人の Fediverse のアカウントへのメンションか、X へのリンクに置き換える。
+// イベントカレンダー◱にいる人なら、その人の Fediverse のアカウントへのメンションか、X へのリンクに置き換える。
 // 分からなければ、いちばん人の多い misskey.io の人とみなす
 export function misskeyShareText(
 	text: string,
@@ -113,7 +113,7 @@ export function misskeyShareText(
 	});
 }
 
-// 題の中の @name をリンクに分ける。まがりにいる人はその人のページへ。
+// 題の中の @name をリンクに分ける。イベントカレンダー◱にいる人はその人のページへ。
 // いなければ X のプロフィールへ（取り込んだ会の題は X の ID で書かれている）
 export function mentionParts(
 	text: string,

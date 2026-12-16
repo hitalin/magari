@@ -41,7 +41,7 @@ const weekHref = $derived(
 </script>
 
 <svelte:head>
-	<title>{data.week ? weekLabel(data.week) : `${data.year}年${data.month}月`} | ◱</title>
+	<title>{data.week ? weekLabel(data.week) : `${data.year}年${data.month}月`} | イベントカレンダー◱</title>
 </svelte:head>
 
 <!-- 題は切り替えの「カレンダー」が兼ねる。読み上げには残す -->

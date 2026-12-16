@@ -36,7 +36,7 @@ describe("isEmbedPath", () => {
 });
 
 describe("embedHtml", () => {
-	it("これからの間を、日時と題で並べ、まがりの会のページへ別のタブで飛ばす", () => {
+	it("これからの間を、日時と題で並べ、イベントカレンダー◱の会のページへ別のタブで飛ばす", () => {
 		const html = embedHtml(shop, [event({})], "https://magari.cc");
 		expect(html).toContain("12月20日(日) 19:00〜22:00");
 		expect(html).toContain(

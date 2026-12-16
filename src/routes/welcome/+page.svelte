@@ -7,14 +7,16 @@ let { data, form }: PageProps = $props();
 let passkeyMsg = $state<string | null>(null);
 
 async function addPasskey() {
-	const res = await authClient.passkey.addPasskey({ name: "まがり" });
+	const res = await authClient.passkey.addPasskey({
+		name: "イベントカレンダー◱",
+	});
 	passkeyMsg = res?.error
 		? "パスキーを作れませんでした。あとで「自分」のページからも作れます。"
 		: "パスキーを作りました。次回からパスキーで入れます。";
 }
 </script>
 
-<svelte:head><title>はじめまして | ◱</title></svelte:head>
+<svelte:head><title>はじめまして | イベントカレンダー◱</title></svelte:head>
 
 <section class="mt-6 max-w-md">
 	<p class="label">はじめまして</p>
