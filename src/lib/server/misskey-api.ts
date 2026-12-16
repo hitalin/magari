@@ -36,6 +36,8 @@ export function misskeyApi(fetchImpl: Fetch = fetch) {
 			headers: {
 				authorization: `Bearer ${accessToken}`,
 				"content-type": "application/json",
+				// Workers の fetch は User-Agent を付けない。付いていない要求を 403 で断るサーバーがある（yami.ski など）
+				"user-agent": "magari.cc (+https://magari.cc/)",
 			},
 			body: JSON.stringify(body),
 			signal: AbortSignal.timeout(ms),

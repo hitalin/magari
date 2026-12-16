@@ -41,6 +41,8 @@ describe("misskeyApi", () => {
 		});
 		expect(calls[0].url).toBe("https://misskey.io/api/i");
 		expect(calls[0].headers.get("authorization")).toBe(`Bearer ${KEY}`);
+		// 名乗らない要求を 403 で断るサーバーがある（yami.ski など）
+		expect(calls[0].headers.get("user-agent")).toMatch(/magari\.cc/);
 		// 確かめられなかったときは、サーバーの答えを返す（原因を運営者が読めるように）
 		expect(
 			await fake(() =>
