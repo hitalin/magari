@@ -134,7 +134,7 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "eden",
 			kind: "space",
-			name: "イベントバーエデン本店",
+			name: "イベントバーエデン要町本店",
 			address: "東京都豊島区千早2-18-4 富有マンション1階",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/bar-list/toshima/",
