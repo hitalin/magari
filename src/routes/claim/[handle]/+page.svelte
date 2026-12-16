@@ -29,6 +29,7 @@ async function x() {
 	await authClient.signIn.social({
 		provider: "twitter",
 		callbackURL: `/claim/${data.handle}`,
+		errorCallbackURL: `/claim/${data.handle}`,
 	});
 }
 // ログイン中に押すと、いまのユーザーにその Misskey をつないで戻ってくる

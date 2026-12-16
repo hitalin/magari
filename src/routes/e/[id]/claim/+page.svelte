@@ -27,6 +27,7 @@ async function x() {
 	await authClient.signIn.social({
 		provider: "twitter",
 		callbackURL: `/e/${data.id}/claim`,
+		errorCallbackURL: `/e/${data.id}/claim`,
 	});
 }
 </script>

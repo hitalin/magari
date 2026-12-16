@@ -43,6 +43,8 @@ async function x() {
 	await authClient.signIn.social({
 		provider: "twitter",
 		callbackURL: resumeUrl(key),
+		// X の許可画面でやめたら、書いていた画面へ戻す
+		errorCallbackURL: location.pathname + location.search,
 	});
 }
 async function passkey() {

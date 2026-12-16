@@ -10,6 +10,8 @@ let busy = $state(false);
 let error = $state<string | null>(null);
 
 const ERRORS: Record<string, string> = {
+	access_denied: "X 側で許可されませんでした。許可するとログインできます。",
+
 	miauth_state:
 		"Misskey からの戻りが確認できませんでした。もう一度お試しください。",
 	miauth_denied:
@@ -24,6 +26,8 @@ async function x() {
 	await authClient.signIn.social({
 		provider: "twitter",
 		callbackURL: data.next,
+		// X の許可画面でやめたら、ここへ戻す（指定が無いと、英語のエラー画面で行き止まる）
+		errorCallbackURL: `/login?next=${encodeURIComponent(data.next)}`,
 	});
 }
 async function passkey() {
@@ -46,7 +50,7 @@ async function passkey() {
 	<p class="mt-3 text-sm text-muted">見るだけならログインは要りません。まがりする（自分で開ける）人だけ。メールアドレスは使いません。{#if data.next === '/new'}ログインすると、そのまま開ける画面に進みます。{/if}</p>
 
 	<div class="mt-8 space-y-6 border-t border-line pt-6">
-		{#if data.error && ERRORS[data.error]}<p class="notice" role="alert">{ERRORS[data.error]}</p>{/if}
+		{#if data.error}<p class="notice" role="alert">{ERRORS[data.error] ?? 'ログインできませんでした。もう一度お試しください。'}</p>{/if}
 
 		{#if data.xEnabled}
 			<button type="button" class="btn btn-primary" onclick={x} disabled={busy} aria-label="X でログイン"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>でログイン</button>
