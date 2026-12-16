@@ -29,7 +29,12 @@ export const GET: RequestHandler = async ({ locals }) => {
 				mk?.host && mk.account
 					? {
 							account: `${mk.account}@${mk.host}`,
-							url: `https://${mk.host}/@${mk.account}`,
+							// ログインしていない人にプロフィールを見せないサーバーがある（yami.ski など）。
+							// だれでも開ける misskey.io から、連合先のアカウントとして見せる
+							url:
+								mk.host === "misskey.io"
+									? `https://misskey.io/@${mk.account}`
+									: `https://misskey.io/@${mk.account}@${mk.host}`,
 						}
 					: undefined,
 		},

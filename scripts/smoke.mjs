@@ -295,7 +295,10 @@ check("公開ページは公開の応答で、書き込みで消せる札が付�
 	const top = await (await get("/")).text();
 	// 運営がつないでいる X と Misskey への入口が、トップと奥付にある（行き先は bot_channels から）
 	assert.equal(top.match(/href="https:\/\/x\.com\/magari_cc"/g)?.length, 2);
-	assert.equal(top.match(/href="https:\/\/yami\.ski\/@magari"/g)?.length, 2);
+	assert.equal(
+		top.match(/href="https:\/\/misskey\.io\/@magari@yami\.ski"/g)?.length,
+		2,
+	);
 	for (const id of ["events", "spaces", "areas"])
 		assert.match(top, new RegExp(`<section[^>]* id="${id}"`), id);
 	for (const path of ["/", "/events", "/calendar", "/wall", "/spaces"]) {
