@@ -101,7 +101,7 @@ type Row = Awaited<ReturnType<typeof selectEvents>>[number];
 
 // 運営が非表示にしていない会。会そのもの、ハコ（selectEvents が join している actors）、主催のどれかが
 // 非表示なら公開しない
-const notHidden = (db: Db) =>
+export const notHidden = (db: Db) =>
 	and(
 		isNull(events.hiddenAt),
 		isNull(actors.hiddenAt),

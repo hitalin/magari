@@ -172,7 +172,8 @@ const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 const MEET = /meet\.google\.com|Google Meet|tel\.meet|support\.google\.com/;
 const MEMO =
 	/DM$|^LINE$|^鍵|^スタッフ\s*[:：]|^(入金|振込|支払い?|請求|連絡待ち|確認中)/;
-const HANDLE = /(?<![A-Za-z0-9_.])[@＠]([A-Za-z0-9_]{4,15})(?![A-Za-z0-9_.@])/;
+export const HANDLE =
+	/(?<![A-Za-z0-9_.])[@＠]([A-Za-z0-9_]{4,15})(?![A-Za-z0-9_.@])/;
 // 来る人に向けた説明か: URL、ラベル（主催：）、金額、文の終わりがあるか、ある程度の長さがある。
 // 名前が 1 つ 2 つ並ぶだけの説明（「たんぺ / むい」）は、誰に向けたものか分からないので載せない
 const forReaders = (text: string) =>

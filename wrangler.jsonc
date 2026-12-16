@@ -16,8 +16,9 @@
 	// 本番ドメイン。Workers のカスタムドメインとして割り当てる（DNS も自動）
 	"routes": [{ "pattern": "magari.cc", "custom_domain": true }],
 	// 毎時 15 分に worker.ts の scheduled が走る: 繰り返しの間の先の回を足し、vars に IMPORT_ENABLED=1 があれば外部カレンダーを取り込む。
+	// 毎日 02:50 UTC（11:50 JST）は、運営の X に「きょうの会」を投稿する回（src/lib/cron.ts が式で見分ける）。
 	// 取り込みを止めるときは IMPORT_ENABLED だけを消す（この triggers を消すと、繰り返しの間が先へ延びなくなる）
-	"triggers": { "crons": ["15 * * * *"] },
+	"triggers": { "crons": ["15 * * * *", "50 2 * * *"] },
 	// 読み取りが東京 PoP に近くなるよう primary は apac に置く（wrangler d1 create --location apac）
 	"d1_databases": [
 		{

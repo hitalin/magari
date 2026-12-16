@@ -33,6 +33,8 @@ describe("サーバーからの通信", () => {
 			"/src/lib/server/moderation.ts",
 			// 通知の配り先（isPushEndpoint で、ブラウザの会社のホストに限っている）
 			"/src/lib/server/push.ts",
+			// X の API（運営のアカウントの投稿。宛先は api.x.com で固定）
+			"/src/lib/server/x-api.ts",
 		];
 		const server = (path: string) =>
 			path.startsWith("/src/lib/server/") ||

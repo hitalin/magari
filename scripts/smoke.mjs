@@ -191,6 +191,28 @@ const day = (offset) =>
 const checks = [];
 const check = (name, fn) => checks.push([name, fn]);
 
+check("運営の X の投稿は、運営者だけが操作できる", async () => {
+	assert.equal((await get("/api/admin/digest")).status, 401);
+	assert.equal(
+		(
+			await get("/api/admin/digest", {
+				method: "POST",
+				headers: { origin: BASE },
+			})
+		).status,
+		401,
+	);
+	assert.equal((await get("/admin/bot", { cookie: GUEST })).status, 404);
+	const res = await get("/admin/bot", { cookie: ADMIN });
+	assert.equal(res.status, 200);
+	assert.match(await res.text(), /つないでいません|無効/);
+	// X の許可の画面から戻ってきても、始めた印（Cookie）が無ければ受けない
+	assert.equal(
+		(await get("/admin/bot/x?code=a&state=b", { cookie: ADMIN })).status,
+		400,
+	);
+});
+
 check("公開ページは公開の応答で、書き込みで消せる札が付く", async () => {
 	for (const path of ["/", "/events", "/calendar", "/wall", "/spaces"]) {
 		const res = await get(path);

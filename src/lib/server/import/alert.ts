@@ -2,7 +2,7 @@ import { postWebhook } from "../moderation.ts";
 
 // 予定表が続けて読めないページを、運営に知らせる（URL が変わった、公開をやめた、など。気づくまで会が古いまま残る）。
 // 1 度の失敗は相手の不調かもしれないので、続けて ALERT_AFTER 回（毎時なので 3 時間）で知らせ、あとは 1 日ごと
-const ALERT_AFTER = 3;
+export const ALERT_AFTER = 3;
 const ALERT_EVERY = 24;
 
 export const shouldAlert = (fails: number): boolean =>

@@ -1,4 +1,4 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { cardKeys } from "#lib/card.ts";
 import {
@@ -7,6 +7,7 @@ import {
 	claimMisskey,
 	claimX,
 } from "#lib/server/claim.ts";
+import { retractPosts } from "#lib/server/digest-send.ts";
 import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import {
@@ -76,6 +77,13 @@ async function act(
 	else if (action === "reopen") await reopen(locals.db, page);
 	else {
 		const gone = await withdraw(locals.db, page);
+		// 運営の X に載せていたら、その投稿も消す
+		waitUntil(
+			retractPosts(
+				locals.db,
+				gone.map((e) => e.id),
+			),
+		);
 		// 写したフライヤーと共有カードも残さない
 		for (const e of gone)
 			if (e.coverKey) await deleteMedia(env.MEDIA, e.coverKey);
