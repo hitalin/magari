@@ -40,9 +40,13 @@ $effect(() => {
 const next = $derived(event.space ?? event.hosts[0] ?? null);
 // ?opened を付けずに貼る
 const cleanUrl = $derived(page.url.origin + page.url.pathname);
-// 共有したことが主催に届くよう、主催へのメンションを足す。告知が X のポストなら、X ではその引用にする
+// 共有したことが主催とハコに届くよう、メンションを足す。告知が X のポストなら、X ではその引用にする
 // （引用は文の最後の URL に付くので、会のページの URL は文の中へ移す。誰かが知らせた、確かめられていない告知は引用しない）
-const hostHandles = $derived(event.hosts.map((h) => h.handle));
+// ハコも足す（管理者のいるハコだけ。いないハコは event.mentions に入ってこない）
+const hostHandles = $derived([
+	...event.hosts.map((h) => h.handle),
+	...(event.space ? [event.space.handle] : []),
+]);
 const quote = $derived(event.urlUnverified ? null : xQuoteUrl(event.url));
 const xText = $derived(
 	addMentions(

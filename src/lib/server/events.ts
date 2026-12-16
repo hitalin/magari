@@ -314,7 +314,7 @@ async function planOf(db: Db, row: Row): Promise<Room[]> {
 	return planRooms(space?.floorPlan ?? null);
 }
 
-// 共有文（題・場所）に書かれた @name と主催のうち、まがりにいる人の、ページに出している X と Fediverse
+// 共有文（題・場所）に書かれた @name と主催・管理者のいるハコのうち、まがりにいる人の、ページに出している X と Fediverse
 async function mentionsOf(
 	db: Db,
 	row: Row,
@@ -326,6 +326,8 @@ async function mentionsOf(
 				[row.title, row.spaceName, row.locationName].filter(Boolean).join("\n"),
 			),
 			...hosts.map((h) => h.handle),
+			// ハコは、管理者のいるページだけ（引き取っていない店に、共有のたびに通知を飛ばさない）
+			...(row.spaceHandle && row.spaceManaged ? [row.spaceHandle] : []),
 		]),
 	];
 	if (!handles.length) return [];
