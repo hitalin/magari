@@ -126,10 +126,9 @@ export const actions: Actions = {
 				error: "サーバー（misskey.io など）とアクセストークンを入れてください",
 			});
 		const me = await misskeyApi().me(host, accessToken);
-		if (!me)
+		if ("error" in me)
 			return fail(400, {
-				error:
-					"そのサーバーで、アクセストークンを確かめられませんでした。サーバーの名前と、トークンの権限（アカウントの情報を見る）を見直してください",
+				error: `そのサーバーで、アクセストークンを確かめられませんでした。サーバーの名前と、トークンの権限（アカウントの情報を見る）を見直してください\n${host} の答え: ${me.error}`,
 			});
 		// 自動で投稿するアカウントは、bot の印を付ける決まり（misskey.io の利用規約）
 		if (!me.isBot)

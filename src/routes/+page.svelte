@@ -3,11 +3,11 @@ import { areaFilter } from "#lib/area-filter.svelte.ts";
 import EventRow from "#lib/components/EventRow.svelte";
 import HeroLogo from "#lib/components/HeroLogo.svelte";
 import { dayKey, formatDay, formatTime } from "#lib/date.ts";
-import { MISSKEY_URL, X_URL } from "#lib/social.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
+const follow = $derived(data.follow);
 // 次に開く間（data.events には、もう始まっている複数日の会も入っている）
 const soon = $derived.by(() => {
 	const now = Date.now();
@@ -138,7 +138,12 @@ const WORDS = [
 			<p class="text-muted">いまはどこも開いていません。次は {next} から。</p>
 		{/if}
 		<!-- 毎日ここを見に来なくても、受け取れるように -->
-		<p class="text-sm text-muted">毎日昼に、きょうの間をお知らせしています。フォローする: <a href={X_URL} class="underline hover:text-accent-ink" rel="noopener">X ›</a> <a href={MISSKEY_URL} class="ml-2 underline hover:text-accent-ink" rel="noopener">Misskey ›</a></p>
+		{#if follow.x || follow.misskey}
+			<p class="text-sm text-muted">毎日昼に、きょうの間をお知らせしています。フォローする:
+				{#if follow.x}<a href={follow.x.url} class="underline hover:text-accent-ink" rel="noopener">X ›</a>{/if}
+				{#if follow.misskey}<a href={follow.misskey.url} class="ml-2 underline hover:text-accent-ink" rel="noopener">Misskey ›</a>{/if}
+			</p>
+		{/if}
 	</section>
 {/if}
 

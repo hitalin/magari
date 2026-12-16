@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { error, redirect } from "@sveltejs/kit";
+import { eq } from "drizzle-orm";
 import { requireAdmin } from "#lib/server/admin.ts";
+import { botChannels } from "#lib/server/db/schema.ts";
 import { saveTokens, X_ACCOUNT, xEnv } from "#lib/server/digest-send.ts";
 import { xApi } from "#lib/server/x-api.ts";
 import type { RequestHandler } from "./$types";
@@ -30,5 +32,9 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 			`@${X_ACCOUNT} ではないアカウント（${username ? `@${username}` : "不明"}）で許可されました。X を @${X_ACCOUNT} に切り替えて、やり直してください`,
 		);
 	await saveTokens(locals.db, tokens, new Date());
+	await locals.db
+		.update(botChannels)
+		.set({ account: username })
+		.where(eq(botChannels.channel, "x"));
 	redirect(303, "/admin/bot");
 };

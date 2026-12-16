@@ -41,7 +41,12 @@ describe("misskeyApi", () => {
 		});
 		expect(calls[0].url).toBe("https://misskey.io/api/i");
 		expect(calls[0].headers.get("authorization")).toBe(`Bearer ${KEY}`);
-		expect(await fake(() => json(401, {})).api.me(HOST, KEY)).toBeNull();
+		// 確かめられなかったときは、サーバーの答えを返す（原因を運営者が読めるように）
+		expect(
+			await fake(() =>
+				json(403, { error: { code: "PERMISSION_DENIED" } }),
+			).api.me(HOST, KEY),
+		).toEqual({ error: 'HTTP 403 {"error":{"code":"PERMISSION_DENIED"}}' });
 	});
 
 	it("ノートを出して、ID を返す", async () => {

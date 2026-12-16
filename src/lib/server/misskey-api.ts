@@ -47,19 +47,19 @@ export function misskeyApi(fetchImpl: Fetch = fetch) {
 		async me(
 			host: string,
 			accessToken: string,
-		): Promise<{ username: string; isBot: boolean } | null> {
+		): Promise<{ username: string; isBot: boolean } | { error: string }> {
 			try {
 				const res = await call(host, "i", accessToken, {});
-				if (!res.ok) return null;
+				if (!res.ok) return { error: await note(res) };
 				const body = (await res.json()) as {
 					username?: unknown;
 					isBot?: unknown;
 				};
 				return typeof body.username === "string"
 					? { username: body.username, isBot: body.isBot === true }
-					: null;
-			} catch {
-				return null;
+					: { error: "アカウントの ID が返ってきませんでした" };
+			} catch (e) {
+				return { error: String(e) };
 			}
 		},
 

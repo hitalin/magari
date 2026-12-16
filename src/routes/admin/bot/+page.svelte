@@ -81,7 +81,7 @@ type Post = (typeof data.x.posts)[number];
 <div class="section-head"><h1 class="section-title">きょうの会の投稿</h1></div>
 <p class="mb-6 text-sm text-muted">毎日昼に、その日に始まる会を運営のアカウントで知らせます。止めている間も、掲載をやめた人の会を載せた投稿は消します。</p>
 
-{#if form && "error" in form}<p class="mb-4 notice" role="alert">{form.error}</p>{/if}
+{#if form && "error" in form}<p class="mb-4 notice break-all whitespace-pre-wrap" role="alert">{form.error}</p>{/if}
 {#if form && "result" in form}<p class="mb-4 notice whitespace-pre-wrap" role="status">{form.result}</p>{/if}
 
 <section>
