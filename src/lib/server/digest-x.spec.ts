@@ -57,12 +57,12 @@ describe("xDrafts", () => {
 		]);
 		expect(drafts).toEqual([
 			{
-				text: "12/17(木) 東京\n\n17:00 エデン神田\nごみごはん\n\n#まがり東京 #イベントバー",
+				text: "12/17(木) 東京\n\n17:00 エデン神田\nごみごはん\n\n#まがり東京 #東京イベント #イベントバー",
 				eventIds: ["e1"],
 				coverKeys: [],
 			},
 			{
-				text: "12/17(木) 関西\n\n18:00 エデン神戸\n婚活お悩み相談バー｜ガルシア\n\n#まがり関西 #イベントバー",
+				text: "12/17(木) 関西\n\n18:00 エデン神戸\n婚活お悩み相談バー｜ガルシア\n\n#まがり関西 #関西イベント #イベントバー",
 				eventIds: ["e2"],
 				coverKeys: ["flyers/kobe.jpg"],
 			},
@@ -114,7 +114,7 @@ describe("xDrafts", () => {
 		expect(drafts[2].text.split("\n").slice(-3)).toEqual([
 			"ほか 2 件",
 			"",
-			"#まがり東京 #イベントバー",
+			"#まがり東京 #東京イベント #イベントバー",
 		]);
 		for (const d of drafts) expect(weight(d.text)).toBeLessThanOrEqual(280);
 	});
@@ -128,6 +128,7 @@ describe("xDrafts", () => {
 		);
 		expect(drafts[0].text.match(/[#＃]\S+/g)).toEqual([
 			"#まがり東京",
+			"#東京イベント",
 			"#イベントバー",
 		]);
 	});
