@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+	addMentions,
 	eventPlace,
 	eventShareText,
 	mentionHandles,
 	mentionParts,
 	misskeyShareText,
 	misskeyShareUrl,
+	xQuoteUrl,
 	xShareText,
 	xShareUrl,
 } from "./share";
@@ -142,5 +144,41 @@ describe("mentionParts", () => {
 		expect(mentionParts("@taka@yami.ski @too_long_for_x_id_ @a-b", [])).toEqual(
 			[{ text: "@taka@yami.ski @too_long_for_x_id_ @a-b", href: null }],
 		);
+	});
+});
+
+describe("addMentions", () => {
+	const mentions = [
+		{ handle: "taro", x: "taro_x", fediverse: "@taro@misskey.io" },
+		{ handle: "hana", x: null, fediverse: null },
+	];
+	it("主催のアカウントを、文の末尾の行に足す", () => {
+		expect(addMentions("会\n日時", ["taro"], mentions, "x")).toBe(
+			"会\n日時\n@taro_x",
+		);
+		expect(addMentions("会", ["taro"], mentions, "fediverse")).toBe(
+			"会\n@taro@misskey.io",
+		);
+	});
+	it("その先にアカウントを出していない人は足さない（別人に届かないように）", () => {
+		expect(addMentions("会", ["hana", "nobody"], mentions, "x")).toBe("会");
+	});
+	it("もう文に書いてあるアカウントは重ねない", () => {
+		expect(addMentions("会 by @Taro_X", ["taro"], mentions, "x")).toBe(
+			"会 by @Taro_X",
+		);
+	});
+});
+
+describe("xQuoteUrl", () => {
+	it("X のポストなら、余計な指定を落とした URL を返す", () => {
+		expect(xQuoteUrl("https://twitter.com/taro_x/status/123?s=20")).toBe(
+			"https://twitter.com/taro_x/status/123",
+		);
+	});
+	it("X のポストでなければ null", () => {
+		expect(xQuoteUrl("https://x.com/taro_x")).toBeNull();
+		expect(xQuoteUrl("https://misskey.io/notes/abcdefgh12")).toBeNull();
+		expect(xQuoteUrl(null)).toBeNull();
 	});
 });

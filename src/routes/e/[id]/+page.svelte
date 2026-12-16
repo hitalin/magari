@@ -13,11 +13,13 @@ import { linkify } from "#lib/linkify.ts";
 import { postEmbed } from "#lib/post-embed.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
+	addMentions,
 	eventPlace,
 	eventShareText,
 	mentionParts,
 	misskeyShareText,
 	misskeyShareUrl,
+	xQuoteUrl,
 	xShareText,
 	xShareUrl,
 } from "#lib/share.ts";
@@ -38,12 +40,31 @@ $effect(() => {
 const next = $derived(event.space ?? event.hosts[0] ?? null);
 // ?opened を付けずに貼る
 const cleanUrl = $derived(page.url.origin + page.url.pathname);
+// 共有したことが主催に届くよう、主催へのメンションを足す。告知が X のポストなら、X ではその引用にする
+// （引用は文の最後の URL に付くので、会のページの URL は文の中へ移す。誰かが知らせた、確かめられていない告知は引用しない）
+const hostHandles = $derived(event.hosts.map((h) => h.handle));
+const quote = $derived(event.urlUnverified ? null : xQuoteUrl(event.url));
+const xText = $derived(
+	addMentions(
+		xShareText(eventShareText(event), event.mentions),
+		hostHandles,
+		event.mentions,
+		"x",
+	),
+);
 const shareUrl = $derived(
-	xShareUrl(xShareText(eventShareText(event), event.mentions), cleanUrl),
+	quote
+		? xShareUrl(`${xText}\n${cleanUrl}`, quote)
+		: xShareUrl(xText, cleanUrl),
 );
 const misskeyUrl = $derived(
 	misskeyShareUrl(
-		misskeyShareText(eventShareText(event), event.mentions),
+		addMentions(
+			misskeyShareText(eventShareText(event), event.mentions),
+			hostHandles,
+			event.mentions,
+			"fediverse",
+		),
 		cleanUrl,
 	),
 );

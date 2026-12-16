@@ -314,11 +314,20 @@ async function planOf(db: Db, row: Row): Promise<Room[]> {
 	return planRooms(space?.floorPlan ?? null);
 }
 
-// 共有文（題・場所）に書かれた @name のうち、まがりにいる人の、ページに出している X と Fediverse
-async function mentionsOf(db: Db, row: Row): Promise<ShareMention[]> {
-	const handles = mentionHandles(
-		[row.title, row.spaceName, row.locationName].filter(Boolean).join("\n"),
-	);
+// 共有文（題・場所）に書かれた @name と主催のうち、まがりにいる人の、ページに出している X と Fediverse
+async function mentionsOf(
+	db: Db,
+	row: Row,
+	hosts: ActorRef[],
+): Promise<ShareMention[]> {
+	const handles = [
+		...new Set([
+			...mentionHandles(
+				[row.title, row.spaceName, row.locationName].filter(Boolean).join("\n"),
+			),
+			...hosts.map((h) => h.handle),
+		]),
+	];
 	if (!handles.length) return [];
 	const rows = await db
 		.select({
@@ -610,10 +619,11 @@ export async function getEvent(
 		.limit(1);
 	if (!row || row.status === "draft") return null;
 	const hosts = await hostsByEvent(db, [row.id]);
+	const ownHosts = hosts.get(row.id) ?? [];
 	return toDetail(
 		row,
-		hosts.get(row.id) ?? [],
-		await mentionsOf(db, row),
+		ownHosts,
+		await mentionsOf(db, row, ownHosts),
 		await seriesOf(db, row),
 		await planOf(db, row),
 		row.groupId ? await getGroupRef(db, row.groupId) : null,
@@ -636,10 +646,11 @@ export async function getEventForUser(
 	const hostIds = hostRows.map((h) => h.actorId);
 	if (!canEditEvent(row, hostIds, userId, actorIds)) return null;
 	const hosts = await hostsByEvent(db, [row.id]);
+	const ownHosts = hosts.get(row.id) ?? [];
 	return toDetail(
 		row,
-		hosts.get(row.id) ?? [],
-		await mentionsOf(db, row),
+		ownHosts,
+		await mentionsOf(db, row, ownHosts),
 		await seriesOf(db, row),
 		await planOf(db, row),
 		row.groupId ? await getGroupRef(db, row.groupId) : null,

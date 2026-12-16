@@ -1,6 +1,7 @@
 // X・Misskey での共有文とリンクカードの説明。題・日時・場所（ハコ）を必ず入れる。
 import { formatWhen } from "./date";
 import { HANDLE_PATTERN } from "./id";
+import { parsePost } from "./post-embed";
 import type { EventSummary, ShareMention } from "./types";
 
 type ShareEvent = Pick<
@@ -43,6 +44,31 @@ export function eventShareText(e: ShareEvent): string {
 // URLSearchParams は空白を + にするので使わない（X の投稿画面に + が残ることがある）
 export function xShareUrl(text: string, url: string): string {
 	return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+}
+
+// 告知が X のポストなら、共有はその引用にする（告知した人に通知が届き、告知とつながる）。
+// X は、文の最後の URL がポストなら引用として添える。? から後ろ（共有元の印）は落とす
+export function xQuoteUrl(url: string | null): string | null {
+	if (!url || parsePost(url)?.kind !== "x") return null;
+	const u = new URL(url);
+	return u.origin + u.pathname;
+}
+
+// 共有文の末尾に、主催（handles はまがりの ID）へのメンションを足す。共有したことが主催に届くように。
+// 足すのは、その先（X か Fediverse）にアカウントを出している人だけ（出していない人の ID を書くと、同じ名前の別人に届く）
+export function addMentions(
+	text: string,
+	handles: string[],
+	mentions: ShareMention[],
+	to: "x" | "fediverse",
+): string {
+	const have = text.toLowerCase();
+	const add = handles.flatMap((handle) => {
+		const m = mentions.find((m) => m.handle === handle);
+		const account = to === "x" ? m?.x && `@${m.x}` : m?.fediverse;
+		return account && !have.includes(account.toLowerCase()) ? [account] : [];
+	});
+	return add.length ? `${text}\n${[...new Set(add)].join(" ")}` : text;
 }
 
 // Misskey はサーバーが人ごとに違うので、Misskey Hub の共有ページでサーバーを選んでもらう
