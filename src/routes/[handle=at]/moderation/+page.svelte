@@ -54,7 +54,7 @@ const HINT: Record<ModerationKind, string> = {
 				<li class="grid gap-x-6 gap-y-3 border-b border-line px-2 py-4 sm:grid-cols-[14rem_1fr] sm:items-center">
 					<a href="/@{g.actor.handle}" class="group relative block min-h-9 min-w-0 pl-12">
 						<ActorFace actor={g.actor} />
-						<span class="block truncate font-serif text-md font-bold leading-tight group-hover:text-accent-ink">{g.actor.name}</span>
+						<span class="block truncate text-md font-bold leading-tight group-hover:text-accent-ink">{g.actor.name}</span>
 						<span class="block truncate text-xs text-muted">@{g.actor.handle}</span>
 					</a>
 					<div class="flex flex-wrap gap-2">

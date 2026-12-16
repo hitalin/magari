@@ -120,7 +120,7 @@ async function unlink(id: string) {
 				<div class="row items-center">
 					<span class="text-xs text-muted">{a.kind === 'space' ? 'ハコ' : '団体'}</span>
 					<span class="flex flex-wrap items-center gap-3">
-						<a href="/@{a.handle}/edit" class="font-serif text-md font-bold hover:text-accent-ink">{a.name}</a>
+						<a href="/@{a.handle}/edit" class="text-md font-bold hover:text-accent-ink">{a.name}</a>
 						<span class="text-xs text-muted">@{a.handle}</span>
 						<a href="/@{a.handle}" class="text-xs text-muted hover:text-accent-ink">見る ›</a>
 					</span>

@@ -84,7 +84,7 @@ const WORDS = [
 
 <section class="landing">
 	<div>
-		<h1 class="text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.3] whitespace-nowrap">
+		<h1 class="headline text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.3] whitespace-nowrap">
 			今日も、<br /><span class="tape tape-stick mr-1 px-3 leading-[1.15]">誰か</span>が開けている。
 		</h1>
 		<p class="mt-6 text-md leading-loose text-muted">
@@ -147,7 +147,7 @@ const WORDS = [
 		<div class="rule-list">
 			{#each topSpaces as sp (sp.handle)}
 				<a href="/@{sp.handle}" class="space-row group">
-					<span class="min-w-0 truncate font-serif text-md font-bold group-hover:text-accent-ink">{sp.name}</span>
+					<span class="min-w-0 truncate text-md font-bold group-hover:text-accent-ink">{sp.name}</span>
 					{#if sp.area}<span class="text-sm text-muted">{sp.area}</span>{/if}
 					<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{sp.upcoming} 件</span>
 				</a>
@@ -162,7 +162,7 @@ const WORDS = [
 		<div class="rule-list">
 			{#each areas as [area, n] (area)}
 				<a href="/events" class="space-row group" onclick={() => pickArea(area)}>
-					<span class="font-serif text-md font-bold group-hover:text-accent-ink">{area}</span>
+					<span class="text-md font-bold group-hover:text-accent-ink">{area}</span>
 					<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{n} 件</span>
 				</a>
 			{/each}

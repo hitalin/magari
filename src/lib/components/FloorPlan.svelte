@@ -293,7 +293,7 @@ function tape(r: Box) {
 	text {
 		fill: #f1efe9;
 		/* 椅子や机に重なっても読めるよう、地の色で縁を取る */
-		stroke: #0a0b0c;
+		stroke: var(--color-bg);
 		stroke-width: 0.09;
 		stroke-linejoin: round;
 		paint-order: stroke;

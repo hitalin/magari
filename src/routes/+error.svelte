@@ -16,7 +16,7 @@ const said = $derived(
 
 <section class="mt-10 py-16">
 	<p class="label">{page.status}</p>
-	<h1 class="mt-3 text-[clamp(1.8rem,5vw,2.8rem)]">
+	<h1 class="headline mt-3 text-[clamp(1.8rem,5vw,2.8rem)]">
 		{#if notFound}道がくねくねしすぎて、<br />そこには辿り着けませんでした。{:else}途中で<span class="tape mx-1 px-3">つまずき</span>ました。{/if}
 	</h1>
 	<p class="mt-5 text-muted">

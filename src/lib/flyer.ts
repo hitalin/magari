@@ -46,20 +46,20 @@ export function parseFlyerLook(
 }
 
 // 明るい紙に載せる濃い色（マジック、インク）と、黒い紙に載せる明るい色（蛍光のペンやスプレー）。
-// ライブハウスの壁やミニコミの刷り色に寄せる: 血の赤、謄写版の紫、毒々しい黄緑、ショッキングピンク。
+// 町の掲示板や文化祭の貼り紙の色に寄せる: 朱、藤、若草、桃（血の赤や蛍光の黄緑は、合わない会が多いのでやめた）。
 // 鍵（red / blue / green / pink）は保存してあるので変えず、色みだけ差し替えている
 const DEEP: Record<FlyerColor, string> = {
-	red: "#b0141e",
+	red: "#b5281c",
 	blue: "#4a1f9c",
 	green: "#3f5a0c",
 	pink: "#c4126e",
 	mono: "#1f1d1a",
 };
 const BRIGHT: Record<FlyerColor, string> = {
-	red: "#ff2d2d",
-	blue: "#a86bff",
-	green: "#b8f02a",
-	pink: "#ff3d9a",
+	red: "#ff6b57",
+	blue: "#b79aff",
+	green: "#c8ea6e",
+	pink: "#ff85b8",
 	mono: "#edeae3",
 };
 // おたよりを色なしで刷るときのインク。墨は訃報の黒枠に寄るので焦げ茶にする

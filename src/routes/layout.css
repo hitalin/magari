@@ -13,13 +13,13 @@
 		"BIZ UDPMincho", serif;
 	--font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-	/* 面: 黒アスファルトの上 */
-	--color-bg: #0a0b0c;
-	--color-surface: #1e1e1e;
-	--color-surface-2: #2a2a2a;
+	/* 面: アスファルトの上。真っ黒にはしない（夜の店の暗さでなく、日の落ちた道の濃い灰。ロゴの地・theme-color と同じ色） */
+	--color-bg: #151617;
+	--color-surface: #252525;
+	--color-surface-2: #313131;
 	--color-text: #f1efe9;
 	--color-muted: #a9a49c;
-	--color-dim: #8a857d;
+	--color-dim: #938e86;
 	--color-line: rgb(241 239 233 / 0.14);
 	/* hover で一段濃くする線 */
 	--color-line-strong: rgb(241 239 233 / 0.3);
@@ -118,7 +118,7 @@ body {
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0.8 0.35 0.1 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.5'/%3E%3C/svg%3E"),
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='900'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0022 0.011' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.89  0 0 0 0 0.86  1.7 0 0 0 -0.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.09'/%3E%3C/svg%3E"),
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.35'/%3E%3C/svg%3E"),
-		linear-gradient(#111110, #0b0b0b);
+		linear-gradient(#1c1c1b, #161616);
 	background-blend-mode: screen, multiply, screen, multiply, normal;
 	padding-top: var(--spacing-header);
 	min-height: 100dvh;
@@ -153,6 +153,18 @@ h4 {
 	text-wrap: balance;
 	word-break: auto-phrase;
 	overflow-wrap: anywhere;
+}
+
+/* 小見出しはゴシック（明朝は、題と日付にだけ） */
+h3:not(.day-rule),
+h4,
+.section-sub {
+	font-family: var(--font-sans);
+}
+/* 顔になる大見出し（トップのヒーロー、エラー）は、テープの字と同じマジックの太いゴシック */
+.headline {
+	font-family: var(--font-sans);
+	font-weight: 800;
 }
 
 :focus-visible {
