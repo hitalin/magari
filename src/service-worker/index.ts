@@ -118,7 +118,7 @@ self.addEventListener("push", (event) => {
 		// 読めない本文でも、何か届いたことは出す
 	}
 	event.waitUntil(
-		self.registration.showNotification(message.title ?? "◱", {
+		self.registration.showNotification(message.title ?? "イベントカレンダー◱", {
 			body: message.body,
 			icon: "/icon-192.png",
 			data: { url: message.url ?? "/me" },

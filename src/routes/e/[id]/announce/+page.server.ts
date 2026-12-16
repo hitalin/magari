@@ -161,7 +161,7 @@ export const actions: Actions = {
 			const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
 			await postWebhook(
 				REPORT_WEBHOOK_URL,
-				`まがりで、告知が ${MAX_REMOVALS} 回外された会の受け付けを閉じました\n${here.origin}/e/${params.id}/url`,
+				`イベントカレンダー◱で、告知が ${MAX_REMOVALS} 回外された会の受け付けを閉じました\n${here.origin}/e/${params.id}/url`,
 			);
 		}
 		redirect(303, `/e/${params.id}`);

@@ -72,7 +72,7 @@ export function embedHtml(
 	const page = `${origin}/@${esc(actor.handle)}`;
 	return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(actor.name)} の予定</title><style>${STYLE}${THEME_STYLE[opts.theme]}</style></head><body>${
 		rows ? `<ul>${rows}</ul>` : "<p>いま決まっている予定はありません。</p>"
-	}<p><a href="${page}" target="_blank" rel="noopener">◱ まがりで見る</a><a href="${page.replace(/^https?:/, "webcal:")}/feed.ics" target="_blank" rel="noopener">カレンダーで購読</a></p></body></html>`;
+	}<p><a href="${page}" target="_blank" rel="noopener">イベントカレンダー◱で見る</a><a href="${page.replace(/^https?:/, "webcal:")}/feed.ics" target="_blank" rel="noopener">カレンダーで購読</a></p></body></html>`;
 }
 
 // 編集画面で見せる、貼り付け用のコード。既定と違う見せ方だけを URL に書く

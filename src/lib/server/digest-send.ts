@@ -48,7 +48,7 @@ const NAMES: Record<Channel, string> = { x: "X", misskey: "Misskey" };
 const notify = (text: string, channel: Channel = "x") =>
 	postWebhook(
 		xEnv().REPORT_WEBHOOK_URL,
-		`まがりの ${NAMES[channel]} 投稿: ${text}`,
+		`イベントカレンダー◱の ${NAMES[channel]} 投稿: ${text}`,
 	);
 
 export const overspent = (

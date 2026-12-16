@@ -5,14 +5,14 @@ let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>自分の会を載せない | ◱</title>
+	<title>自分の会を載せない | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <section class="mt-6 max-w-md">
 	<h1 class="text-2xl">自分の会を載せない</h1>
 	<p class="mt-3 text-sm text-muted">
-		店の予定表から写された、あなたが主催の会を、まがりに載せないようにできます。X でログインして決めるだけで、運営者とのやり取りは要りません。
+		店の予定表から写された、あなたが主催の会を、イベントカレンダー◱に載せないようにできます。X でログインして決めるだけで、運営者とのやり取りは要りません。
 	</p>
 	<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
 		<li>あなたの X の ID が、題・説明・告知のリンクに書かれている会が消えます（済んだ会も）。これからも写しません。</li>

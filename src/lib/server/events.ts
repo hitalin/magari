@@ -314,7 +314,7 @@ async function planOf(db: Db, row: Row): Promise<Room[]> {
 	return planRooms(space?.floorPlan ?? null);
 }
 
-// 共有文（題・場所）に書かれた @name と主催・管理者のいるハコのうち、まがりにいる人の、ページに出している X と Fediverse
+// 共有文（題・場所）に書かれた @name と主催・管理者のいるハコのうち、イベントカレンダー◱にいる人の、ページに出している X と Fediverse
 async function mentionsOf(
 	db: Db,
 	row: Row,

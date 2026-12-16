@@ -179,7 +179,7 @@ const wordless = $derived(
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/manifest.webmanifest" />
 	<meta name="theme-color" content="#151617" />
-	<meta property="og:site_name" content="◱" />
+	<meta property="og:site_name" content="イベントカレンダー◱" />
 	<!-- ページが ogImage（会のフライヤー、ハコの写真）を返せばそれを、無ければ既定の画像 -->
 	<meta property="og:image" content="{page.url.origin}{page.data.ogImage ?? '/og.png'}" />
 	<meta name="twitter:card" content="summary_large_image" />
@@ -192,7 +192,7 @@ const wordless = $derived(
 <header class="site-header fixed inset-x-0 top-0 z-50 h-header" style:--nav-tint={tint}>
 	<!-- 画面の幅いっぱいに使う。図像は左端、顔は右端。あいだのナビは、広い画面では本文の左端に揃える -->
 	<div class="flex h-full items-center px-4 text-meta sm:text-sm">
-		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="まがり"><img src={logo} alt="" class="h-7 w-7" /></a>
+		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="イベントカレンダー◱"><img src={logo} alt="" class="h-7 w-7" /></a>
 		<!-- 左の余白: 本文の左端（幅の半分 − 本文の半分）から、図像の幅（28px）と左右の詰め物の差を引いたもの。狭い画面ではただの間隔 -->
 		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-3 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
 			{#each nav as item (item.href)}
@@ -274,7 +274,7 @@ const wordless = $derived(
 <footer class="mx-auto w-full max-w-content px-4">
 	<nav aria-label="フッター" class="border-t border-line pt-4 pb-20 text-meta font-medium text-muted sm:pb-6">
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-			<a href="/" class="footer-link -m-2.5 p-2.5" aria-label="まがり"><img src={logo} alt="" class="h-5 w-5" /></a>
+			<a href="/" class="footer-link -m-2.5 p-2.5" aria-label="イベントカレンダー◱"><img src={logo} alt="" class="h-5 w-5" /></a>
 			<!-- 知らないうちに載っていた人が、どのページからでも事情を読めるように -->
 			<a href="/owners" class="footer-link -my-2.5 py-2.5">お店の方へ</a>
 			<a href="/eventers" class="footer-link -my-2.5 py-2.5">会を開く方へ</a>

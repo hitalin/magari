@@ -6,7 +6,7 @@ import type { PageProps } from "./$types";
 let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>掲載の取り下げ・連絡 | ◱</title></svelte:head>
+<svelte:head><title>掲載の取り下げ・連絡 | イベントカレンダー◱</title></svelte:head>
 
 <section class="mt-6 max-w-xl">
 	<p class="label">運営への連絡</p>

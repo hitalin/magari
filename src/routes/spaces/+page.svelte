@@ -44,7 +44,7 @@ const words = (name: string) =>
 </script>
 
 <svelte:head>
-	<title>ハコ | ◱</title>
+	<title>ハコ | イベントカレンダー◱</title>
 	<meta name="description" content="間が開かれる店や会場（ハコ）の一覧。" />
 	{#if group}<meta name="robots" content="noindex" />{/if}
 </svelte:head>

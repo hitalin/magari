@@ -11,7 +11,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 </script>
 
 <svelte:head>
-	<title>掲載の制限 | ◱</title>
+	<title>掲載の制限 | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

@@ -39,7 +39,7 @@ export const snapshot: Snapshot = {
 </script>
 
 <svelte:head>
-	<title>{data.actor.name} のこれまでの間 | ◱</title>
+	<title>{data.actor.name} のこれまでの間 | イベントカレンダー◱</title>
 	{#if data.unofficial}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 

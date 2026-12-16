@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="https://magari.cc"><img src="brand/mark.svg" width="96" alt="◱"></a>
+  <a href="https://magari.cc"><img src="brand/mark.svg" width="96" alt="イベントカレンダー◱"></a>
 </p>
 
-# ◱（まがり）
+# イベントカレンダー◱
 
 **今日もどこかで誰かが開けている。行ってもいいし、自分が開けてもいい。**
 

@@ -42,7 +42,7 @@ async function passkey() {
 }
 </script>
 
-<svelte:head><title>ログイン | ◱</title></svelte:head>
+<svelte:head><title>ログイン | イベントカレンダー◱</title></svelte:head>
 
 <section class="mt-6 max-w-md">
 	<p class="label">ログイン</p>
@@ -61,7 +61,7 @@ async function passkey() {
 		<div class="border-t border-line pt-6">
 			<p class="label mb-2 flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg><span class="sr-only">Misskey </span>でログイン</p>
 			<MisskeyForm callbackURL={data.next} action="ログイン" disabled={busy} />
-			<p class="mt-3 text-xs text-dim">自分のサーバーのドメインを入れます。どのサーバーでも可。サーバー側で「まがり」を許可すると戻ってきます。</p>
+			<p class="mt-3 text-xs text-dim">自分のサーバーのドメインを入れます。どのサーバーでも可。サーバー側で「イベントカレンダー◱」を許可すると戻ってきます。</p>
 		</div>
 
 		<div class="border-t border-line pt-6">

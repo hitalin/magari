@@ -5,7 +5,7 @@ let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>{data.title} の告知を知らせる | ◱</title>
+	<title>{data.title} の告知を知らせる | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

@@ -16,7 +16,7 @@ const host = $derived(event.hosts[0]?.name ?? null);
 </script>
 
 <svelte:head>
-	<title>{event.title} | ◱</title>
+	<title>{event.title} | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

@@ -263,7 +263,7 @@ export async function addMember(
 }
 
 // 店の X での引き取り。管理者のいないハコ・団体のページを、その人のものにする。
-// 相手は、まがりに自分のページ（人）を持っていなくてよい。店のアカウントを人として載せないため
+// 相手は、イベントカレンダー◱に自分のページ（人）を持っていなくてよい。店のアカウントを人として載せないため
 export async function claimPage(
 	db: Db,
 	pageHandle: string,

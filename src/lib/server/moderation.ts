@@ -46,7 +46,7 @@ export async function notifyOperator(
 ): Promise<void> {
 	await postWebhook(
 		webhookUrl,
-		`まがりに連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/abuses`,
+		`イベントカレンダー◱に連絡が届きました（${report.kind}${report.about ? `: ${report.about}` : ""}）\n${origin}/admin/abuses`,
 	);
 }
 

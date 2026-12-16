@@ -32,7 +32,7 @@ const HINT: Record<ModerationKind, string> = {
 </script>
 
 <svelte:head>
-	<title>{data.name} のモデレーション | ◱</title>
+	<title>{data.name} のモデレーション | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -97,6 +97,6 @@ const HINT: Record<ModerationKind, string> = {
 			{/if}
 			<button type="submit" class="btn btn-primary">足す</button>
 		</div>
-		<p class="text-xs text-dim">入れられるのは、まがりに主催として載っているページの @ID だけ（ハコ・団体と、会を主催したことのある人）。</p>
+		<p class="text-xs text-dim">入れられるのは、イベントカレンダー◱に主催として載っているページの @ID だけ（ハコ・団体と、会を主催したことのある人）。</p>
 	</form>
 </section>

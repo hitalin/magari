@@ -44,7 +44,10 @@ function setup(emptyUsers = true) {
 		secret: "test-secret-test-secret-test-secret",
 		database: memoryAdapter(db),
 		plugins: [
-			miauth({ appName: "まがり", isEmptyUser: async () => emptyUsers }),
+			miauth({
+				appName: "イベントカレンダー◱",
+				isEmptyUser: async () => emptyUsers,
+			}),
 		],
 	});
 	let username: string | null = null;

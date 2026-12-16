@@ -34,7 +34,7 @@ function drawn(file: File) {
 }
 </script>
 
-<svelte:head><title>間を編集 | ◱</title></svelte:head>
+<svelte:head><title>間を編集 | イベントカレンダー◱</title></svelte:head>
 
 <!-- 繰り返しの中の回で、フライヤーやビラの型を替えるとき。見た目は先の回も揃えるのが普通なので、印は最初から付けておく -->
 {#snippet following()}

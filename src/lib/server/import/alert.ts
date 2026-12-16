@@ -17,6 +17,6 @@ export async function alertCalendar(
 ): Promise<void> {
 	await postWebhook(
 		webhookUrl,
-		`まがりの取り込み: @${handle} の予定表が、続けて ${fails} 回読めません\n${origin}/@${handle}`,
+		`イベントカレンダー◱の取り込み: @${handle} の予定表が、続けて ${fails} 回読めません\n${origin}/@${handle}`,
 	);
 }

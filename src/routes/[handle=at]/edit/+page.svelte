@@ -32,7 +32,7 @@ const KIND_WORD: Record<string, string> = {
 };
 </script>
 
-<svelte:head><title>{data.values.name} を編集 | ◱</title></svelte:head>
+<svelte:head><title>{data.values.name} を編集 | イベントカレンダー◱</title></svelte:head>
 
 <div class="mt-4 mb-8">
 	<div>
@@ -156,7 +156,7 @@ const KIND_WORD: Record<string, string> = {
 				{/each}
 			</div>
 			<input type="hidden" name="openDays" value={openDays} />
-			<p class="mt-2 text-xs text-dim">選んだ曜日のうち、ここで開かれる間がまだ無い日（{VACANCY_DAYS} 日先まで）を、カレンダーと「まとめて告知する」の画像に「空き」と出します。押すと店の X へ飛ぶだけで、応募は預かりません。予定をまがりに載せきっていない店は、選ばないでください。</p>
+			<p class="mt-2 text-xs text-dim">選んだ曜日のうち、ここで開かれる間がまだ無い日（{VACANCY_DAYS} 日先まで）を、カレンダーと「まとめて告知する」の画像に「空き」と出します。押すと店の X へ飛ぶだけで、応募は預かりません。予定をイベントカレンダー◱に載せきっていない店は、選ばないでください。</p>
 		</div>
 		{/if}
 		{/if}
@@ -193,7 +193,7 @@ const KIND_WORD: Record<string, string> = {
 {#if data.kind === 'space' && !data.asOperator}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-sub">予定表</h2></div>
-		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、まがりが 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
+		<p class="mb-4 text-sm text-muted">いま使っている予定表をつなぐと、イベントカレンダー◱が 1 時間ごとに会を写します。変更や中止も、そのまま反映されます。</p>
 		{@render error('calendar')}
 		{#if data.calendarTried && form?.section !== 'calendar'}
 			<p class="mb-3 notice" role="alert">ページは出来ましたが、予定表を読めませんでした。だれでも見られる設定（一般公開）になっているか確かめて、もう一度つないでください。</p>
@@ -311,7 +311,7 @@ const KIND_WORD: Record<string, string> = {
 			{/each}
 		</div>
 		<form method="POST" action="?/addMember" class="mt-4 flex max-w-md items-end gap-2">
-			<div class="min-w-0 flex-1"><Field label="管理者を加える" hint="一緒に営む人の、まがりの @ID"><input name="person" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example" /></Field></div>
+			<div class="min-w-0 flex-1"><Field label="管理者を加える" hint="一緒に営む人の、イベントカレンダー◱の @ID"><input name="person" required class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example" /></Field></div>
 			<button type="submit" class="btn mb-6 shrink-0">加える</button>
 		</form>
 		<!-- 引き取ったあとも、自分で止められる。入口は公開ページに無いので、ここに置く -->

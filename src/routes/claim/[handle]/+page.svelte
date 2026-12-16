@@ -55,7 +55,7 @@ async function misskey() {
 <svelte:window onpageshow={() => (busy = false)} />
 
 <svelte:head>
-	<title>{data.name} のページを引き取る | ◱</title>
+	<title>{data.name} のページを引き取る | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

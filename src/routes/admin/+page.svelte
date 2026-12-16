@@ -63,7 +63,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 </script>
 
 <svelte:head>
-	<title>運営の画面 | ◱</title>
+	<title>運営の画面 | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

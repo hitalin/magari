@@ -100,7 +100,7 @@ describe("misskeyShareText", () => {
 			"[@\u200Beden_kanda](https://x.com/eden_kanda) にて",
 		);
 	});
-	it("まがりにいない、または SNS の分からない @name は misskey.io の人とみなす", () => {
+	it("イベントカレンダー◱にいない、または SNS の分からない @name は misskey.io の人とみなす", () => {
 		expect(misskeyShareText("かほ@03skybar28 と @nosns", mentions)).toBe(
 			"かほ@03skybar28@misskey.io と @nosns@misskey.io",
 		);
@@ -117,12 +117,12 @@ describe("xShareText", () => {
 		{ handle: "hitalin", x: "hitalin_x", fediverse: "@taka@yami.ski" },
 		{ handle: "nosns", x: null, fediverse: null },
 	];
-	it("まがりにいて X を出している人は、X の ID に置き換える", () => {
+	it("イベントカレンダー◱にいて X を出している人は、X の ID に置き換える", () => {
 		expect(xShareText("しょぼい朝カフェ by @Hitalin", mentions)).toBe(
 			"しょぼい朝カフェ by @hitalin_x",
 		);
 	});
-	it("まがりにいない、X を出していない、@name@host はそのまま", () => {
+	it("イベントカレンダー◱にいない、X を出していない、@name@host はそのまま", () => {
 		expect(
 			xShareText("かほ@03skybar28 @nosns @hitalin@yami.ski", mentions),
 		).toBe("かほ@03skybar28 @nosns @hitalin@yami.ski");
@@ -131,7 +131,7 @@ describe("xShareText", () => {
 
 describe("mentionParts", () => {
 	const mentions = [{ handle: "taka", x: null, fediverse: null }];
-	it("まがりにいる @name はその人のページへ、いなければ X へ", () => {
+	it("イベントカレンダー◱にいる @name はその人のページへ、いなければ X へ", () => {
 		expect(mentionParts("語る(@Taka と かほ@03skybar28 )", mentions)).toEqual([
 			{ text: "語る(", href: null },
 			{ text: "@Taka", href: "/@taka" },

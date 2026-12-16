@@ -26,7 +26,9 @@ const LINK_ERRORS: Record<string, string> = {
 };
 
 async function addPasskey() {
-	const res = await authClient.passkey.addPasskey({ name: "まがり" });
+	const res = await authClient.passkey.addPasskey({
+		name: "イベントカレンダー◱",
+	});
 	passkeyMsg = res?.error
 		? "パスキーの登録に失敗しました"
 		: "パスキーを登録しました。次回からパスキーでログインできます。";
@@ -48,7 +50,7 @@ async function unlink(id: string) {
 }
 </script>
 
-<svelte:head><title>自分 | ◱</title></svelte:head>
+<svelte:head><title>自分 | イベントカレンダー◱</title></svelte:head>
 
 <header class="panel mt-4 mb-8 p-6 sm:p-8">
 	<div class="flex items-start gap-5">

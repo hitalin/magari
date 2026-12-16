@@ -17,7 +17,7 @@ type Post = (typeof data.x.posts)[number];
 </script>
 
 <svelte:head>
-	<title>きょうの会の投稿 | ◱</title>
+	<title>きょうの会の投稿 | イベントカレンダー◱</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
