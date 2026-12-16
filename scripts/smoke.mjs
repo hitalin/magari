@@ -206,6 +206,14 @@ check("運営の X の投稿は、運営者だけが操作できる", async () =
 	const res = await get("/admin/bot", { cookie: ADMIN });
 	assert.equal(res.status, 200);
 	assert.match(await res.text(), /つないでいません|無効/);
+	// 「X をつなぐ」は X の許可の画面へ送る（クライアント ID が無い環境では、その旨を返す）
+	const connect = await post("/admin/bot?/connect", {}, { cookie: ADMIN });
+	if (connect.status === 303)
+		assert.match(
+			connect.headers.get("location"),
+			/^https:\/\/x\.com\/i\/oauth2\/authorize\?/,
+		);
+	else assert.match(await connect.text(), /X_POST_CLIENT_ID/);
 	// X の許可の画面から戻ってきても、始めた印（Cookie）が無ければ受けない
 	assert.equal(
 		(await get("/admin/bot/x?code=a&state=b", { cookie: ADMIN })).status,

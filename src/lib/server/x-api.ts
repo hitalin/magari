@@ -103,8 +103,21 @@ export function xApi(fetchImpl: Fetch = fetch) {
 					code_verifier: p.verifier,
 					redirect_uri: p.redirectUri,
 				});
-				return res.ok ? tokens(await res.json()) : null;
-			} catch {
+				// 断られた理由は、運営者がつなぐときにしか見ないのでログに残す（X のエラーの本文に、秘密の値は入らない）
+				if (!res.ok) {
+					console.error("x token exchange", await note(res));
+					return null;
+				}
+				const body = await res.json();
+				const got = tokens(body);
+				if (!got)
+					console.error(
+						"x token exchange: 形が違う",
+						Object.keys(body as object).join(","),
+					);
+				return got;
+			} catch (e) {
+				console.error("x token exchange", String(e));
 				return null;
 			}
 		},

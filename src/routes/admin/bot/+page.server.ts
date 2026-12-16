@@ -1,8 +1,14 @@
 import { env } from "cloudflare:workers";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
+import { dayKey } from "#lib/date.ts";
 import { botChannels, botPosts } from "#lib/server/db/schema.ts";
-import { getChannel, X_ACCOUNT, xEnv } from "#lib/server/digest-send.ts";
+import {
+	getChannel,
+	sendDigest,
+	X_ACCOUNT,
+	xEnv,
+} from "#lib/server/digest-send.ts";
 import { authorizeUrl, xApi } from "#lib/server/x-api.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -86,7 +92,40 @@ export const actions: Actions = {
 				state,
 				challenge,
 			}),
+			{ external: ["https://x.com"] },
 		);
+	},
+	// きょうの分を、いま投稿する（11:50 の回と同じ処理。その日にもう走っていれば、何もしない）
+	send: async ({ locals }) => {
+		requireAdmin(locals);
+		return sendDigest(locals.db);
+	},
+	// きょうの分をやり直せるようにする（試すとき用）。出した投稿を X から全部消せたときだけ、きょうの行を消す
+	reset: async ({ locals }) => {
+		requireAdmin(locals);
+		const today = and(
+			eq(botPosts.channel, "x"),
+			eq(botPosts.day, dayKey(new Date())),
+		);
+		const posts = await locals.db.select().from(botPosts).where(today);
+		if (posts.some((p) => p.state === "sending"))
+			return fail(400, {
+				error:
+					"送れたか分からない投稿があります。X で確かめて、先に片づけてください",
+			});
+		const token = (await getChannel(locals.db))?.accessToken;
+		for (const p of posts.filter((p) => p.state === "sent")) {
+			if (!token || !p.postId || !(await xApi().remove(token, p.postId)))
+				return fail(502, {
+					error: `${p.seq + 1} 本目を X で消せませんでした。少し待って、もう一度試してください`,
+				});
+			await locals.db
+				.update(botPosts)
+				.set({ state: "deleted" })
+				.where(and(today, eq(botPosts.seq, p.seq)));
+		}
+		await locals.db.delete(botPosts).where(today);
+		return { result: "きょうの分を消しました。もう一度投稿できます" };
 	},
 	pause: async ({ locals }) => {
 		requireAdmin(locals);
