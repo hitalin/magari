@@ -3,7 +3,8 @@ import { error, json } from "@sveltejs/kit";
 import { dayKey } from "#lib/date.ts";
 import { getDb } from "#lib/server/db/index.ts";
 import { loadDigest } from "#lib/server/digest-load.ts";
-import { sendDigest } from "#lib/server/digest-send.ts";
+import { misskeyDraft } from "#lib/server/digest-misskey.ts";
+import { sendDigest, sendMisskeyDigest } from "#lib/server/digest-send.ts";
 import { xDrafts } from "#lib/server/digest-x.ts";
 import type { RequestHandler } from "./$types";
 
@@ -27,13 +28,20 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	return json({
 		day,
 		x: x.drafts,
+		misskey: misskeyDraft(day, rows, env.PUBLIC_ORIGIN),
 		dropped: [...dropped, ...x.dropped],
 		failing,
 	});
 };
 
 // きょうの分を X に投稿する（Cron から毎日 11:50）。日は選べない（済んだ日の分を、あとから出さない）
-export const POST: RequestHandler = async ({ request }) => {
+// ?channel=misskey で、Misskey に出す（無ければ X）
+export const POST: RequestHandler = async ({ request, url }) => {
 	authorize(request);
-	return json(await sendDigest(getDb(env.DB)));
+	const db = getDb(env.DB);
+	return json(
+		url.searchParams.get("channel") === "misskey"
+			? await sendMisskeyDigest(db)
+			: await sendDigest(db),
+	);
 };

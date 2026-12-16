@@ -1,10 +1,16 @@
-// 「きょうの会」の X での書き方。地域のかたまりごとに独立した投稿にし、返信・リンク・メンションは使わず、ハッシュタグは運営が決めた 2 つだけを付ける
-// （返信は API から制限されていて、リンクの付いた投稿は料金が 13 倍になる）
+// 「きょうの会」の X での書き方。地域のかたまりごとに投稿し、分かれた続きは自分の前の本への返信でつなぐ。
+// リンクとメンションは使わず（リンクの付いた投稿は料金が 13 倍になる）、ハッシュタグは運営が決めたものだけを付ける
 import { compareArea } from "../area.ts";
 import { formatDay } from "../date.ts";
 import type { DigestRow, Dropped } from "./digest.ts";
 
-export type XDraft = { text: string; eventIds: string[]; coverKeys: string[] };
+export type XDraft = {
+	text: string;
+	eventIds: string[];
+	coverKeys: string[];
+	// 同じ地域の続き（2/3 など）。前の本への返信にして、ひと続きで読めるようにする
+	continues: boolean;
+};
 
 const LIMIT = 280;
 // 1 本の行数。フライヤーを行の順に添えるので、読める数に抑える
@@ -23,7 +29,7 @@ const AREA_TAGS: Record<string, string> = {
 };
 // 3 つ目は、イベントバーを探す人に向けたタグ
 const TAG = "#イベントバー";
-const KANSAI = ["京都", "大阪", "兵庫", "滋賀", "奈良", "和歌山"];
+export const KANSAI = ["京都", "大阪", "兵庫", "滋賀", "奈良", "和歌山"];
 
 // X は半角英数などを 1、かなや漢字や絵文字を 2 と数える。ASCII だけを 1 にして、多めに数える（少なく数えると投稿が弾かれる）
 export const weight = (text: string): number =>
@@ -153,11 +159,16 @@ export function xDrafts(
 				"・",
 			);
 		}
-		for (const post of split(`${date} ${name}`, AREA_TAGS[key], lines))
+		for (const [i, post] of split(
+			`${date} ${name}`,
+			AREA_TAGS[key],
+			lines,
+		).entries())
 			drafts.push({
 				text: post.text,
 				eventIds: post.rows.map((l) => l.row.eventId),
 				coverKeys: post.rows.flatMap((l) => l.row.coverKey ?? []),
+				continues: i > 0,
 			});
 	}
 	return { drafts, dropped };

@@ -59,6 +59,17 @@ describe("post", () => {
 		});
 	});
 
+	it("続きの本は、前の本への返信にする", async () => {
+		const { api, calls } = fake(() =>
+			json(201, { data: { id: "2", text: "a" } }),
+		);
+		await api.post("tok", "a", [], "1");
+		expect(await calls[0].json()).toEqual({
+			text: "a",
+			reply: { in_reply_to_tweet_id: "1" },
+		});
+	});
+
 	it("画像が無ければ media を付けない", async () => {
 		const { api, calls } = fake(() =>
 			json(201, { data: { id: "1", text: "a" } }),

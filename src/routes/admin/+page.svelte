@@ -135,7 +135,7 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 	</section>
 
 	<section class="panel p-5">
-		<h2 class="label">X の投稿</h2>
+		<h2 class="label">きょうの会の投稿（X）</h2>
 		<p class="mt-2 text-lg font-bold">{botState}</p>
 		<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
 			<dt class="text-muted">最後の投稿</dt>
@@ -144,6 +144,8 @@ const fmt = new Intl.DateTimeFormat("ja-JP", {
 			<dd class="tabular-nums">{bot.balance === null ? "まだ読めていません" : `$${bot.balance}`}</dd>
 			<dt class="text-muted">画像</dt>
 			<dd>{bot.imagesOff ? "付けない" : "付ける"}</dd>
+			<dt class="text-muted">Misskey</dt>
+			<dd>{bot.misskey}</dd>
 		</dl>
 		<p class="mt-4 text-sm"><a class="underline" href="/admin/bot">投稿を見る・操作する ›</a></p>
 	</section>

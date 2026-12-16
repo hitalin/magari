@@ -60,16 +60,19 @@ describe("xDrafts", () => {
 				text: "12/17(木) 東京\n\n17:00 エデン神田\nごみごはん\n\n#まがり東京 #東京イベント #イベントバー",
 				eventIds: ["e1"],
 				coverKeys: [],
+				continues: false,
 			},
 			{
 				text: "12/17(木) 関西\n\n18:00 エデン神戸\n婚活お悩み相談バー｜ガルシア\n\n#まがり関西 #関西イベント #イベントバー",
 				eventIds: ["e2"],
 				coverKeys: ["flyers/kobe.jpg"],
+				continues: false,
 			},
 			{
 				text: "12/17(木) 神奈川・福岡・そのほか\n\n17:00 エデン横浜\nごみごはん\n\n17:00 エデン福岡\nごみごはん\n\n17:00\nごみごはん\n\n#まがり各地 #イベントバー",
 				eventIds: ["e4", "e3", "e5"],
 				coverKeys: [],
+				continues: false,
 			},
 		]);
 	});
@@ -90,6 +93,8 @@ describe("xDrafts", () => {
 	it("4 行を超えるかたまりは、行数をならして分ける", () => {
 		const { drafts } = xDrafts(DAY, many(9));
 		expect(drafts.map((d) => d.eventIds.length)).toEqual([3, 3, 3]);
+		// 2 本目からは、前の本への返信でつなぐ（タイムラインで順に読めるように）
+		expect(drafts.map((d) => d.continues)).toEqual([false, true, true]);
 		expect(drafts.map((d) => d.text.split("\n")[0])).toEqual([
 			"12/17(木) 東京 (1/3)",
 			"12/17(木) 東京 (2/3)",

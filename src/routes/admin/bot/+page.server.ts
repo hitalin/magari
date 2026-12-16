@@ -5,11 +5,15 @@ import { dayKey } from "#lib/date.ts";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { botChannels, botPosts } from "#lib/server/db/schema.ts";
 import {
+	type Channel,
 	getChannel,
+	removePost,
 	sendDigest,
+	sendMisskeyDigest,
 	X_ACCOUNT,
 	xEnv,
 } from "#lib/server/digest-send.ts";
+import { misskeyApi, misskeyHost } from "#lib/server/misskey-api.ts";
 import { authorizeUrl, xApi } from "#lib/server/x-api.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -19,42 +23,63 @@ const base64url = (bytes: Uint8Array) =>
 		.replaceAll("/", "_")
 		.replace(/=+$/, "");
 
+// フォームの channel。知らない値は X とみなす
+const channelOf = (form: FormData): Channel =>
+	form.get("channel") === "misskey" ? "misskey" : "x";
+
 export const load: PageServerLoad = async ({ locals }) => {
 	requireAdmin(locals);
 	const { X_POST_ENABLED, X_POST_CLIENT_ID, X_POST_BEARER } = xEnv();
-	const [channel, posts, balance] = await Promise.all([
-		getChannel(locals.db),
+	const [x, misskey, posts, balance] = await Promise.all([
+		getChannel(locals.db, "x"),
+		getChannel(locals.db, "misskey"),
 		locals.db
 			.select()
 			.from(botPosts)
-			.where(eq(botPosts.channel, "x"))
-			.orderBy(desc(botPosts.day), botPosts.seq)
-			.limit(40),
+			.orderBy(desc(botPosts.day), botPosts.channel, botPosts.seq)
+			.limit(60),
 		X_POST_BEARER ? xApi().credits(X_POST_BEARER) : null,
 	]);
+	const list = (channel: Channel) =>
+		posts
+			.filter((p) => p.channel === channel)
+			.map(({ day, seq, text, state, postId }) => ({
+				day,
+				seq,
+				text,
+				state,
+				postId,
+			}));
 	return {
-		account: X_ACCOUNT,
-		enabled: X_POST_ENABLED === "1",
-		configured: Boolean(X_POST_CLIENT_ID),
-		connected: Boolean(channel?.accessToken),
-		paused: channel?.paused ?? false,
-		imagesOff: channel?.imagesOff ?? true,
-		balance,
-		posts: posts.map(({ day, seq, text, state, postId }) => ({
-			day,
-			seq,
-			text,
-			state,
-			postId,
-		})),
+		x: {
+			account: X_ACCOUNT,
+			enabled: X_POST_ENABLED === "1",
+			configured: Boolean(X_POST_CLIENT_ID),
+			connected: Boolean(x?.accessToken),
+			paused: x?.paused ?? false,
+			imagesOff: x?.imagesOff ?? true,
+			balance,
+			posts: list("x"),
+		},
+		misskey: {
+			host: misskey?.host ?? null,
+			account: misskey?.account ?? null,
+			connected: Boolean(misskey?.accessToken),
+			paused: misskey?.paused ?? false,
+			posts: list("misskey"),
+		},
 	};
 };
 
 const set = (
 	locals: App.Locals,
+	channel: Channel,
 	values: Partial<typeof botChannels.$inferInsert>,
 ) =>
-	locals.db.update(botChannels).set(values).where(eq(botChannels.channel, "x"));
+	locals.db
+		.update(botChannels)
+		.set(values)
+		.where(eq(botChannels.channel, channel));
 
 export const actions: Actions = {
 	// X の許可の画面へ送る。戻り先は /admin/bot/x
@@ -90,29 +115,59 @@ export const actions: Actions = {
 			{ external: ["https://x.com"] },
 		);
 	},
-	// きょうの分を、いま投稿する（11:50 の回と同じ処理。その日にもう走っていれば、何もしない）
-	send: async ({ locals }) => {
+	// Misskey をつなぐ。Misskey の設定で発行したアクセストークンを入れてもらい、アカウントを読めるかで確かめる
+	connectMisskey: async ({ request, locals }) => {
 		requireAdmin(locals);
-		return sendDigest(locals.db);
+		const form = await request.formData();
+		const host = misskeyHost(String(form.get("host") ?? ""));
+		const accessToken = String(form.get("token") ?? "").trim();
+		if (!host || !accessToken)
+			return fail(400, {
+				error: "サーバー（misskey.io など）とアクセストークンを入れてください",
+			});
+		const me = await misskeyApi().me(host, accessToken);
+		if (!me)
+			return fail(400, {
+				error:
+					"そのサーバーで、アクセストークンを確かめられませんでした。サーバーの名前と、トークンの権限（アカウントの情報を見る）を見直してください",
+			});
+		// 自動で投稿するアカウントは、bot の印を付ける決まり（misskey.io の利用規約）
+		if (!me.isBot)
+			return fail(400, {
+				error: `@${me.username} に bot の印が付いていません。Misskey の設定 → プロフィール で「Botアカウントである」を入れてから、もう一度つないでください`,
+			});
+		const values = { host, account: me.username, accessToken };
+		await locals.db
+			.insert(botChannels)
+			.values({ channel: "misskey", ...values })
+			.onConflictDoUpdate({ target: botChannels.channel, set: values });
+		return { result: `@${me.username}@${host} をつなぎました` };
 	},
-	// きょうの分をやり直せるようにする（試すとき用）。出した投稿を X から全部消せたときだけ、きょうの行を消す
-	reset: async ({ locals }) => {
+	// きょうの分を、いま投稿する（Cron の回と同じ処理。その日にもう走っていれば、何もしない）
+	send: async ({ request, locals }) => {
 		requireAdmin(locals);
+		return channelOf(await request.formData()) === "misskey"
+			? sendMisskeyDigest(locals.db)
+			: sendDigest(locals.db);
+	},
+	// きょうの分をやり直せるようにする（試すとき用）。出した投稿を送り先から全部消せたときだけ、きょうの行を消す
+	reset: async ({ request, locals }) => {
+		requireAdmin(locals);
+		const channel = channelOf(await request.formData());
 		const today = and(
-			eq(botPosts.channel, "x"),
+			eq(botPosts.channel, channel),
 			eq(botPosts.day, dayKey(new Date())),
 		);
 		const posts = await locals.db.select().from(botPosts).where(today);
 		if (posts.some((p) => p.state === "sending"))
 			return fail(400, {
 				error:
-					"送れたか分からない投稿があります。X で確かめて、先に片づけてください",
+					"送れたか分からない投稿があります。送り先で確かめて、先に片づけてください",
 			});
-		const token = (await getChannel(locals.db))?.accessToken;
 		for (const p of posts.filter((p) => p.state === "sent")) {
-			if (!token || !p.postId || !(await xApi().remove(token, p.postId)))
+			if (!p.postId || !(await removePost(locals.db, channel, p.postId)))
 				return fail(502, {
-					error: `${p.seq + 1} 本目を X で消せませんでした。少し待って、もう一度試してください`,
+					error: `${p.seq + 1} 本目を消せませんでした。少し待って、もう一度試してください`,
 				});
 			await locals.db
 				.update(botPosts)
@@ -122,50 +177,50 @@ export const actions: Actions = {
 		await locals.db.delete(botPosts).where(today);
 		return { result: "きょうの分を消しました。もう一度投稿できます" };
 	},
-	pause: async ({ locals }) => {
+	pause: async ({ request, locals }) => {
 		requireAdmin(locals);
-		await set(locals, { paused: true });
+		await set(locals, channelOf(await request.formData()), { paused: true });
 	},
-	resume: async ({ locals }) => {
+	resume: async ({ request, locals }) => {
 		requireAdmin(locals);
-		await set(locals, { paused: false });
+		await set(locals, channelOf(await request.formData()), { paused: false });
 	},
 	imagesOn: async ({ locals }) => {
 		requireAdmin(locals);
-		await set(locals, { imagesOff: false });
+		await set(locals, "x", { imagesOff: false });
 	},
 	imagesOff: async ({ locals }) => {
 		requireAdmin(locals);
-		await set(locals, { imagesOff: true });
+		await set(locals, "x", { imagesOff: true });
 	},
 	// 連携を切る。これまでの投稿は、もうここから消せなくなる
-	disconnect: async ({ locals }) => {
+	disconnect: async ({ request, locals }) => {
 		requireAdmin(locals);
-		await set(locals, {
+		await set(locals, channelOf(await request.formData()), {
 			accessToken: null,
 			refreshToken: null,
 			expiresAt: null,
 		});
 	},
-	// 投稿を X から消す
+	// 投稿を送り先から消す
 	remove: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const form = await request.formData();
+		const channel = channelOf(form);
 		const at = and(
-			eq(botPosts.channel, "x"),
+			eq(botPosts.channel, channel),
 			eq(botPosts.day, String(form.get("day") ?? "")),
 			eq(botPosts.seq, Number(form.get("seq"))),
 		);
 		const [post] = await locals.db.select().from(botPosts).where(at).limit(1);
-		const token = (await getChannel(locals.db))?.accessToken;
-		if (!post?.postId || !token) return fail(400, { error: "消せません" });
-		if (!(await xApi().remove(token, post.postId)))
+		if (!post?.postId) return fail(400, { error: "消せません" });
+		if (!(await removePost(locals.db, channel, post.postId)))
 			return fail(502, {
-				error: "X で消せませんでした。少し待って、もう一度試してください",
+				error: "消せませんでした。少し待って、もう一度試してください",
 			});
 		await locals.db.update(botPosts).set({ state: "deleted" }).where(at);
 	},
-	// 送れたか分からないままの行を、X で出ていないと確かめて片づける
+	// 送れたか分からないままの行を、送り先で出ていないと確かめて片づける
 	settle: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const form = await request.formData();
@@ -174,7 +229,7 @@ export const actions: Actions = {
 			.set({ state: "failed" })
 			.where(
 				and(
-					eq(botPosts.channel, "x"),
+					eq(botPosts.channel, channelOf(form)),
 					eq(botPosts.day, String(form.get("day") ?? "")),
 					eq(botPosts.seq, Number(form.get("seq"))),
 					eq(botPosts.state, "sending"),

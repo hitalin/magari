@@ -189,6 +189,7 @@ export function xApi(fetchImpl: Fetch = fetch) {
 			accessToken: string,
 			text: string,
 			mediaIds: string[],
+			replyTo?: string,
 		): Promise<PostResult> {
 			try {
 				const res = await call(`${API}/tweets`, {
@@ -200,6 +201,7 @@ export function xApi(fetchImpl: Fetch = fetch) {
 					body: JSON.stringify({
 						text,
 						...(mediaIds.length ? { media: { media_ids: mediaIds } } : {}),
+						...(replyTo ? { reply: { in_reply_to_tweet_id: replyTo } } : {}),
 					}),
 				});
 				if (res.status >= 400 && res.status < 500)

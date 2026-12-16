@@ -45,6 +45,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		[optOuts],
 		[phrases],
 		channel,
+		misskey,
 		posts,
 	] = await Promise.all([
 		db
@@ -104,6 +105,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		db.select({ n: count }).from(hostOptOuts),
 		db.select({ n: count }).from(blockedTitles),
 		getChannel(db),
+		getChannel(db, "misskey"),
 		// いちばん新しい日の投稿
 		db
 			.select({ day: botPosts.day, state: botPosts.state })
@@ -137,6 +139,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		spaces: kinds.space ?? 0,
 		groups: kinds.group ?? 0,
 		bot: {
+			misskey: !misskey?.accessToken
+				? "つないでいません"
+				: misskey.paused
+					? "止めています"
+					: "動いています",
 			enabled: xEnv().X_POST_ENABLED === "1",
 			connected: Boolean(channel?.accessToken),
 			paused: channel?.paused ?? false,

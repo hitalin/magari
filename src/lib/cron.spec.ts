@@ -12,6 +12,9 @@ describe("cronPaths", () => {
 
 	it("毎日 11:50（JST）の回は、きょうの会の投稿だけ", () => {
 		expect(cronPaths(DIGEST_CRON, true)).toEqual(["/api/admin/digest"]);
+		expect(cronPaths("55 2 * * *", true)).toEqual([
+			"/api/admin/digest?channel=misskey",
+		]);
 	});
 });
 

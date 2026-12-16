@@ -262,6 +262,25 @@ check("運営の X の投稿は、運営者だけが操作できる", async () =
 			/^https:\/\/x\.com\/i\/oauth2\/authorize\?/,
 		);
 	else assert.match(await connect.text(), /X_POST_CLIENT_ID/);
+	// Misskey は、サーバーの名前とアクセストークンが要る（外のサーバーは呼ばずに断る）
+	const mk = await post(
+		"/admin/bot?/connectMisskey",
+		{ host: "localhost", token: "x" },
+		{ cookie: ADMIN },
+	);
+	assert.match(
+		await mk.text(),
+		/サーバー（misskey.io など）とアクセストークン/,
+	);
+	assert.equal(
+		(
+			await get("/api/admin/digest?channel=misskey", {
+				method: "POST",
+				headers: { origin: BASE },
+			})
+		).status,
+		401,
+	);
 	// X の許可の画面から戻ってきても、始めた印（Cookie）が無ければ受けない
 	assert.equal(
 		(await get("/admin/bot/x?code=a&state=b", { cookie: ADMIN })).status,

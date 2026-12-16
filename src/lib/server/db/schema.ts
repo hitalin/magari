@@ -384,6 +384,9 @@ export const botPosts = sqliteTable(
 // 送り先ごとの、つないだアカウントと設定。1 行 = 1 つの送り先
 export const botChannels = sqliteTable("bot_channels", {
 	channel: text("channel").primaryKey(),
+	// Misskey のサーバー（misskey.io など）と、つないだアカウントの ID。X では使わない
+	host: text("host"),
+	account: text("account"),
 	// つないだアカウントのトークン（切ると null）。ログインの account 表と同じく、そのまま持つ
 	accessToken: text("access_token"),
 	refreshToken: text("refresh_token"),
