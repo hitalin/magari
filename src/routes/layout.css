@@ -551,6 +551,29 @@ h4,
 		color: var(--color-muted);
 	}
 
+	/* 線を引かない定義の並び（ハコの看板のアクセス）。見出しと中身の組（div）を、広い画面では 2 組ずつ並べる */
+	.defs-cols {
+		display: grid;
+		gap: 0.6rem 2.5rem;
+	}
+	@media (min-width: 48rem) {
+		.defs-cols {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	.defs-cols > div {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		column-gap: 0.75rem;
+	}
+	.defs-cols dt {
+		padding-top: 0.2em;
+		font-size: var(--text-xs);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		color: var(--color-muted);
+	}
+
 	.btn {
 		display: inline-flex;
 		align-items: center;

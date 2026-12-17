@@ -136,8 +136,6 @@ const hasAccess = $derived(
 );
 // 管理者のいないハコ・団体は、店や団体の公式ページではない。名前とリンクと店の写真だけを出す（アイコンと紹介文はサーバーが落とす）
 const unofficial = $derived(actor.kind !== "person" && !actor.hasManager);
-// 看板の右の列に置くもの（アクセスの表、声のかけ方）があるか
-const side = $derived(hasAccess || (actor.kind === "space" && !unofficial));
 // ハコはバナーを出さず、人のプロフィールと同じく丸いアイコンにする。X アイコンが無ければ写真を丸く切り抜く
 const icon = $derived(
 	actor.avatarUrl ?? (actor.kind === "space" ? actor.headerUrl : null),
@@ -245,11 +243,9 @@ async function printPoster(i: number) {
 	<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="mt-4 aspect-[21/9] w-full rounded-lg border border-line object-cover sm:aspect-[3/1]" />
 {/if}
 
-<!-- ハコ（箱）のページは段ボールの看板。広い画面では 2 列: 左に名前と紹介、右にアクセスの表と声のかけ方（右に置くものが無ければ 1 列） -->
+<!-- ハコ（箱）のページは段ボールの看板。上から、名前、紹介、リンクと設備、アクセス、声のかけ方。列には分けない（中身の量で左右の釣り合いが崩れるため） -->
 <header class="{actor.kind === 'space' ? 'cardboard mt-6' : 'panel mt-4'} mb-8 p-5 sm:p-6">
-<div class={side ? 'items-start md:grid md:grid-cols-2 md:gap-8' : ''}>
-<div class="min-w-0">
-	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。その下にひとこと・リンク -->
+	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。長い名前が折り返さないよう、幅いっぱいに置く -->
 	<div class="flex items-center gap-4">
 		{#if icon}
 			<Picture src={icon} alt="" sizes="6rem" class="h-16 w-16 shrink-0 rounded-full border border-line object-cover sm:h-20 sm:w-20" />
@@ -298,26 +294,23 @@ async function printPoster(i: number) {
 			{#each actor.facilities as f (f)}<span class="chip chip-plain">{f}</span>{/each}
 		</div>
 	{/if}
-</div>
-{#if side}
-<div class="mt-4 min-w-0 md:mt-0">
 	{#if hasAccess}
-		<!-- 最後の行の下線は引かない（すぐ下の区切り線と二重になる）。看板の中では、行の上下を詰める -->
-		<dl class="defs text-sm [&>dd]:py-2 [&>dt]:pb-2 [&>dt]:pt-[0.65rem] [&>*:nth-last-child(-n+2)]:border-b-0">
+		<!-- アクセスは、見出しと中身の組を並べる。広い画面では 2 組ずつ（.defs-cols）。組の数が少なくても、空いた列ができない -->
+		<dl class="defs-cols mt-4 border-t border-line pt-4 text-sm">
 			{#if actor.address}
-				<dt>住所</dt>
-				<dd><span class="mr-3 inline-block">{address ?? ADDRESS_HIDDEN}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd>
+				<div><dt>住所</dt>
+				<dd><span class="mr-3 inline-block">{address ?? ADDRESS_HIDDEN}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd></div>
 			{/if}
-			{#if actor.access}<dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd>{/if}
-			{#if actor.hours}<dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd>{/if}
-			{#if actor.closedDays}<dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd>{/if}
-			{#if actor.operator}<dt>運営</dt><dd>{actor.operator}</dd>{/if}
-			{#if actor.group}<dt>界隈</dt><dd><a href="/spaces?group={actor.group.handle}" class="chip">{actor.group.name}</a></dd>{/if}
+			{#if actor.access}<div><dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd></div>{/if}
+			{#if actor.hours}<div><dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd></div>{/if}
+			{#if actor.closedDays}<div><dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd></div>{/if}
+			{#if actor.operator}<div><dt>運営</dt><dd>{actor.operator}</dd></div>{/if}
+			{#if actor.group}<div><dt>界隈</dt><dd><a href="/spaces?group={actor.group.handle}" class="chip">{actor.group.name}</a></dd></div>{/if}
 		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}
-		<!-- 料金表より先に、誰に声をかければいいか。上がアクセスの表なら、区切りの線を引く（表が無いとき、広い画面では列の頭なので引かない） -->
-		<div class="border-t border-line pt-4 {hasAccess ? '' : 'md:border-t-0 md:pt-0'}">
+		<!-- 料金表より先に、誰に声をかければいいか -->
+		<div class="mt-4 border-t border-line pt-4">
 			<p class="text-sm font-semibold">ここで開けたい人は、まず声をかけてみてください。</p>
 			{#if actor.hostGuide}<p class="mt-2 whitespace-pre-line text-sm text-muted">{actor.hostGuide}</p>{/if}
 			<div class="pills mt-3">
@@ -326,9 +319,6 @@ async function printPoster(i: number) {
 			</div>
 		</div>
 	{/if}
-</div>
-{/if}
-</div>
 	<!-- ページ内の目次は、長くなるハコ・団体のページだけ。人のページは短いので出さない -->
 	{#if actor.kind !== 'person' && sections.length}
 		<nav class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="このページ">
