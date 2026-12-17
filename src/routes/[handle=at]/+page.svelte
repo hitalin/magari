@@ -298,7 +298,8 @@ async function printPoster(i: number) {
 		<!-- アクセスは、見出しと中身の組を並べる。広い画面では 2 組ずつ（.defs-cols）。組の数が少なくても、空いた列ができない -->
 		<dl class="defs-cols mt-4 border-t border-line pt-4 text-sm">
 			{#if actor.address}
-				<div><dt>住所</dt>
+				<!-- 住所は 1 行まるごと使う（半分の幅だと、後ろの「地図」「口コミ」が次の行に落ちる） -->
+				<div class="md:col-span-2"><dt>住所</dt>
 				<dd><span class="mr-3 inline-block">{address ?? ADDRESS_HIDDEN}</span>{#if mapUrl}<a href={mapUrl} class="whitespace-nowrap text-accent-ink hover:underline" rel="noopener">地図 ›</a>{/if}{#if actor.kind === 'space'}<a href={reviewsUrl} class="ml-3 whitespace-nowrap text-accent-ink hover:underline" rel="noopener">口コミ ›</a>{/if}</dd></div>
 			{/if}
 			{#if actor.access}<div><dt>行き方</dt><dd class="whitespace-pre-line">{actor.access}</dd></div>{/if}
