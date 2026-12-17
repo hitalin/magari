@@ -93,7 +93,13 @@ const KIND_WORD: Record<string, string> = {
 				{#each data.posters as p, i (p.key)}
 					<li class="w-[10rem]">
 						<img src={p.url} alt="今のポスター {i + 1} 枚目" class="mb-2 w-full border border-line" />
-						<form method="POST" action="?/removePoster"><input type="hidden" name="key" value={p.key} /><button type="submit" class="btn">外す</button></form>
+						<div class="flex flex-wrap items-center gap-1">
+							{#if data.posters.length > 1}
+								<form method="POST" action="?/movePoster"><input type="hidden" name="key" value={p.key} /><button type="submit" class="btn" disabled={i === 0} aria-label="{i + 1} 枚目を前へ">←</button></form>
+								<form method="POST" action="?/movePoster"><input type="hidden" name="key" value={p.key} /><input type="hidden" name="to" value="back" /><button type="submit" class="btn" disabled={i === data.posters.length - 1} aria-label="{i + 1} 枚目を後ろへ">→</button></form>
+							{/if}
+							<form method="POST" action="?/removePoster"><input type="hidden" name="key" value={p.key} /><button type="submit" class="btn">外す</button></form>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -104,7 +110,7 @@ const KIND_WORD: Record<string, string> = {
 				<noscript><button type="submit" class="btn">{data.posters.length ? '足す' : 'アップロード'}</button></noscript>
 			</form>
 		{/if}
-		<p class="mt-2 text-xs text-dim">店のポスターやチラシ、メニュー表、LINE の QR コードなど。{data.maxPosters} 枚まで、上げた順に、ページの看板の横に切り抜かずにそのまま貼ります。JPEG / PNG / WebP、1 枚 10MB まで。</p>
+		<p class="mt-2 text-xs text-dim">店のポスターやチラシ、メニュー表、LINE の QR コードなど。{data.maxPosters} 枚まで、ここに並んだ順に、ページの看板の横に切り抜かずにそのまま貼ります（← → で並べ替え）。JPEG / PNG / WebP、1 枚 10MB まで。</p>
 	</section>
 {/if}
 

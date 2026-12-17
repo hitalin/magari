@@ -278,6 +278,19 @@ export const actions: Actions = {
 		await setPosterKeys(locals.db, actor.id, [...actor.posterKeys, key]);
 		return { section: "poster", ok: true };
 	},
+	// ポスターを 1 つ前か後ろへ動かす（貼る順を変える）
+	movePoster: async ({ request, locals, params }) => {
+		const { actor } = await editable(locals, params.handle, true);
+		const form = await request.formData();
+		const keys = [...actor.posterKeys];
+		const from = keys.indexOf(str(form, "key"));
+		const to = from + (str(form, "to") === "back" ? 1 : -1);
+		if (from >= 0 && to >= 0 && to < keys.length) {
+			[keys[from], keys[to]] = [keys[to], keys[from]];
+			await setPosterKeys(locals.db, actor.id, keys);
+		}
+		return { section: "poster", ok: true };
+	},
 	removePoster: async ({ request, locals, params }) => {
 		const { actor } = await editable(locals, params.handle, true);
 		const key = str(await request.formData(), "key");

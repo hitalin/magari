@@ -1291,8 +1291,16 @@ check(
 			});
 			assert.equal(res.status, 200, name);
 		}
+		const posted = (await json("/api/actors/smoke_vacant")).actor.posterUrls;
+		assert.equal(posted.length, 2);
+		// 並べ替えられる（2 枚目を前へ）
+		await post(
+			"/@smoke_vacant/edit?/movePoster",
+			{ key: posted[1].replace("/i/", "") },
+			opts,
+		);
 		const pinned = (await json("/api/actors/smoke_vacant")).actor.posterUrls;
-		assert.equal(pinned.length, 2);
+		assert.deepEqual(pinned, [posted[1], posted[0]]);
 		assert.equal(
 			(
 				await post(
