@@ -10,9 +10,9 @@ describe("cronPaths", () => {
 		expect(cronPaths("15 * * * *", false)).toEqual(["/api/admin/series"]);
 	});
 
-	it("毎日 11:50（JST）の回は、きょうの会の投稿だけ", () => {
-		expect(cronPaths(DIGEST_CRON, true)).toEqual(["/api/admin/digest"]);
-		expect(cronPaths("55 2 * * *", true)).toEqual([
+	it("毎日 11:50（JST）の回は、きょうの会の投稿だけ。X と Misskey を同じ回で出す", () => {
+		expect(cronPaths(DIGEST_CRON, true)).toEqual([
+			"/api/admin/digest",
 			"/api/admin/digest?channel=misskey",
 		]);
 	});

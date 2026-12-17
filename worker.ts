@@ -22,7 +22,7 @@ export default {
 		return generated.fetch(request, env, ctx);
 	},
 	// 毎時（wrangler.jsonc の triggers.crons）。繰り返しの間の先の回を足し、取り込みが有効なら取り込む。
-	// 毎日 11:50（JST）には、運営の X に「きょうの会」を投稿する。
+	// 毎日 11:50（JST）には、運営の X と Misskey に「きょうの会」を投稿する。
 	// どれも手動用の POST と同じ処理を、Worker 内で自分の fetch に投げて走らせる。
 	async scheduled(controller, env, ctx) {
 		const fetch = generated.fetch;

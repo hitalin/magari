@@ -112,7 +112,7 @@ type Post = (typeof data.x.posts)[number];
 </section>
 
 <section class="mt-12">
-	<h2 class="label">Misskey{#if mk.connected}（@{mk.account}@{mk.host}）{/if} · 毎日 11:55</h2>
+	<h2 class="label">Misskey{#if mk.connected}（@{mk.account}@{mk.host}）{/if} · 毎日 11:50</h2>
 	<div class="mt-2 panel space-y-4 p-5">
 		<p class="text-sm">
 			{#if !mk.connected}つないでいません
