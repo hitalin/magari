@@ -368,7 +368,8 @@ async function printPoster(i: number) {
 			</div>
 		{/each}
 	</div>
-	<!-- 大きく見せる窓。ポスターとボタンのほかを押すと閉じる -->
+	<!-- 大きく見せる窓。ポスターとボタンのほかを押すと閉じる。
+	     ボタンはポスターに重ねない: 狭い画面では上下を、広い画面では左右を、ボタンのぶん空けておく -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions （キーでは Esc で閉じ、← → でめくる） -->
 	<dialog
 		bind:this={zoom}
@@ -382,13 +383,14 @@ async function printPoster(i: number) {
 	>
 		{#if viewing !== null}
 			{#key viewing}
-				<Picture src={actor.posterUrls[viewing]} alt="{actor.name} のポスター" sizes="100vw" class="h-auto max-h-[92dvh] w-auto max-w-[94vw]" />
+				<Picture src={actor.posterUrls[viewing]} alt="{actor.name} のポスター" sizes="100vw" class="h-auto max-h-[calc(100dvh-8rem)] w-auto max-w-[94vw] sm:max-h-[92dvh] sm:max-w-[calc(100vw-8rem)]" />
 			{/key}
 			<button type="button" class="poster-viewer-btn right-3 top-3" aria-label="閉じる" onclick={() => zoom?.close()}>×</button>
 			{#if actor.posterUrls.length > 1}
-				<button type="button" class="poster-viewer-btn left-3 top-1/2 -translate-y-1/2" aria-label="前のポスター" onclick={() => turn(-1)}>‹</button>
-				<button type="button" class="poster-viewer-btn right-3 top-1/2 -translate-y-1/2" aria-label="次のポスター" onclick={() => turn(1)}>›</button>
-				<p class="absolute inset-x-0 bottom-3 text-center text-sm tabular-nums text-white">{viewing + 1} / {actor.posterUrls.length}</p>
+				<button type="button" class="poster-viewer-btn bottom-3 left-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2" aria-label="前のポスター" onclick={() => turn(-1)}>‹</button>
+				<button type="button" class="poster-viewer-btn bottom-3 right-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2" aria-label="次のポスター" onclick={() => turn(1)}>›</button>
+				<!-- 枚数は幅いっぱいに取るので、下に並ぶボタンへの操作を遮らないようにする -->
+				<p class="pointer-events-none absolute inset-x-0 bottom-6 text-center sm:bottom-3 text-sm tabular-nums text-white">{viewing + 1} / {actor.posterUrls.length}</p>
 			{/if}
 		{/if}
 	</dialog>
