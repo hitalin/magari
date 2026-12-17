@@ -618,4 +618,25 @@ export const SOURCES: Source[] = [
 		),
 		skipTitles: ["営業", "休業", "搬入", "発送", "出張"],
 	},
+	// 駅前アジト＠新宿。店ではなく、毎週金曜の夜に新宿駅東口の広場で開く集まり。公開の予定表は無いので、会は写さない
+	{
+		id: "ekimae-ajito",
+		area: "東京",
+		actor: {
+			handle: "ekimaeajito",
+			kind: "space",
+			name: "駅前アジト＠新宿",
+			// 屋外で、番地は無い。公式ページの書き方（雨の日と 22:30 からは別の場所へ移る）
+			address: "東京都新宿区 新宿駅東口ロータリー",
+			summary: "話をしに来るもよし聞きに来るもよし。毎週金曜20:00〜23:00開催",
+			url: "https://ajito1.wixsite.com/ajito",
+			// 公式サイトの og:image
+			photo:
+				"https://static.wixstatic.com/media/bb7d52_66aba2f71f504310938c957c7c9d099c~mv2.jpg/v1/fill/w_1280,h_720,al_c/bb7d52_66aba2f71f504310938c957c7c9d099c~mv2.jpg",
+			xHandle: "ekimaeajito",
+			// X のアイコン
+			icon: "/sources/ekimae-ajito-icon.jpg",
+		},
+		role: "space",
+	},
 ];
