@@ -630,11 +630,9 @@ export const SOURCES: Source[] = [
 			address: "東京都新宿区 新宿駅東口ロータリー",
 			summary: "話をしに来るもよし聞きに来るもよし。毎週金曜20:00〜23:00開催",
 			url: "https://ajito1.wixsite.com/ajito",
-			// 公式サイトの og:image
-			photo:
-				"https://static.wixstatic.com/media/bb7d52_66aba2f71f504310938c957c7c9d099c~mv2.jpg/v1/fill/w_1280,h_720,al_c/bb7d52_66aba2f71f504310938c957c7c9d099c~mv2.jpg",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/ekimae-ajito.jpg",
 			xHandle: "ekimaeajito",
-			// X のアイコン
 			icon: "/sources/ekimae-ajito-icon.jpg",
 		},
 		role: "space",
