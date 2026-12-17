@@ -633,6 +633,7 @@ export const SOURCES: Source[] = [
 			// X のヘッダー画像とアイコン
 			photo: "/sources/ekimae-ajito.jpg",
 			xHandle: "ekimaeajito",
+			instagram: "anarcho_clitorist",
 			icon: "/sources/ekimae-ajito-icon.jpg",
 		},
 		role: "space",
