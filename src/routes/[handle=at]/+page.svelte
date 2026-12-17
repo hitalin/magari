@@ -196,13 +196,14 @@ $effect(() => {
 });
 // 検索エンジン向けの構造化データ（ハコと団体だけ）
 const ld = $derived(actorJsonLd(actor, page.url.origin));
-let sheet = $state<HTMLElement>();
-let printing = $state(false);
-async function printPoster() {
-	printing = true;
+// 刷るのは 1 枚ずつ。刷っている 1 枚にだけ print-sheet を付ける
+let sheets = $state<HTMLElement[]>([]);
+let printing = $state<number | null>(null);
+async function printPoster(i: number) {
+	printing = i;
 	await tick();
-	await printSheet(sheet, () => {
-		printing = false;
+	await printSheet(sheets[i], () => {
+		printing = null;
 	});
 }
 </script>
@@ -221,7 +222,7 @@ async function printPoster() {
 {/if}
 
 <!-- ハコ（箱）のページは段ボールの看板。ポスターがあれば、看板の右に貼る（狭い画面では看板の下のほう） -->
-<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8 {actor.posterUrl ? 'md:flex md:items-start md:gap-8' : ''}">
+<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8 {actor.posterUrls.length ? 'md:flex md:items-start md:gap-8' : ''}">
 <div class="min-w-0 flex-1">
 	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。その下にひとこと・リンク -->
 	<div class="flex items-center gap-4 sm:gap-5">
@@ -304,18 +305,23 @@ async function printPoster() {
 		</nav>
 	{/if}
 </div>
-{#if actor.posterUrl}
-	<div class="mx-auto mt-8 w-full max-w-[16rem] md:mt-3 md:w-60 md:max-w-none md:shrink-0">
-		<!-- 押すと元の大きさで開く -->
-		<a href={actor.posterUrl} class="flyer-pin print-sheet" style="--tilt: {flyerStyle(actor.id).tilt / 2}deg" bind:this={sheet}>
-			{#if printing}
-				<!-- 刷るときは、縮小版でなく元の画像 -->
-				<img src={actor.posterUrl} alt="" />
-			{:else}
-				<Picture src={actor.posterUrl} alt="{actor.name} のポスター" sizes="16rem" />
-			{/if}
-		</a>
-		<p class="mt-6 text-center"><button type="button" class="btn gap-2" onclick={printPoster}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>ポスターを印刷する</button></p>
+{#if actor.posterUrls.length}
+	<!-- ポスターは上げた順に、縦に並べて貼る -->
+	<div class="mx-auto mt-8 flex w-full max-w-[16rem] flex-col gap-10 md:mt-3 md:w-60 md:max-w-none md:shrink-0">
+		{#each actor.posterUrls as url, i (url)}
+			<div>
+				<!-- 押すと元の大きさで開く -->
+				<a href={url} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
+					{#if printing === i}
+						<!-- 刷るときは、縮小版でなく元の画像 -->
+						<img src={url} alt="" />
+					{:else}
+						<Picture src={url} alt="{actor.name} のポスター{actor.posterUrls.length > 1 ? ` ${i + 1} 枚目` : ''}" sizes="16rem" />
+					{/if}
+				</a>
+				<p class="mt-6 text-center"><button type="button" class="btn gap-2" onclick={() => printPoster(i)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{actor.posterUrls.length > 1 ? 'この 1 枚を印刷する' : 'ポスターを印刷する'}</button></p>
+			</div>
+		{/each}
 	</div>
 {/if}
 </header>

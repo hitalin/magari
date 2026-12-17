@@ -302,6 +302,13 @@
       "when": 1797416590805,
       "tag": "0042_bot_misskey",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797475907119,
+      "tag": "0043_poster_keys",
+      "breakpoints": true
     }
   ]
 }

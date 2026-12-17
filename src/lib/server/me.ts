@@ -137,9 +137,9 @@ export async function deleteMyData(
 			.where(eq(actors.id, actor.id))
 			.returning({
 				headerKey: actors.headerKey,
-				posterKey: actors.posterKey,
+				posterKeys: actors.posterKeys,
 			});
-		for (const key of [page?.headerKey, page?.posterKey])
+		for (const key of [page?.headerKey, ...(page?.posterKeys ?? [])])
 			if (key) pageKeys.push(key);
 	}
 	gone.push(

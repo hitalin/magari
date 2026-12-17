@@ -28,7 +28,7 @@ import {
 	removeMember,
 	setGroup,
 	setHeaderKey,
-	setPosterKey,
+	setPosterKeys,
 	updateActorPage,
 } from "#lib/server/spaces.ts";
 import { viewTotals } from "#lib/server/views.ts";
@@ -112,6 +112,9 @@ async function linkedOf(db: App.Locals["db"], actor: ManagedActor) {
 		: undefined;
 }
 
+// ハコのページに貼れるポスターの枚数（メニュー表や QR コードも合わせて貼れるように）
+const MAX_POSTERS = 6;
+
 const str = (form: FormData, k: string) => String(form.get(k) ?? "");
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -144,7 +147,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		asOperator,
 		posterOnly,
 		headerUrl: mediaUrl(actor.headerKey),
-		posterUrl: mediaUrl(actor.posterKey),
+		posters: actor.posterKeys.map((key) => ({ key, url: `/i/${key}` })),
+		maxPosters: MAX_POSTERS,
 		calendarUrl: actor.calendarUrl ?? "",
 		// 登録のときに入れた予定表が読めなかった（/spaces/new から）。ここで入れ直してもらう
 		calendarTried: actor.calendarUrl ? null : url.searchParams.get("calendar"),
@@ -250,7 +254,7 @@ export const actions: Actions = {
 		if (actor.headerKey) await deleteMedia(env.MEDIA, actor.headerKey);
 		return { section: "header", ok: true };
 	},
-	// ハコのポスターを上げる。ページに、会のフライヤーと同じように貼る
+	// ハコのポスターを 1 枚足す。ページに、会のフライヤーと同じように貼る
 	poster: async ({ request, locals, params }) => {
 		const { actor } = await editable(locals, params.handle, true);
 		if (actor.kind !== "space") error(404, "見つかりません");
@@ -260,21 +264,31 @@ export const actions: Actions = {
 			return fail(400, { section: "poster", error: "画像を選んでください" });
 		const invalid = checkFlyer(file);
 		if (invalid) return fail(400, { section: "poster", error: invalid });
+		if (actor.posterKeys.length >= MAX_POSTERS)
+			return fail(400, {
+				section: "poster",
+				error: `貼れるのは ${MAX_POSTERS} 枚まで。どれかを外してから足してください`,
+			});
 		const key = await putPoster(
 			env.MEDIA,
 			actor.id,
 			file,
 			await imageSize(env.IMAGES, file),
 		);
-		await setPosterKey(locals.db, actor.id, key);
-		if (actor.posterKey) await deleteMedia(env.MEDIA, actor.posterKey);
+		await setPosterKeys(locals.db, actor.id, [...actor.posterKeys, key]);
 		return { section: "poster", ok: true };
 	},
-	removePoster: async ({ locals, params }) => {
+	removePoster: async ({ request, locals, params }) => {
 		const { actor } = await editable(locals, params.handle, true);
-		if (actor.posterKey) {
-			await setPosterKey(locals.db, actor.id, null);
-			await deleteMedia(env.MEDIA, actor.posterKey);
+		const key = str(await request.formData(), "key");
+		// 消すのは、このハコに貼ってある画像だけ
+		if (actor.posterKeys.includes(key)) {
+			await setPosterKeys(
+				locals.db,
+				actor.id,
+				actor.posterKeys.filter((k) => k !== key),
+			);
+			await deleteMedia(env.MEDIA, key);
 		}
 		return { section: "poster", ok: true };
 	},

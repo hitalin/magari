@@ -674,7 +674,7 @@ export async function getActorByHandle(
 			name: actors.name,
 			avatarUrl: actors.avatarUrl,
 			headerKey: actors.headerKey,
-			posterKey: actors.posterKey,
+			posterKeys: actors.posterKeys,
 			summary: actors.summary,
 			url: actors.url,
 			xHandle: actors.xHandle,
@@ -709,7 +709,7 @@ export async function getActorByHandle(
 		.limit(1);
 	const {
 		headerKey,
-		posterKey,
+		posterKeys,
 		userId,
 		floorPlan,
 		wallClosed,
@@ -732,7 +732,7 @@ export async function getActorByHandle(
 			...shownSns(row, linked),
 			hasManager: userId !== null || member !== undefined,
 			headerUrl: mediaUrl(headerKey),
-			posterUrl: mediaUrl(posterKey),
+			posterUrls: posterKeys.map((k) => `/i/${k}`),
 			wall: wallClosed ? null : wallKey("actor", row.id),
 			group,
 			spaces,

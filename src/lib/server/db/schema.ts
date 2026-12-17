@@ -34,8 +34,11 @@ export const actors = sqliteTable(
 		// 外部（X / Misskey）のアイコン URL。ログイン時に写す
 		avatarUrl: text("avatar_url"),
 		headerKey: text("header_key"),
-		// ハコのポスター（R2）。会のフライヤーと同じく、縦横比は自由で切り抜かない
-		posterKey: text("poster_key"),
+		// ハコのポスター（R2）。貼る順に並ぶ。会のフライヤーと同じく、縦横比は自由で切り抜かない
+		posterKeys: text("poster_keys", { mode: "json" })
+			.$type<string[]>()
+			.notNull()
+			.default([]),
 		// 会を写してくる予定表（公開 iCal かフリカレの URL）。引き取った管理者が編集画面で入れる。管理者のいないページには sources.ts の控えが入る
 		calendarUrl: text("calendar_url"),
 		// 予定表が続けて読めなかった回数（読めたら 0 に戻す）。続いたら運営に知らせる（import/alert.ts）

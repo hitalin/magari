@@ -88,19 +88,23 @@ const KIND_WORD: Record<string, string> = {
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-sub">ポスター</h2></div>
 		{@render error('poster')}
-		{#if data.posterUrl}
-			<img src={data.posterUrl} alt="今のポスター" class="mb-3 w-full max-w-[14rem] border border-line" />
+		{#if data.posters.length}
+			<ul class="mb-3 flex flex-wrap items-end gap-4">
+				{#each data.posters as p, i (p.key)}
+					<li class="w-[10rem]">
+						<img src={p.url} alt="今のポスター {i + 1} 枚目" class="mb-2 w-full border border-line" />
+						<form method="POST" action="?/removePoster"><input type="hidden" name="key" value={p.key} /><button type="submit" class="btn">外す</button></form>
+					</li>
+				{/each}
+			</ul>
 		{/if}
-		<div class="flex flex-wrap items-center gap-3">
+		{#if data.posters.length < data.maxPosters}
 			<form method="POST" action="?/poster" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
 				<input type="file" name="poster" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" onchange={(e) => e.currentTarget.form?.requestSubmit()} />
-				<noscript><button type="submit" class="btn">{data.posterUrl ? '差し替える' : 'アップロード'}</button></noscript>
+				<noscript><button type="submit" class="btn">{data.posters.length ? '足す' : 'アップロード'}</button></noscript>
 			</form>
-			{#if data.posterUrl}
-				<form method="POST" action="?/removePoster"><button type="submit" class="btn">外す</button></form>
-			{/if}
-		</div>
-		<p class="mt-2 text-xs text-dim">店のポスターやチラシ。ページの看板の横に、切り抜かずにそのまま貼ります。JPEG / PNG / WebP、10MB まで。</p>
+		{/if}
+		<p class="mt-2 text-xs text-dim">店のポスターやチラシ、メニュー表、LINE の QR コードなど。{data.maxPosters} 枚まで、上げた順に、ページの看板の横に切り抜かずにそのまま貼ります。JPEG / PNG / WebP、1 枚 10MB まで。</p>
 	</section>
 {/if}
 

@@ -1279,6 +1279,34 @@ check(
 				404,
 				action,
 			);
+		// ポスターは何枚も貼れる（メニュー表や QR コードも合わせて）。外すのは、選んだ 1 枚だけ
+		for (const name of ["menu.png", "qr.png"]) {
+			const body = new FormData();
+			body.set("poster", new File(["png"], name, { type: "image/png" }));
+			const res = await get("/@smoke_vacant/edit?/poster", {
+				method: "POST",
+				cookie: opts.cookie,
+				headers: { origin: BASE },
+				body,
+			});
+			assert.equal(res.status, 200, name);
+		}
+		const pinned = (await json("/api/actors/smoke_vacant")).actor.posterUrls;
+		assert.equal(pinned.length, 2);
+		assert.equal(
+			(
+				await post(
+					"/@smoke_vacant/edit?/removePoster",
+					{ key: pinned[0].replace("/i/", "") },
+					opts,
+				)
+			).status,
+			200,
+		);
+		assert.deepEqual(
+			(await json("/api/actors/smoke_vacant")).actor.posterUrls,
+			[pinned[1]],
+		);
 		assert.equal(
 			(await post("/@smoke_vacant/edit?/removePoster", {}, opts)).status,
 			200,

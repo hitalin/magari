@@ -303,14 +303,14 @@ export async function setHeaderKey(
 		.where(eq(actors.id, actorId));
 }
 
-export async function setPosterKey(
+export async function setPosterKeys(
 	db: Db,
 	actorId: string,
-	posterKey: string | null,
+	posterKeys: string[],
 ) {
 	await db
 		.update(actors)
-		.set({ posterKey, updatedAt: new Date() })
+		.set({ posterKeys, updatedAt: new Date() })
 		.where(eq(actors.id, actorId));
 }
 
