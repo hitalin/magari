@@ -352,10 +352,11 @@ async function printPoster(i: number) {
 {/if}
 
 {#if actor.posterUrls.length}
-	<!-- ポスターは看板の下、見せ方のタブの上に、上げた順に横に並べて貼る（入りきらなければ折り返す） -->
-	<div class="mb-10 flex flex-wrap items-start gap-x-8 gap-y-10 pt-3">
+	<!-- ポスターは看板の下、見せ方のタブの上に、上げた順に横に並べて貼る。
+	     狭い画面では折り返さず、画面の端まで使って横に送る（次の 1 枚が端にのぞく）。広い画面では、入りきらなければ折り返す -->
+	<div class="-mx-4 mb-10 flex snap-x scroll-px-4 items-start gap-x-6 overflow-x-auto px-4 pt-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-x-8 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pt-3 sm:pb-0 [&::-webkit-scrollbar]:hidden">
 		{#each actor.posterUrls as url, i (url)}
-			<div class="w-full max-w-[16rem] sm:w-60">
+			<div class="w-60 shrink-0 snap-start">
 				<!-- 押すと、その場で大きく見せる -->
 				<a href={url} onclick={(e) => view(e, i)} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
 					{#if printing === i}
