@@ -110,7 +110,7 @@ const KIND_WORD: Record<string, string> = {
 				<noscript><button type="submit" class="btn">{data.posters.length ? '足す' : 'アップロード'}</button></noscript>
 			</form>
 		{/if}
-		<p class="mt-2 text-xs text-dim">店のポスターやチラシ、メニュー表、LINE の QR コードなど。{data.maxPosters} 枚まで、ここに並んだ順に、ページの看板の横に切り抜かずにそのまま貼ります（← → で並べ替え）。JPEG / PNG / WebP、1 枚 10MB まで。</p>
+		<p class="mt-2 text-xs text-dim">店のポスターやチラシ、メニュー表、LINE の QR コードなど。{data.maxPosters} 枚まで、ここに並んだ順に、ページの看板の下に切り抜かずにそのまま貼ります（← → で並べ替え）。JPEG / PNG / WebP、1 枚 10MB まで。</p>
 	</section>
 {/if}
 

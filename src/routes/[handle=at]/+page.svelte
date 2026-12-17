@@ -221,9 +221,8 @@ async function printPoster(i: number) {
 	<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="mt-4 aspect-[21/9] w-full rounded-lg border border-line object-cover sm:aspect-[3/1]" />
 {/if}
 
-<!-- ハコ（箱）のページは段ボールの看板。ポスターがあれば、看板の右に貼る（狭い画面では看板の下のほう） -->
-<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8 {actor.posterUrls.length ? 'md:flex md:items-start md:gap-8' : ''}">
-<div class="min-w-0 flex-1">
+<!-- ハコ（箱）のページは段ボールの看板 -->
+<header class="{actor.kind === 'space' ? 'cardboard mt-8' : 'panel mt-4'} mb-8 p-6 sm:p-8">
 	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。その下にひとこと・リンク -->
 	<div class="flex items-center gap-4 sm:gap-5">
 		{#if icon}
@@ -304,26 +303,6 @@ async function printPoster(i: number) {
 			{#each sections as s (s.id)}<a href="#{s.id}" class="hover:text-accent-ink">{s.label} ›</a>{/each}
 		</nav>
 	{/if}
-</div>
-{#if actor.posterUrls.length}
-	<!-- ポスターは上げた順に、縦に並べて貼る -->
-	<div class="mx-auto mt-8 flex w-full max-w-[16rem] flex-col gap-10 md:mt-3 md:w-60 md:max-w-none md:shrink-0">
-		{#each actor.posterUrls as url, i (url)}
-			<div>
-				<!-- 押すと元の大きさで開く -->
-				<a href={url} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
-					{#if printing === i}
-						<!-- 刷るときは、縮小版でなく元の画像 -->
-						<img src={url} alt="" />
-					{:else}
-						<Picture src={url} alt="{actor.name} のポスター{actor.posterUrls.length > 1 ? ` ${i + 1} 枚目` : ''}" sizes="16rem" />
-					{/if}
-				</a>
-				<p class="mt-6 text-center"><button type="button" class="btn gap-2" onclick={() => printPoster(i)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{actor.posterUrls.length > 1 ? 'この 1 枚を印刷する' : 'ポスターを印刷する'}</button></p>
-			</div>
-		{/each}
-	</div>
-{/if}
 </header>
 
 {#if actor.spaces.length}
@@ -347,6 +326,26 @@ async function printPoster(i: number) {
 {#if canEdit && actor.kind === 'space' && !actor.rooms.length}
 	<!-- 見取り図は任意だが、管理者には載せるよう促す -->
 	<p class="mb-8 notice">間取りがまだありません。どこを借りられるかが伝わるよう、<a href="/@{actor.handle}/edit">見取り図を描きましょう ›</a></p>
+{/if}
+
+{#if actor.posterUrls.length}
+	<!-- ポスターは看板の下、見せ方のタブの上に、上げた順に横に並べて貼る（入りきらなければ折り返す） -->
+	<div class="mb-10 flex flex-wrap items-start justify-center gap-x-8 gap-y-10 pt-3">
+		{#each actor.posterUrls as url, i (url)}
+			<div class="w-full max-w-[16rem] sm:w-60">
+				<!-- 押すと元の大きさで開く -->
+				<a href={url} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
+					{#if printing === i}
+						<!-- 刷るときは、縮小版でなく元の画像 -->
+						<img src={url} alt="" />
+					{:else}
+						<Picture src={url} alt="{actor.name} のポスター{actor.posterUrls.length > 1 ? ` ${i + 1} 枚目` : ''}" sizes="16rem" />
+					{/if}
+				</a>
+				<p class="mt-6 text-center"><button type="button" class="btn gap-2" onclick={() => printPoster(i)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{actor.posterUrls.length > 1 ? 'この 1 枚を印刷する' : 'ポスターを印刷する'}</button></p>
+			</div>
+		{/each}
+	</div>
 {/if}
 
 <!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->
