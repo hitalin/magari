@@ -223,6 +223,29 @@ const flyers = $derived<(string | null)[]>(
 );
 const many = $derived(flyers.length > 1);
 
+// 上げた画像のフライヤーを押すと、ページを移らずに、暗くした上に大きく見せる（ハコのポスターと同じ窓。<dialog>、Esc でも閉じる）。
+// スクリプトが無ければ、リンクのまま元の画像が開く。自動のビラは画像でないので、押せない
+let zoom = $state<HTMLDialogElement>();
+let viewing = $state<number | null>(null);
+function view(e: MouseEvent, i: number) {
+	// 新しいタブで開く操作は、そのまま通す
+	if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+	e.preventDefault();
+	viewing = i;
+	zoom?.showModal();
+}
+// 左右へ 1 枚。端まで行ったら反対の端へ
+function turn(by: number) {
+	const n = flyers.length;
+	if (viewing !== null) viewing = (viewing + by + n) % n;
+}
+// 指で横に払っても、めくれる
+let swipeFrom = 0;
+function swiped(e: TouchEvent) {
+	const dx = e.changedTouches[0].clientX - swipeFrom;
+	if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+}
+
 // フライヤーだけを紙 1 枚に刷る。刷るのは 1 枚ずつで、刷っている 1 枚にだけ print-sheet を付ける
 let sheets = $state<HTMLElement[]>([]);
 let printing = $state<number | null>(null);
@@ -288,20 +311,53 @@ async function printFlyer(i: number) {
 		<div class="detail-flyer {many ? 'max-md:-mx-4 max-md:flex max-md:min-w-0 max-md:snap-x max-md:scroll-px-4 max-md:items-start max-md:gap-x-6 max-md:overflow-x-auto max-md:px-4 max-md:pt-4 max-md:pb-3 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:static md:grid md:gap-y-10' : ''}">
 			{#each flyers as src, i (src ?? '')}
 				<div class={many ? 'max-md:w-60 max-md:shrink-0 max-md:snap-start' : ''}>
-					<div class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
-						{#if src && printing === i}
-							<!-- 刷るときは、縮小版でなく元の画像 -->
-							<img {src} alt="" />
-						{:else if src}
-							<Picture {src} alt="{event.title} のフライヤー{many ? ` ${i + 1} 枚目` : ''}" sizes="(min-width: 48rem) 25rem, {many ? '15rem' : '20rem'}" />
-						{:else}
+					{#if src}
+						<!-- 押すと、その場で大きく見せる -->
+						<a href={src} onclick={(e) => view(e, i)} class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
+							{#if printing === i}
+								<!-- 刷るときは、縮小版でなく元の画像 -->
+								<img {src} alt="" />
+							{:else}
+								<Picture {src} alt="{event.title} のフライヤー{many ? ` ${i + 1} 枚目` : ''}" sizes="(min-width: 48rem) 25rem, {many ? '15rem' : '20rem'}" />
+							{/if}
+						</a>
+					{:else}
+						<div class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
 							<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
-						{/if}
-					</div>
+						</div>
+					{/if}
 					<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={() => printFlyer(i)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{many ? 'この 1 枚を印刷する' : 'フライヤーを印刷する'}</button></p>
 				</div>
 			{/each}
 		</div>
+		{#if event.flyerUrl}
+			<!-- 大きく見せる窓。フライヤーとボタンのほかを押すと閉じる。
+			     ボタンはフライヤーに重ねない: 狭い画面では上下を、広い画面では左右を、ボタンのぶん空けておく -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions （キーでは Esc で閉じ、← → でめくる） -->
+			<dialog
+				bind:this={zoom}
+				class="poster-viewer m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-0 backdrop:bg-black/75 open:flex"
+				aria-label="{event.title} のフライヤー"
+				onclose={() => (viewing = null)}
+				onclick={(e) => (e.target as Element).closest('img, button') || zoom?.close()}
+				onkeydown={(e) => e.key === 'ArrowLeft' ? turn(-1) : e.key === 'ArrowRight' && turn(1)}
+				ontouchstart={(e) => (swipeFrom = e.touches[0].clientX)}
+				ontouchend={swiped}
+			>
+				{#if viewing !== null}
+					{#key viewing}
+						<Picture src={flyers[viewing] ?? ''} alt="{event.title} のフライヤー" sizes="100vw" class="h-auto max-h-[calc(100dvh-8rem)] w-auto max-w-[94vw] sm:max-h-[92dvh] sm:max-w-[calc(100vw-8rem)]" />
+					{/key}
+					<button type="button" class="poster-viewer-btn right-3 top-3" aria-label="閉じる" onclick={() => zoom?.close()}>×</button>
+					{#if many}
+						<button type="button" class="poster-viewer-btn bottom-3 left-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2" aria-label="前のフライヤー" onclick={() => turn(-1)}>‹</button>
+						<button type="button" class="poster-viewer-btn bottom-3 right-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2" aria-label="次のフライヤー" onclick={() => turn(1)}>›</button>
+						<!-- 枚数は幅いっぱいに取るので、下に並ぶボタンへの操作を遮らないようにする -->
+						<p class="pointer-events-none absolute inset-x-0 bottom-6 text-center sm:bottom-3 text-sm tabular-nums text-white">{viewing + 1} / {flyers.length}</p>
+					{/if}
+				{/if}
+			</dialog>
+		{/if}
 		<div class="min-w-0">
 			<h1 class="text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>
 			<div class="facts mt-5">

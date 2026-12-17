@@ -1359,7 +1359,7 @@ h4,
 	display: none;
 }
 
-/* ハコのポスターを大きく見せる窓（/@{handle}）。開いているあいだ、後ろのページは動かさない */
+/* ハコのポスターと会のフライヤーを大きく見せる窓（/@{handle}、/e/{id}）。開いているあいだ、後ろのページは動かさない */
 html:has(.poster-viewer[open]) {
 	overflow: hidden;
 }
