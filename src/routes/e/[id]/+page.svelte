@@ -418,9 +418,13 @@ async function printFlyer(i: number) {
 					<dt>間取り</dt>
 					<dd><FloorPlan rooms={event.plan} highlight={event.room} /></dd>
 				{/if}
-				{#if event.url}
+				{#if event.url || canReplaceUrl}
 					<dt>告知</dt>
-					<dd><a href={event.url} class="block truncate text-accent-ink hover:underline" rel="noopener">{event.url.replace(/^https?:\/\//, '').slice(0, 60)}</a></dd>
+					<dd>
+						{#if event.url}<a href={event.url} class="block truncate text-accent-ink hover:underline" rel="noopener">{event.url.replace(/^https?:\/\//, '').slice(0, 60)}</a>{/if}
+						<!-- 差し替えられる人（ハコの管理者と運営者）にだけ、告知のすぐ下に出す -->
+						{#if canReplaceUrl}<a href="/e/{event.id}/url" class="inline-block text-xs text-muted underline underline-offset-2 hover:text-accent-ink" class:mt-1={!!event.url}>告知の URL を差し替える</a>{/if}
+					</dd>
 				{/if}
 				{#if event.onlineUrl}
 					<dt>URL</dt>
@@ -447,7 +451,6 @@ async function printFlyer(i: number) {
 			<!-- 写した会で、告知がまだポストでなければ、誰でも知らせられる。確かめられていないポストが載っていれば、誰でも外せる（埋め込みやフライヤーが出なくても見えるよう、埋め込みの外に置く） -->
 			{#if canAnnounce && embed}<p class="mt-4 text-xs leading-relaxed text-dim">告知とフライヤーは、誰かが知らせてくれたポストのものです（主催やお店のポストとは確かめられていません）。この会の告知でなければ、<a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">外せます</a>。</p>
 			{:else if canAnnounce}<p class="mt-4 text-sm"><a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">告知のポストを知っていたら、教えてください</a></p>{/if}
-			{#if canReplaceUrl}<p class="mt-4 text-sm"><a href="/e/{event.id}/url" class="underline underline-offset-2 hover:text-accent-ink">告知の URL を差し替える</a></p>{/if}
 			<!-- イベントカレンダー◱は載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">
 				{#if event.source?.endsWith('/manual')}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の告知をもとに、イベントカレンダー◱が載せた情報です（ご本人が載せたものではありません）。{:else if event.source}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}が公開している予定表から、イベントカレンダー◱が写した情報です（ご本人が載せたものではありません）。{:else if event.byOperator}{event.space?.name ?? 'ハコ'}の許しを得て、イベントカレンダー◱が載せた情報です。{:else if event.postedBySpace}{event.space?.name ?? 'ハコ'}が載せた情報です。{:else}載せた人が書いた内容です。{/if}日時や場所は変わることがあるので、行く前に{#if event.url}<a href={event.url} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">主催の告知</a>{:else}主催の告知{/if}で確かめてください。
