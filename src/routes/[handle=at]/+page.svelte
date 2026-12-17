@@ -330,7 +330,7 @@ async function printPoster(i: number) {
 
 {#if actor.posterUrls.length}
 	<!-- ポスターは看板の下、見せ方のタブの上に、上げた順に横に並べて貼る（入りきらなければ折り返す） -->
-	<div class="mb-10 flex flex-wrap items-start justify-center gap-x-8 gap-y-10 pt-3">
+	<div class="mb-10 flex flex-wrap items-start gap-x-8 gap-y-10 pt-3">
 		{#each actor.posterUrls as url, i (url)}
 			<div class="w-full max-w-[16rem] sm:w-60">
 				<!-- 押すと元の大きさで開く -->
