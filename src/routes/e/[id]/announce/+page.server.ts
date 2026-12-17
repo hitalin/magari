@@ -14,7 +14,7 @@ import { actors, events } from "#lib/server/db/schema.ts";
 import { postFacts } from "#lib/server/import/normalize.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { postWebhook } from "#lib/server/moderation.ts";
-import { putImageFlyer, readPost } from "#lib/server/post-flyer.ts";
+import { putImageFlyers, readPost } from "#lib/server/post-flyer.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 const DAY_MS = 86_400_000;
@@ -109,9 +109,10 @@ export const actions: Actions = {
 
 		// 告知にして、画像をフライヤーに、本文の時刻と料金を控える。
 		// 主催かハコのポストで、この会のことと確かめられなくても、そのまま載せる（確かめられていない印を付ける）
-		const coverKey = post.image
-			? await putImageFlyer(env.MEDIA, env.IMAGES, params.id, post.image)
-			: null;
+		const coverKey =
+			(
+				await putImageFlyers(env.MEDIA, env.IMAGES, params.id, post.images)
+			)[0] ?? null;
 		const facts = postFacts(post.text);
 		// 確かめられていない告知を置き換えるときは、そのフライヤーも残さない
 		const recover = !!coverKey || ev.urlUnverified;

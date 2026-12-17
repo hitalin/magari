@@ -24,7 +24,7 @@ import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
 import { deleteMedia } from "../media.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
 import { listOptOuts } from "../opt-out.ts";
-import { putPostFlyer } from "../post-flyer.ts";
+import { putPostFlyers } from "../post-flyer.ts";
 import { setHeaderKey } from "../spaces.ts";
 import { alertCalendar, shouldAlert } from "./alert.ts";
 import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
@@ -617,7 +617,7 @@ async function importManual(
 
 // 写した会の告知がポスト（X のポスト、Misskey のノート）なら、付いている画像をフライヤーにする。
 // 予定表の説明に告知のポストを書くのは載せる側なので、手で差し替えなくても出るようにした（2026-12-13 に決めた）。
-// 1 度の取り込みで写すのは FLYERS_PER_RUN 枚まで（Workers の外への要求の数に限りがあり、X の口は公式の API でもない）。
+// 1 度の取り込みで写すのは FLYERS_PER_RUN 枚まで（何枚か付いたポストは、その枚数を数える）（Workers の外への要求の数に限りがあり、X の口は公式の API でもない）。
 // 残りは次の取り込みで、始まりの近い会から。写そうとした URL を控えるので、画像の無いポストは 1 度しかたずねない。
 // 差し替えた告知（url_override）のある会は、そちらのフライヤーなので触らない。運営者が手で載せた会（/manual）も触らない
 // 相手に届かなかった（落ちている、数の限りに当たった）ポストは控えずに次の取り込みでたずね直す。
@@ -662,7 +662,8 @@ async function copyPostFlyers(db: Db): Promise<void> {
 		let read: PostFacts = {};
 		if (post) {
 			try {
-				coverKey = await putPostFlyer(
+				// 画像が何枚か付いたポストは、残りの枚数まで写す
+				const keys = await putPostFlyers(
 					env.MEDIA,
 					env.IMAGES,
 					r.id,
@@ -671,13 +672,15 @@ async function copyPostFlyers(db: Db): Promise<void> {
 					(text) => {
 						read = postFacts(text);
 					},
+					left,
 				);
+				coverKey = keys[0] ?? null;
+				left -= Math.max(1, keys.length);
 			} catch (e) {
 				// 取れなかった会は控えずに、次の取り込みでもう一度
 				console.error(`flyer ${r.id}: ${e}`);
 				continue;
 			}
-			left--;
 		}
 		await db
 			.update(events)

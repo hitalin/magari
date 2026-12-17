@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
-	misskeyNoteImage,
+	misskeyNoteImages,
 	misskeyNoteRead,
-	xPostImage,
+	xPostImages,
 	xPostRead,
 } from "./post-flyer";
 
-describe("misskeyNoteImage", () => {
+describe("misskeyNoteImages", () => {
 	const file = (over: object = {}) => ({
 		type: "image/png",
 		isSensitive: false,
 		url: "https://media.example/a.png",
 		...over,
 	});
-	it("ノートに付いた 1 枚目の画像の URL を返す", () => {
+	it("ノートに付いた画像の URL を、付いた順に返す", () => {
 		expect(
-			misskeyNoteImage({
+			misskeyNoteImages({
 				cw: null,
 				files: [
 					file({ type: "video/mp4", url: "https://media.example/v.mp4" }),
@@ -23,47 +23,72 @@ describe("misskeyNoteImage", () => {
 					file({ url: "https://media.example/b.png" }),
 				],
 			}),
-		).toBe("https://media.example/a.png");
+		).toEqual(["https://media.example/a.png", "https://media.example/b.png"]);
+	});
+	it("4 枚まで", () => {
+		const files = [1, 2, 3, 4, 5].map((n) =>
+			file({ url: `https://media.example/${n}.png` }),
+		);
+		expect(misskeyNoteImages({ cw: null, files })).toHaveLength(4);
 	});
 	it("閲覧注意の画像と、内容を畳んだノートの画像は使わない", () => {
 		expect(
-			misskeyNoteImage({ cw: null, files: [file({ isSensitive: true })] }),
-		).toBeNull();
-		expect(misskeyNoteImage({ cw: "ネタバレ", files: [file()] })).toBeNull();
+			misskeyNoteImages({ cw: null, files: [file({ isSensitive: true })] }),
+		).toEqual([]);
+		expect(misskeyNoteImages({ cw: "ネタバレ", files: [file()] })).toEqual([]);
 	});
-	it("画像の無いノートと、読めなかった応答は null", () => {
-		expect(misskeyNoteImage({ cw: null, files: [] })).toBeNull();
-		expect(misskeyNoteImage(null)).toBeNull();
-		expect(misskeyNoteImage({ files: "x" })).toBeNull();
+	it("1 枚目が閲覧注意なら、どれも使わない。2 枚目からの閲覧注意は、その画像だけ外す", () => {
+		const b = file({ url: "https://media.example/b.png" });
+		expect(
+			misskeyNoteImages({ cw: null, files: [file({ isSensitive: true }), b] }),
+		).toEqual([]);
+		expect(
+			misskeyNoteImages({
+				cw: null,
+				files: [file(), { ...b, isSensitive: true }],
+			}),
+		).toEqual(["https://media.example/a.png"]);
+	});
+	it("画像の無いノートと、読めなかった応答は空", () => {
+		expect(misskeyNoteImages({ cw: null, files: [] })).toEqual([]);
+		expect(misskeyNoteImages(null)).toEqual([]);
+		expect(misskeyNoteImages({ files: "x" })).toEqual([]);
 	});
 });
 
-describe("xPostImage", () => {
-	it("ポストに付いた 1 枚目の写真を、大きい版の URL で返す", () => {
+describe("xPostImages", () => {
+	it("ポストに付いた写真を、付いた順に、大きい版の URL で返す", () => {
 		expect(
-			xPostImage({
+			xPostImages({
 				mediaDetails: [
 					{ type: "video", media_url_https: "https://pbs.twimg.com/v.jpg" },
 					{
 						type: "photo",
 						media_url_https: "https://pbs.twimg.com/media/Abc.jpg",
 					},
+					{
+						type: "photo",
+						media_url_https: "https://pbs.twimg.com/media/Def.jpg",
+					},
 				],
 			}),
-		).toBe("https://pbs.twimg.com/media/Abc.jpg?name=large");
+		).toEqual([
+			"https://pbs.twimg.com/media/Abc.jpg?name=large",
+			"https://pbs.twimg.com/media/Def.jpg?name=large",
+		]);
 	});
 	it("閲覧注意のポストと、X の画像置き場でない URL は使わない", () => {
 		const mediaDetails = [
 			{ type: "photo", media_url_https: "https://pbs.twimg.com/media/Abc.jpg" },
 		];
-		expect(xPostImage({ possibly_sensitive: true, mediaDetails })).toBeNull();
+		expect(xPostImages({ possibly_sensitive: true, mediaDetails })).toEqual([]);
 		expect(
-			xPostImage({
+			xPostImages({
 				mediaDetails: [
 					{ type: "photo", media_url_https: "https://evil.example/a.jpg" },
 				],
 			}),
-		).toBeNull();
+		).toEqual([]);
 	});
 	it("写真が無く、告知を引用しているポストは、引用先の写真を返す", () => {
 		const quoted_tweet = {
@@ -71,19 +96,19 @@ describe("xPostImage", () => {
 				{ type: "photo", media_url_https: "https://pbs.twimg.com/media/Q.jpg" },
 			],
 		};
-		expect(xPostImage({ text: "来週はこれ！", quoted_tweet })).toBe(
+		expect(xPostImages({ text: "来週はこれ！", quoted_tweet })).toEqual([
 			"https://pbs.twimg.com/media/Q.jpg?name=large",
-		);
+		]);
 		expect(
-			xPostImage({
+			xPostImages({
 				quoted_tweet: { ...quoted_tweet, possibly_sensitive: true },
 			}),
-		).toBeNull();
-		expect(xPostImage({ possibly_sensitive: true, quoted_tweet })).toBeNull();
+		).toEqual([]);
+		expect(xPostImages({ possibly_sensitive: true, quoted_tweet })).toEqual([]);
 	});
-	it("写真の無いポストと、読めなかった応答は null", () => {
-		expect(xPostImage({ text: "hi" })).toBeNull();
-		expect(xPostImage(null)).toBeNull();
+	it("写真の無いポストと、読めなかった応答は空", () => {
+		expect(xPostImages({ text: "hi" })).toEqual([]);
+		expect(xPostImages(null)).toEqual([]);
 	});
 });
 
@@ -108,7 +133,7 @@ describe("xPostRead / misskeyNoteRead", () => {
 			author: "host_a",
 			text: "来週はこれ！",
 			quoted: { author: "EBE_Nippori", text: "12/26 漢検忘年会" },
-			image: "https://pbs.twimg.com/media/Q.jpg?name=large",
+			images: ["https://pbs.twimg.com/media/Q.jpg?name=large"],
 			sensitive: false,
 		});
 		expect(xPostRead({ text: "a", possibly_sensitive: true })?.sensitive).toBe(
@@ -126,7 +151,7 @@ describe("xPostRead / misskeyNoteRead", () => {
 			author: "bar@misskey.io",
 			text: "やります",
 			quoted: null,
-			image: null,
+			images: [],
 			sensitive: false,
 		});
 		expect(

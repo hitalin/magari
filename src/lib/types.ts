@@ -41,6 +41,8 @@ export type ShareMention = {
 };
 
 export type EventDetail = EventSummary & {
+	// 告知のポストに画像が何枚か付いていたときの、2 枚目からのフライヤー。会のページ（/api/events/{id}）だけが入れる
+	moreFlyerUrls?: string[];
 	description: string | null;
 	url: string | null;
 	source: string | null;

@@ -217,14 +217,20 @@ const where = $derived.by(() => {
 	};
 });
 
-// フライヤーだけを紙 1 枚に刷る
-let sheet = $state<HTMLElement>();
-let printing = $state(false);
-async function printFlyer() {
-	printing = true;
+// 貼る紙。上げた画像（告知のポストに何枚か付いていれば、付いた順に）。無ければ自動のビラを 1 枚
+const flyers = $derived<(string | null)[]>(
+	event.flyerUrl ? [event.flyerUrl, ...(event.moreFlyerUrls ?? [])] : [null],
+);
+const many = $derived(flyers.length > 1);
+
+// フライヤーだけを紙 1 枚に刷る。刷るのは 1 枚ずつで、刷っている 1 枚にだけ print-sheet を付ける
+let sheets = $state<HTMLElement[]>([]);
+let printing = $state<number | null>(null);
+async function printFlyer(i: number) {
+	printing = i;
 	await tick();
-	await printSheet(sheet, () => {
-		printing = false;
+	await printSheet(sheets[i], () => {
+		printing = null;
 	});
 }
 </script>
@@ -277,18 +283,24 @@ async function printFlyer() {
 
 	<!-- 左にフライヤー（上げた画像が無ければ自動のビラ）、右に会の情報 -->
 	<div class="detail-cols mt-8">
-		<div class="detail-flyer">
-			<div class="flyer-pin print-sheet mx-auto w-full max-w-[20rem] md:max-w-none" style="--tilt: {flyerStyle(event.id).tilt / 2}deg" bind:this={sheet}>
-				{#if event.flyerUrl && printing}
-					<!-- 刷るときは、縮小版でなく元の画像 -->
-					<img src={event.flyerUrl} alt="" />
-				{:else if event.flyerUrl}
-					<Picture src={event.flyerUrl} alt="{event.title} のフライヤー" sizes="(min-width: 48rem) 25rem, 20rem" />
-				{:else}
-					<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
-				{/if}
-			</div>
-			<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={printFlyer}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>フライヤーを印刷する</button></p>
+		<!-- フライヤーが何枚かあれば、広い画面では下へ並べ（左に留めず、一緒に流す）、
+		     狭い画面ではハコのポスターと同じく、折り返さずに横に送る（次の 1 枚が端にのぞく） -->
+		<div class="detail-flyer {many ? 'max-md:-mx-4 max-md:flex max-md:min-w-0 max-md:snap-x max-md:scroll-px-4 max-md:items-start max-md:gap-x-6 max-md:overflow-x-auto max-md:px-4 max-md:pt-4 max-md:pb-3 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:static md:grid md:gap-y-10' : ''}">
+			{#each flyers as src, i (src ?? '')}
+				<div class={many ? 'max-md:w-60 max-md:shrink-0 max-md:snap-start' : ''}>
+					<div class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
+						{#if src && printing === i}
+							<!-- 刷るときは、縮小版でなく元の画像 -->
+							<img {src} alt="" />
+						{:else if src}
+							<Picture {src} alt="{event.title} のフライヤー{many ? ` ${i + 1} 枚目` : ''}" sizes="(min-width: 48rem) 25rem, {many ? '15rem' : '20rem'}" />
+						{:else}
+							<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
+						{/if}
+					</div>
+					<p class="mt-7 text-center"><button type="button" class="btn gap-2" onclick={() => printFlyer(i)}><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={PRINT_ICON} /></svg>{many ? 'この 1 枚を印刷する' : 'フライヤーを印刷する'}</button></p>
+				</div>
+			{/each}
 		</div>
 		<div class="min-w-0">
 			<h1 class="text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>

@@ -1,8 +1,28 @@
 import { variantKeys } from "#lib/media.ts";
 
-// R2 の画像を消す。初めて求められたときに作った縮小版（src/routes/i）も一緒に消す
+// 告知のポストに画像が何枚か付いていたときの、2 枚目からのフライヤーのキー。
+// 1 枚目（events.cover_key）の R2 の控え（customMetadata.more）に書いてある（post-flyer.ts の putImageFlyers）。
+// 1 枚目に付いて回るので、繰り返しの回で同じ画像を指しても、付け替えても、消しても、列を足さずに揃う
+export async function moreFlyers(
+	media: R2Bucket,
+	key: string,
+): Promise<string[]> {
+	const more = (await media.head(key))?.customMetadata?.more;
+	if (!more) return [];
+	try {
+		const keys: unknown = JSON.parse(more);
+		return Array.isArray(keys)
+			? keys.filter((k): k is string => typeof k === "string")
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+// R2 の画像を消す。初めて求められたときに作った縮小版（src/routes/i）と、2 枚目からのフライヤーも一緒に消す
 export async function deleteMedia(media: R2Bucket, key: string): Promise<void> {
-	await media.delete([key, ...variantKeys(key)]);
+	const keys = [key, ...(await moreFlyers(media, key))];
+	await media.delete(keys.flatMap((k) => [k, ...variantKeys(k)]));
 }
 
 // 上げられた画像の大きさ（Cloudflare Images の info。変換の回数には数えられない）。

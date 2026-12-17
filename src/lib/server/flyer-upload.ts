@@ -23,10 +23,12 @@ async function put(
 	dir: string,
 	file: File,
 	size: Size | null,
+	more: string[] = [],
 ): Promise<string> {
 	const key = `${dir}/${sizedName(shortId(), IMAGE_TYPES[file.type], size)}`;
 	await media.put(key, await file.arrayBuffer(), {
 		httpMetadata: { contentType: file.type },
+		...(more.length ? { customMetadata: { more: JSON.stringify(more) } } : {}),
 	});
 	return key;
 }
@@ -38,8 +40,10 @@ export function putFlyer(
 	file: File,
 	// 画像の大きさ（imageSize）。分かれば名前に入れる
 	size: Size | null = null,
+	// 2 枚目からのフライヤーのキー（media.ts の moreFlyers）
+	more: string[] = [],
 ): Promise<string> {
-	return put(media, `flyers/${eventId}`, file, size);
+	return put(media, `flyers/${eventId}`, file, size, more);
 }
 
 // ハコのポスター。受け取れる画像は会のフライヤーと同じ（checkFlyer）

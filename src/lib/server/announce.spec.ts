@@ -14,7 +14,7 @@ const post = (over: object = {}) => ({
 	author: "mio_myullkkr",
 	text: "12/26(土) 13-17時\nエデン日暮里",
 	quoted: null,
-	image: null,
+	images: [],
 	sensitive: false,
 	...over,
 });
