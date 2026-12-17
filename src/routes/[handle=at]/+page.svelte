@@ -196,6 +196,28 @@ $effect(() => {
 });
 // 検索エンジン向けの構造化データ（ハコと団体だけ）
 const ld = $derived(actorJsonLd(actor, page.url.origin));
+// ポスターを押すと、ページを移らずに、暗くした上に大きく見せる（<dialog>。Esc でも閉じる）。
+// スクリプトが無ければ、リンクのまま元の画像が開く
+let zoom = $state<HTMLDialogElement>();
+let viewing = $state<number | null>(null);
+function view(e: MouseEvent, i: number) {
+	// 新しいタブで開く操作は、そのまま通す
+	if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+	e.preventDefault();
+	viewing = i;
+	zoom?.showModal();
+}
+// 左右へ 1 枚。端まで行ったら反対の端へ
+function turn(by: number) {
+	const n = actor.posterUrls.length;
+	if (viewing !== null) viewing = (viewing + by + n) % n;
+}
+// 指で横に払っても、めくれる
+let swipeFrom = 0;
+function swiped(e: TouchEvent) {
+	const dx = e.changedTouches[0].clientX - swipeFrom;
+	if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+}
 // 刷るのは 1 枚ずつ。刷っている 1 枚にだけ print-sheet を付ける
 let sheets = $state<HTMLElement[]>([]);
 let printing = $state<number | null>(null);
@@ -333,8 +355,8 @@ async function printPoster(i: number) {
 	<div class="mb-10 flex flex-wrap items-start gap-x-8 gap-y-10 pt-3">
 		{#each actor.posterUrls as url, i (url)}
 			<div class="w-full max-w-[16rem] sm:w-60">
-				<!-- 押すと元の大きさで開く -->
-				<a href={url} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
+				<!-- 押すと、その場で大きく見せる -->
+				<a href={url} onclick={(e) => view(e, i)} class="flyer-pin" class:print-sheet={printing === i} style="--tilt: {flyerStyle(url).tilt / 2}deg" bind:this={sheets[i]}>
 					{#if printing === i}
 						<!-- 刷るときは、縮小版でなく元の画像 -->
 						<img src={url} alt="" />
@@ -346,6 +368,30 @@ async function printPoster(i: number) {
 			</div>
 		{/each}
 	</div>
+	<!-- 大きく見せる窓。ポスターとボタンのほかを押すと閉じる -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions （キーでは Esc で閉じ、← → でめくる） -->
+	<dialog
+		bind:this={zoom}
+		class="poster-viewer m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-0 backdrop:bg-black/75 open:flex"
+		aria-label="{actor.name} のポスター"
+		onclose={() => (viewing = null)}
+		onclick={(e) => (e.target as Element).closest('img, button') || zoom?.close()}
+		onkeydown={(e) => e.key === 'ArrowLeft' ? turn(-1) : e.key === 'ArrowRight' && turn(1)}
+		ontouchstart={(e) => (swipeFrom = e.touches[0].clientX)}
+		ontouchend={swiped}
+	>
+		{#if viewing !== null}
+			{#key viewing}
+				<Picture src={actor.posterUrls[viewing]} alt="{actor.name} のポスター" sizes="100vw" class="h-auto max-h-[92dvh] w-auto max-w-[94vw]" />
+			{/key}
+			<button type="button" class="poster-viewer-btn right-3 top-3" aria-label="閉じる" onclick={() => zoom?.close()}>×</button>
+			{#if actor.posterUrls.length > 1}
+				<button type="button" class="poster-viewer-btn left-3 top-1/2 -translate-y-1/2" aria-label="前のポスター" onclick={() => turn(-1)}>‹</button>
+				<button type="button" class="poster-viewer-btn right-3 top-1/2 -translate-y-1/2" aria-label="次のポスター" onclick={() => turn(1)}>›</button>
+				<p class="absolute inset-x-0 bottom-3 text-center text-sm tabular-nums text-white">{viewing + 1} / {actor.posterUrls.length}</p>
+			{/if}
+		{/if}
+	</dialog>
 {/if}
 
 <!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->

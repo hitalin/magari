@@ -1336,6 +1336,26 @@ h4,
 	display: none;
 }
 
+/* ハコのポスターを大きく見せる窓（/@{handle}）。開いているあいだ、後ろのページは動かさない */
+html:has(.poster-viewer[open]) {
+	overflow: hidden;
+}
+.poster-viewer-btn {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 9999px;
+	background: rgb(0 0 0 / 0.55);
+	color: #fff;
+	font-size: 1.5rem;
+	line-height: 1;
+}
+.poster-viewer-btn:hover {
+	background: rgb(0 0 0 / 0.8);
+}
+
 /* フライヤーだけを刷る（/e/{id} の「フライヤーを印刷する」が html に print-flyer を付ける）。
    紙（.print-sheet）と、そこへ至る親だけを残して、ほかは消す。紙は A4 縦。
    余白を残すのは、家のプリンターは紙の端まで刷れず、ビラの縁が欠けるため */
