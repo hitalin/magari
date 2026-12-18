@@ -837,7 +837,7 @@ export const SOURCES: Source[] = [
 	},
 	// ギークハウスZERO。ギークハウスプロジェクトの一覧では「ギークハウス御徒町（ZERO）」（満室もしくは状況不明）。
 	// 名前は pha の日記（2016-01-03）から。公開の予定表は無いので、会は写さない。
-	// X は プロジェクト全体のもの（@geekhouse_jp）しか無いので、入れない。ハウスの画像も公式ページに無い
+	// X は プロジェクト全体のもの（@geekhouse_jp）しか無いので、入れない
 	{
 		id: "geekhouse-zero",
 		area: "東京",
@@ -849,6 +849,10 @@ export const SOURCES: Source[] = [
 			summary:
 				"パソコンやネット好きが集まるシェアハウス「ギークハウス」の御徒町の拠点。新御徒町駅から徒歩3分。同じビルの2階に、もくもく作業する場所「ギークスペース御徒町」がある。",
 			url: "https://geekhouse.tumblr.com/post/41336302168/okachimachi",
+			// ギークハウスプロジェクトの Tumblr のヘッダー画像とアイコン
+			photo:
+				"https://64.media.tumblr.com/e110f2835d3f5c18a3aa115709138dfc/tumblr_nt8pyiyvNU1qex81ro1_1280.jpg",
+			icon: "https://64.media.tumblr.com/avatar_573b62f9399a_128.png",
 			links: [
 				{
 					label: "ギークハウス入居者募集情報",
