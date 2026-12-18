@@ -736,8 +736,8 @@ export const SOURCES: Source[] = [
 			address: "非公開",
 			summary:
 				"招待制のBar。池袋駅から徒歩5分、24時すぎから朝まで。来店は DM で事前に連絡。",
-			// X のヘッダー画像とアイコン
-			photo: "/sources/kamina-ikebukuro.jpg",
+			// バナーにも X のアイコンを使う（秋葉原店とそろえる）
+			photo: "/sources/kamina-ikebukuro-icon.jpg",
 			xHandle: "hermit_crab55",
 			icon: "/sources/kamina-ikebukuro-icon.jpg",
 		},
