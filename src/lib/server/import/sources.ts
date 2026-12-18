@@ -711,12 +711,14 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "hermit_crab58",
 			kind: "space",
-			name: "フルーツ×ウイスキーBar かみな秋葉原【招待制】",
+			// X の表示名は「フルーツ×ウイスキーBar かみな秋葉原【招待制】」。池袋店の書き方にそろえる
+			name: "招待制Bar『かみな』秋葉原店",
 			address: "非公開",
 			summary:
 				"招待制のフルーツ×ウイスキーBar。23時30分〜朝5時、火曜定休。相互フォローの方のみ、DM で予約。",
 			xHandle: "hermit_crab58",
-			// X のアイコン（ヘッダー画像は無い）
+			// X にヘッダー画像が無いので、バナーは池袋店のヘッダー画像を使う。アイコンは X のもの
+			photo: "/sources/kamina-ikebukuro.jpg",
 			icon: "/sources/kamina-akihabara-icon.jpg",
 		},
 		role: "space",
