@@ -738,10 +738,12 @@ check(
 		assert.deepEqual(event.hosts, []);
 		assert.equal((await json(`/api/events/${lentId}`)).byOperator, false);
 		const html = await (await get(`/e/${id}`)).text();
+		// 誰が載せたかと、本人の掲載でないことだけを書く（店の許しを得たとは書かない）
 		assert.match(
 			html,
-			/空き家の許しを得て、イベントカレンダー◱が載せた情報です/,
+			/イベントカレンダー◱が載せた情報です（ご本人の掲載ではありません）/,
 		);
+		assert.doesNotMatch(html, /許しを得て/);
 		const edit = `/e/${id}/edit`;
 		assert.equal((await get(edit, { cookie: SESSION })).status, 404);
 		assert.equal((await get(edit, { cookie: ADMIN })).status, 200);
