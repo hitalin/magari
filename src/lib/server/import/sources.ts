@@ -809,4 +809,26 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// リバ邸大阪。リバ邸総合サイトの物件ページから。公開の予定表は無いので、会は写さない。
+	// 入居者にスパイスカレーミルズ大阪店のカレーが付く物件なので、同じ界隈に入れる。
+	// X は管理人の個人のもの（@MeitokuNorikun）しか無いので、入れない
+	{
+		id: "liverty-osaka",
+		group: "miyakojimawonderland",
+		area: "大阪",
+		actor: {
+			handle: "liverty_osaka",
+			kind: "space",
+			name: "リバ邸大阪",
+			address: "大阪府守口市南寺方中通1丁目10-3",
+			summary:
+				"大阪の駆け込み寺シェアハウス。大阪メトロ清水駅からすぐ。入居者はスパイスカレーミルズ大阪店のカレーライスが1日1杯無料。短期滞在も可能。",
+			url: "https://liverty-house.com/liverty/osaka/",
+			// 物件ページのいちばん上にあるロゴ。丸いので、アイコンにも使う
+			photo:
+				"https://liverty-house.com/wp-content/uploads/2026/11/Gemini_Generated_Image_o8yr93o8yr93o8yr.jpg",
+			icon: "https://liverty-house.com/wp-content/uploads/2026/11/Gemini_Generated_Image_o8yr93o8yr93o8yr.jpg",
+		},
+		role: "space",
+	},
 ];
