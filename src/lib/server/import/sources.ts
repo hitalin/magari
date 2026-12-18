@@ -769,4 +769,25 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// シーシャサンガマ。スパイスカレーミルズ大阪店（@spicecurrymills。本人が立てたページ）と同じ場所の夜営業なので、同じ界隈に入れる。
+	// 公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから。住所はミルズ大阪店のページのもの
+	{
+		id: "shisha-sangama",
+		group: "miyakojimawonderland",
+		area: "大阪",
+		actor: {
+			handle: "shisha_sangama",
+			kind: "space",
+			name: "シーシャサンガマ",
+			address: "大阪府大阪市都島区都島本通2-8-10",
+			summary:
+				"谷町線 都島駅 2号出口から徒歩3分。19時〜25時（月曜のみ24時まで）、定休日なし。飲食物持ち込み可、Wi-Fi・電源あり。",
+			// X にヘッダー画像が無いので、バナーにも X のアイコンを使う
+			photo: "/sources/shisha-sangama-icon.jpg",
+			xHandle: "shisha_sangama",
+			instagram: "shisha_sangama",
+			icon: "/sources/shisha-sangama-icon.jpg",
+		},
+		role: "space",
+	},
 ];
