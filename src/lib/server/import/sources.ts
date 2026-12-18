@@ -790,4 +790,23 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// オープンシェアハウス サクラ荘。公式サイトも公開の予定表も無いので、会は写さない。中身は X のプロフィールから。
+	// 人の住むシェアハウスで、住所は公開されていない
+	{
+		id: "sakurasou",
+		area: "京都",
+		actor: {
+			handle: "sakurasou_kyoto",
+			kind: "space",
+			name: "サクラ荘",
+			address: "非公開",
+			summary:
+				"京都で拡大中のオープンシェアハウス。現在三軒展開中。シェアハウス・ルームシェアを始めたい方の相談も受け付けます。",
+			// X のヘッダー画像を取れなかったので、バナーにも X のアイコンを使う
+			photo: "/sources/sakurasou-icon.jpg",
+			xHandle: "sakurasou_kyoto",
+			icon: "/sources/sakurasou-icon.jpg",
+		},
+		role: "space",
+	},
 ];
