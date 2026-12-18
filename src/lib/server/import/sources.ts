@@ -705,4 +705,23 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// 招待制Bar『かみな』池袋店。かみな秋葉原と同じ店の池袋のアカウント。場所は公開していない（池袋駅から徒歩5分とだけ）。
+	// 公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
+	{
+		id: "kamina-ikebukuro",
+		area: "東京",
+		actor: {
+			handle: "hermit_crab55",
+			kind: "space",
+			name: "招待制Bar『かみな』池袋店",
+			address: "非公開",
+			summary:
+				"招待制のBar。池袋駅から徒歩5分、24時すぎから朝まで。来店は DM で事前に連絡。",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/kamina-ikebukuro.jpg",
+			xHandle: "hermit_crab55",
+			icon: "/sources/kamina-ikebukuro-icon.jpg",
+		},
+		role: "space",
+	},
 ];
