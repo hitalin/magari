@@ -743,4 +743,30 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// 嗜好品天国。湯島の同じ店で、夜はバー（@shikohintengoku）、昼は喫茶（@cafe_shikoten）。1 つのハコとして載せる。
+	// 公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
+	{
+		id: "shikohintengoku",
+		area: "東京",
+		actor: {
+			handle: "shikohintengoku",
+			kind: "space",
+			name: "嗜好品天国",
+			address: "東京都文京区湯島3-43-8 クリスタルユシマ1F奥",
+			summary:
+				"様々な嗜好品を味わいながら楽しくお話できるショットバー。昼（14時〜18時）は、クリームソーダが自慢の喫茶。",
+			links: [
+				{
+					label: "喫茶嗜好品天国（昼営業）の X",
+					url: "https://x.com/cafe_shikoten",
+				},
+			],
+			// バーの X のヘッダー画像とアイコン
+			photo: "/sources/shikohintengoku.jpg",
+			xHandle: "shikohintengoku",
+			instagram: "shikohintengoku",
+			icon: "/sources/shikohintengoku-icon.jpg",
+		},
+		role: "space",
+	},
 ];
