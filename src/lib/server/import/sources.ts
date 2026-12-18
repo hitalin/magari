@@ -688,9 +688,23 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// かみな秋葉原と池袋店を束ねる団体。名前は、2 つの店に共通の呼び名
+	{
+		id: "kamina",
+		actor: {
+			handle: "kamina",
+			kind: "group",
+			name: "かみな",
+			summary: "",
+			// かみな秋葉原の X のアイコン
+			icon: "/sources/kamina-akihabara-icon.jpg",
+		},
+		role: "host",
+	},
 	// フルーツ×ウイスキーBar かみな秋葉原。招待制で、場所は公開していない。公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
 	{
 		id: "kamina-akihabara",
+		group: "kamina",
 		area: "東京",
 		actor: {
 			handle: "hermit_crab58",
@@ -709,6 +723,7 @@ export const SOURCES: Source[] = [
 	// 公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
 	{
 		id: "kamina-ikebukuro",
+		group: "kamina",
 		area: "東京",
 		actor: {
 			handle: "hermit_crab55",
