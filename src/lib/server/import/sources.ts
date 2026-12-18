@@ -848,7 +848,7 @@ export const SOURCES: Source[] = [
 			address: "東京都台東区元浅草1-15-9",
 			summary:
 				"パソコンやネット好きが集まるシェアハウス「ギークハウス」の御徒町の拠点。新御徒町駅から徒歩3分。同じビルの2階に、もくもく作業する場所「ギークスペース御徒町」がある。",
-			url: "https://geekhouse.tumblr.com/post/41336302168/okachimachi",
+			url: "https://geekhouse.github.io/rooms/",
 			// ギークハウスプロジェクトの Tumblr のヘッダー画像とアイコン
 			photo:
 				"https://64.media.tumblr.com/e110f2835d3f5c18a3aa115709138dfc/tumblr_nt8pyiyvNU1qex81ro1_1280.jpg",
@@ -856,8 +856,8 @@ export const SOURCES: Source[] = [
 			icon: "https://64.media.tumblr.com/avatar_573b62f9399a_128.png",
 			links: [
 				{
-					label: "ギークハウス入居者募集情報",
-					url: "https://geekhouse.github.io/rooms/",
+					label: "ギークハウス御徒町のページ",
+					url: "https://geekhouse.tumblr.com/post/41336302168/okachimachi",
 				},
 			],
 		},
