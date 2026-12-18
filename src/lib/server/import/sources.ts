@@ -638,4 +638,54 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// 祇園 或いは、「 」と歌舞伎町 あまつさえ、を束ねる団体。名前は、オーナー（@oryo_ka）の X での呼び方
+	{
+		id: "aruiha-amatsusae",
+		actor: {
+			handle: "aruiha_amatsusae",
+			kind: "group",
+			name: "、「」系列",
+			summary: "",
+			// 祇園 或いは、「 」の X のアイコン
+			icon: "/sources/gion-aruiha-icon.png",
+		},
+		role: "host",
+	},
+	// 歌舞伎町 あまつさえ、。祇園 或いは、「 」の姉妹店。公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
+	{
+		id: "kabuki-amatsusae",
+		group: "aruiha_amatsusae",
+		area: "東京",
+		actor: {
+			handle: "kabukiamatsusae",
+			kind: "space",
+			name: "歌舞伎町 あまつさえ、",
+			address: "東京都新宿区歌舞伎町1-3-10 思い出の抜け道 花道会館",
+			summary: "祇園 或いは、「 」の姉妹店。20時オープン、金土は朝まで。",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/kabuki-amatsusae.jpg",
+			xHandle: "kabukiamatsusae",
+			instagram: "kabuki_amatsusae",
+			icon: "/sources/kabuki-amatsusae-icon.jpg",
+		},
+		role: "space",
+	},
+	// 祇園 或いは、「 」。公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
+	{
+		id: "gion-aruiha",
+		group: "aruiha_amatsusae",
+		area: "京都",
+		actor: {
+			handle: "gion_aruiha",
+			kind: "space",
+			name: "祇園 或いは、「 」",
+			address: "京都府京都市東山区林下町422 円山ビル5階",
+			summary: "スナックとサロンと保健室と図書室とアカデミアの間。",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/gion-aruiha.jpg",
+			xHandle: "gion_aruiha",
+			icon: "/sources/gion-aruiha-icon.png",
+		},
+		role: "space",
+	},
 ];
