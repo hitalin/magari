@@ -16,7 +16,11 @@ export default defineConfig({
 			// dev の bindings（D1・R2）は本物の wrangler.jsonc から読む。adapter 用の設定には無いため
 			adapter: adapter({
 				config: "wrangler.adapter.jsonc",
-				platformProxy: { configPath: "wrangler.jsonc" },
+				// CI は Cloudflare にログインしていないので、本物につなぐ binding（Workers AI）はつながない。つなごうとすると起動で止まる
+				platformProxy: {
+					configPath: "wrangler.jsonc",
+					remoteBindings: !process.env.CI,
+				},
 			}),
 			// 読み込んでよい先を縛る。スクリプトは自サイトのファイルと、SvelteKit が吐くインライン（ハッシュで許す）だけ。
 			// nonce にしないのは、公開ページを CDN に載せても同じ HTML を配れるようにするため。
