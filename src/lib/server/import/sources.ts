@@ -803,8 +803,8 @@ export const SOURCES: Source[] = [
 			summary:
 				"京都大学の近くにあるオープンシェアハウス。どなたでも歓迎します。宿泊もできます。",
 			url: "https://kyotosakurasou.wixsite.com/skr-kyoto",
-			// X のヘッダー画像を取れなかったので、バナーにも X のアイコンを使う
-			photo: "/sources/sakurasou-icon.jpg",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/sakurasou.jpg",
 			xHandle: "sakurasou_kyoto",
 			instagram: "sakurasoukyoto",
 			icon: "/sources/sakurasou-icon.jpg",
