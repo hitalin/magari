@@ -1,4 +1,14 @@
-import { and, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import {
+	and,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	notInArray,
+	or,
+} from "drizzle-orm";
 import { RRule } from "rrule";
 import { statusAfterEdit } from "#lib/event-form.ts";
 import type { FlyerLook } from "#lib/flyer.ts";
@@ -287,6 +297,26 @@ export async function flyerInUse(db: Db, coverKey: string): Promise<boolean> {
 		.select({ id: events.id })
 		.from(events)
 		.where(eq(events.coverKey, coverKey))
+		.limit(1);
+	return !!row;
+}
+
+// ids のほかにも、同じフライヤー（R2 の同じキー）を使っている会があるか。
+// あるなら、ids の会の画像を 1 枚ずつ替えるときに、元の 1 組には触らない（flyers.ts の saveFlyerKeys）
+export async function flyerSharedBeyond(
+	db: Db,
+	coverKey: string,
+	ids: string[],
+): Promise<boolean> {
+	const [row] = await db
+		.select({ id: events.id })
+		.from(events)
+		.where(
+			and(
+				eq(events.coverKey, coverKey),
+				notInArray(events.id, ids.slice(0, 90)),
+			),
+		)
 		.limit(1);
 	return !!row;
 }

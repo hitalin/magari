@@ -429,6 +429,58 @@ check("下書きは本人にだけ見え、キャッシュに載らない", asyn
 	assert.equal(cacheControl(page), "private, no-store");
 });
 
+check("フライヤーは 4 枚まで足せて、1 枚ずつ消して並べ替えられる", async () => {
+	const edit = "/e/smk2345678/edit";
+	const flyers = async () => {
+		const ev = await json("/api/events/smk2345678", { cookie: SESSION });
+		return [ev.flyerUrl, ...(ev.moreFlyerUrls ?? [])].filter(Boolean);
+	};
+	const upload = (name) => {
+		const body = new FormData();
+		body.set("flyer", new File([name], name, { type: "image/png" }));
+		return get(`${edit}?/flyer`, {
+			method: "POST",
+			cookie: SESSION,
+			headers: { origin: BASE },
+			body,
+		});
+	};
+	const key = (url) => url.replace("/i/", "");
+	const bodyOf = async (url) => (await get(url)).text();
+	for (const name of ["a.png", "b.png", "c.png", "d.png"])
+		assert.equal((await upload(name)).status, 200, name);
+	const four = await flyers();
+	assert.equal(four.length, 4);
+	assert.deepEqual(await Promise.all(four.map(bodyOf)), [
+		"a.png",
+		"b.png",
+		"c.png",
+		"d.png",
+	]);
+	// 5 枚目は受け取らない
+	assert.equal((await upload("e.png")).status, 400);
+	// 2 枚目を前へ。1 枚目（壁と共有の画像）が入れ替わる
+	await post(`${edit}?/moveFlyer`, { forward: key(four[1]) });
+	assert.deepEqual(await flyers(), [four[1], four[0], four[2], four[3]]);
+	// 1 枚目を消すと、次の 1 枚が 1 枚目になる。消した画像は R2 からも消える
+	await post(`${edit}?/removeOneFlyer`, { key: key(four[1]) });
+	assert.deepEqual(await flyers(), [four[0], four[2], four[3]]);
+	assert.equal((await get(four[1])).status, 404);
+	await post(`${edit}?/removeOneFlyer`, { key: key(four[2]) });
+	assert.deepEqual(await flyers(), [four[0], four[3]]);
+	assert.equal(await bodyOf(four[3]), "d.png");
+	// 編集画面には、1 枚ずつ消すボタンが出る
+	assert.match(
+		await (await get(edit, { cookie: SESSION })).text(),
+		/\?\/removeOneFlyer/,
+	);
+	// 自動のビラに戻すと、残りもまとめて消える
+	await post(`${edit}?/removeFlyer`, {});
+	assert.deepEqual(await flyers(), []);
+	assert.equal((await get(four[0])).status, 404);
+	assert.equal((await get(four[3])).status, 404);
+});
+
 check("「この先の回もまとめて直す」は、先の回すべてに効く", async () => {
 	const res = await post(`/e/${first}/edit?/save`, {
 		title: "煙の会 改",
@@ -1123,7 +1175,7 @@ check(
 	async () => {
 		const note = "https://misskey.invalid/notes/abcdefgh12";
 		const replace = (id, url, cookie) =>
-			post(`/e/${id}/url`, { url }, { cookie });
+			post(`/e/${id}/url?/save`, { url }, { cookie });
 		const urlOf = async (id) => (await json(`/api/events/${id}`)).url;
 		// 関係のない人と、よその店の管理者は替えられない
 		assert.equal(

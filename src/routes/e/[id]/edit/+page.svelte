@@ -23,6 +23,7 @@ const flyer = $derived({
 });
 // ハコが載せたほかの人の会は、フライヤーの画像・主催・壁を持たない
 const others = $derived(data.postedBySpace);
+const images = $derived(data.flyer.images);
 // 描いた絵は、選んだ画像と同じ口から上げる
 let fileInput = $state<HTMLInputElement>();
 function drawn(file: File) {
@@ -65,15 +66,36 @@ function drawn(file: File) {
 					<p class="mt-4 text-center"><button type="submit" class="btn btn-sm">このビラにする</button></p>
 				</form>
 			{/if}
+			<!-- 何枚かあれば、1 枚ずつ消せる（ほかの人の会でも）。並べ替えは本人の会だけ。1 枚目が、壁と共有の画像になる -->
+			{#if images.length > 1}
+				<form method="POST" class="mt-6">
+					<ul class="flex flex-wrap items-end gap-4">
+						{#each images as f, i (f.key)}
+							<li class="w-[8rem]">
+								<img src={f.url} alt="今のフライヤー {i + 1} 枚目" class="mb-2 w-full border border-line" />
+								<div class="flex flex-wrap items-center gap-1">
+									{#if !others}
+										<button type="submit" formaction="?/moveFlyer" name="forward" value={f.key} class="btn btn-sm" disabled={i === 0} aria-label="{i + 1} 枚目を前へ">←</button>
+										<button type="submit" formaction="?/moveFlyer" name="back" value={f.key} class="btn btn-sm" disabled={i === images.length - 1} aria-label="{i + 1} 枚目を後ろへ">→</button>
+									{/if}
+									<button type="submit" formaction="?/removeOneFlyer" name="key" value={f.key} class="btn btn-sm">消す</button>
+								</div>
+							</li>
+						{/each}
+					</ul>
+					{@render following()}
+				</form>
+			{/if}
 			<!-- ほかの人の会は、画像を上げられない（告知のポストに付いた画像だけ）。自動のビラへは戻せる -->
 			<div class="mt-6">
-				{#if !others}
+				{#if !others && images.length < data.flyer.max}
 				<form method="POST" action="?/flyer" enctype="multipart/form-data">
 					<div class="flex items-center gap-2">
 						<input type="file" name="flyer" accept="image/jpeg,image/png,image/webp" required bind:this={fileInput} class="input min-w-0 flex-1 text-sm" />
-						<button type="submit" class="btn btn-sm shrink-0">{data.flyer.url ? '差し替える' : '上げる'}</button>
+						<button type="submit" class="btn btn-sm shrink-0">{data.flyer.url ? '足す' : '上げる'}</button>
 					</div>
 					{@render following()}
+					<p class="mt-2 text-xs text-dim">{data.flyer.max} 枚まで。1 枚目が、壁と共有の画像になります。</p>
 				</form>
 				{/if}
 				{#if data.flyer.url}

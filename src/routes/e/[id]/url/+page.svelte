@@ -22,7 +22,7 @@ let { data, form }: PageProps = $props();
 	{#if data.imported}<p class="mt-3 break-all text-xs text-dim">予定表から拾った URL: {data.imported}</p>{/if}
 
 
-	<form method="POST" class="mt-8 space-y-4 border-t border-line pt-6">
+	<form method="POST" action="?/save" class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<label class="block text-sm">
 			<span class="text-muted">告知の URL（空にすると、予定表から拾った URL に戻ります）</span>
@@ -30,4 +30,20 @@ let { data, form }: PageProps = $props();
 		</label>
 		<button type="submit" class="btn btn-primary">保存</button>
 	</form>
+
+	{#if data.flyers.length}
+		<form method="POST" action="?/removeFlyer" class="mt-8 border-t border-line pt-6">
+			<h2 class="section-sub">フライヤー</h2>
+			<p class="mt-3 mb-4 text-sm text-muted">告知のポストから写した画像です。この会と関係のない画像は、1 枚ずつ消せます（消した画像は戻せません。写し直すには、告知の URL を保存し直します）。</p>
+			{#if form && 'removed' in form}<p class="mb-4 notice notice-done" role="status">消しました。</p>{/if}
+			<ul class="flex flex-wrap items-end gap-4">
+				{#each data.flyers as f, i (f.key)}
+					<li class="w-[8rem]">
+						<img src={f.url} alt="今のフライヤー {i + 1} 枚目" class="mb-2 w-full border border-line" />
+						<button type="submit" name="key" value={f.key} class="btn btn-sm">消す</button>
+					</li>
+				{/each}
+			</ul>
+		</form>
+	{/if}
 </section>

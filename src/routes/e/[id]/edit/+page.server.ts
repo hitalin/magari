@@ -22,6 +22,7 @@ import { warmCard } from "#lib/server/card.ts";
 import { eventSeries } from "#lib/server/db/schema.ts";
 import { toFormValues } from "#lib/server/event-values.ts";
 import { checkFlyer, putFlyer } from "#lib/server/flyer-upload.ts";
+import { flyerKeys, saveFlyerKeys } from "#lib/server/flyers.ts";
 import { overpaint, setWallOpen } from "#lib/server/graffiti.ts";
 import {
 	addEventHost,
@@ -38,10 +39,11 @@ import {
 } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import { notifySpace } from "#lib/server/notify.ts";
-import { putPostFlyer } from "#lib/server/post-flyer.ts";
+import { MAX_POST_FLYERS, putPostFlyer } from "#lib/server/post-flyer.ts";
 import {
 	deleteFollowing,
 	flyerInUse,
+	flyerSharedBeyond,
 	flyerTargets,
 	leaveSeries,
 	setFlyerFor,
@@ -107,6 +109,27 @@ async function dropFlyer(locals: App.Locals, key: string | null) {
 		await deleteMedia(env.MEDIA, key);
 }
 
+// フライヤーを 1 枚ずつ足す・消す・並べ替える。old は今の並び、keys は替えたあとの並び
+async function changeFlyers(
+	locals: App.Locals,
+	ev: Awaited<ReturnType<typeof editable>>,
+	form: FormData,
+	old: string[],
+	keys: string[],
+) {
+	const targets = await scope(locals, ev, form);
+	const ids = targets.map((t) => t.id);
+	// 替えない回（繰り返しの前の回や、この回だけを替えるときのほかの回）も同じ画像を使っているか
+	const shared =
+		!!ev.coverKey && (await flyerSharedBeyond(locals.db, ev.coverKey, ids));
+	const cover = await saveFlyerKeys(env.MEDIA, ev.id, old, keys, shared);
+	await setFlyerFor(locals.db, ids, cover);
+	// この先の回が別の画像を持っていたら、それは 1 組ごと外す
+	for (const other of new Set(targets.map((t) => t.coverKey)))
+		if (other !== ev.coverKey && other !== cover)
+			await dropFlyer(locals, other);
+}
+
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const ev = await editable(locals, params.id);
 	const { variant, color } = flyerStyle(
@@ -142,6 +165,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		// フライヤーの見本（上げた画像か、自動のビラの材料）
 		flyer: {
 			url: mediaUrl(ev.coverKey),
+			// 上げた画像（告知のポストから写したものも）を、貼る順に。1 枚ずつ消せる
+			images: (await flyerKeys(env.MEDIA, ev.coverKey)).map((key) => ({
+				key,
+				url: `/i/${key}`,
+			})),
+			max: MAX_POST_FLYERS,
 			look: { variant, color },
 			title: ev.title,
 			startsAt: ev.startsAt.toISOString(),
@@ -153,7 +182,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 };
 
 export const actions: Actions = {
-	// フライヤーを上げる。自動のビラと入れ替わり、X で共有したときの画像にもなる
+	// フライヤーを 1 枚足す。1 枚目は自動のビラと入れ替わり、X で共有したときの画像にもなる
 	flyer: async ({ request, locals, params, url }) => {
 		const ev = await editable(locals, params.id);
 		// 主催の画像を、主催の許しなく載せない
@@ -167,20 +196,51 @@ export const actions: Actions = {
 			return fail(400, { flyerError: "画像を選んでください" });
 		const flyerError = checkFlyer(file);
 		if (flyerError) return fail(400, { flyerError });
-		const targets = await scope(locals, ev, form);
+		const old = await flyerKeys(env.MEDIA, ev.coverKey);
+		if (old.length >= MAX_POST_FLYERS)
+			return fail(400, {
+				flyerError: `貼れるのは ${MAX_POST_FLYERS} 枚まで。どれかを消してから足してください`,
+			});
 		const key = await putFlyer(
 			env.MEDIA,
 			ev.id,
 			file,
 			await imageSize(env.IMAGES, file),
 		);
-		await setFlyerFor(
-			locals.db,
-			targets.map((t) => t.id),
-			key,
-		);
-		for (const old of new Set(targets.map((t) => t.coverKey)))
-			await dropFlyer(locals, old);
+		await changeFlyers(locals, ev, form, old, [...old, key]);
+		warmCard(locals.db, ev.id, url.origin);
+		return { flyerSaved: true };
+	},
+	// フライヤーを 1 枚消す。ほかの人の会でも消せる（告知のポストから写した、関係のない画像を外す）
+	removeOneFlyer: async ({ request, locals, params, url }) => {
+		const ev = await editable(locals, params.id);
+		const form = await request.formData();
+		const key = String(form.get("key") ?? "");
+		const old = await flyerKeys(env.MEDIA, ev.coverKey);
+		if (old.includes(key))
+			await changeFlyers(
+				locals,
+				ev,
+				form,
+				old,
+				old.filter((k) => k !== key),
+			);
+		warmCard(locals.db, ev.id, url.origin);
+		return { flyerSaved: true };
+	},
+	// フライヤーを 1 つ前へ（back なら後ろへ）。1 枚目が、壁と共有の画像になる
+	moveFlyer: async ({ request, locals, params, url }) => {
+		const ev = await editable(locals, params.id);
+		const form = await request.formData();
+		const back = form.get("back");
+		const keys = await flyerKeys(env.MEDIA, ev.coverKey);
+		const from = keys.indexOf(String(back ?? form.get("forward") ?? ""));
+		const to = back === null ? from - 1 : from + 1;
+		if (from >= 0 && to >= 0 && to < keys.length) {
+			const moved = [...keys];
+			[moved[from], moved[to]] = [moved[to], moved[from]];
+			await changeFlyers(locals, ev, form, keys, moved);
+		}
 		warmCard(locals.db, ev.id, url.origin);
 		return { flyerSaved: true };
 	},

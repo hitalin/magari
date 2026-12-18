@@ -3,9 +3,11 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { warmCard } from "#lib/server/card.ts";
 import { events } from "#lib/server/db/schema.ts";
+import { flyerKeys, saveFlyerKeys } from "#lib/server/flyers.ts";
 import { listManagedActorIds, requireLogin } from "#lib/server/me.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { putPostFlyer } from "#lib/server/post-flyer.ts";
+import { flyerSharedBeyond } from "#lib/server/series.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // 写した会の告知の URL を差し替えられるのは、その会のハコの管理者と運営者だけ。
@@ -50,12 +52,20 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		// 予定表から拾った URL と、差し替えた URL
 		imported: ev.url,
 		override: ev.urlOverride,
+		// 告知のポストから写したフライヤーを、貼る順に。1 枚ずつ消せる。
+		// 運営者が手で載せた会（/manual）のフライヤーは sources.ts のものなので、出さない
+		flyers: ev.source.endsWith("/manual")
+			? []
+			: (await flyerKeys(env.MEDIA, ev.coverKey)).map((key) => ({
+					key,
+					url: `/i/${key}`,
+				})),
 	};
 };
 
 export const actions: Actions = {
 	// 空で保存すると、予定表から拾った URL に戻る
-	default: async ({ request, locals, params, url: here }) => {
+	save: async ({ request, locals, params, url: here }) => {
 		const ev = await replaceable(locals, params.id);
 		const url = String((await request.formData()).get("url") ?? "").trim();
 		if (url && !/^https?:\/\/\S+$/.test(url))
@@ -86,5 +96,27 @@ export const actions: Actions = {
 			await deleteMedia(env.MEDIA, ev.coverKey);
 		warmCard(locals.db, params.id, here.origin);
 		redirect(303, `/e/${params.id}`);
+	},
+	// 写したフライヤーを 1 枚消す（告知のポストに付いていた、関係のない画像を外す）。足すことはできない。
+	// 写そうとした URL の控え（flyer_url）は残るので、次の取り込みが写し直すことはない
+	removeFlyer: async ({ request, locals, params, url: here }) => {
+		const ev = await replaceable(locals, params.id);
+		const key = String((await request.formData()).get("key") ?? "");
+		const old = await flyerKeys(env.MEDIA, ev.coverKey);
+		if (!ev.coverKey || !old.includes(key) || ev.source.endsWith("/manual"))
+			return fail(400, { error: "その画像は消せません" });
+		const coverKey = await saveFlyerKeys(
+			env.MEDIA,
+			params.id,
+			old,
+			old.filter((k) => k !== key),
+			await flyerSharedBeyond(locals.db, ev.coverKey, [params.id]),
+		);
+		await locals.db
+			.update(events)
+			.set({ coverKey })
+			.where(eq(events.id, params.id));
+		warmCard(locals.db, params.id, here.origin);
+		return { removed: true };
 	},
 };
