@@ -688,4 +688,21 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// フルーツ×ウイスキーBar かみな秋葉原。招待制で、場所は公開していない。公式サイトも公開の予定表も無いので、会は写さない。中身は店の X のプロフィールから
+	{
+		id: "kamina-akihabara",
+		area: "東京",
+		actor: {
+			handle: "hermit_crab58",
+			kind: "space",
+			name: "フルーツ×ウイスキーBar かみな秋葉原【招待制】",
+			address: "非公開",
+			summary:
+				"招待制のフルーツ×ウイスキーBar。23時30分〜朝5時、火曜定休。相互フォローの方のみ、DM で予約。",
+			xHandle: "hermit_crab58",
+			// X のアイコン（ヘッダー画像は無い）
+			icon: "/sources/kamina-akihabara-icon.jpg",
+		},
+		role: "space",
+	},
 ];
