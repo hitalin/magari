@@ -717,8 +717,8 @@ export const SOURCES: Source[] = [
 			summary:
 				"招待制のフルーツ×ウイスキーBar。23時30分〜朝5時、火曜定休。相互フォローの方のみ、DM で予約。",
 			xHandle: "hermit_crab58",
-			// X にヘッダー画像が無いので、バナーは池袋店のヘッダー画像を使う。アイコンは X のもの
-			photo: "/sources/kamina-ikebukuro.jpg",
+			// X にヘッダー画像が無いので、バナーにも X のアイコンを使う
+			photo: "/sources/kamina-akihabara-icon.jpg",
 			icon: "/sources/kamina-akihabara-icon.jpg",
 		},
 		role: "space",
