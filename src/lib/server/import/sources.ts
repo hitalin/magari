@@ -790,8 +790,8 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
-	// オープンシェアハウス サクラ荘。公式サイトも公開の予定表も無いので、会は写さない。中身は X のプロフィールから。
-	// 人の住むシェアハウスで、住所は公開されていない
+	// オープンシェアハウス サクラ荘。公開の予定表は無いので、会は写さない。中身は公式サイトの「コンセプト」から。
+	// 人の住むシェアハウスで、公式サイトにも番地は無い（「百万遍から東」などの書き方だけ）
 	{
 		id: "sakurasou",
 		area: "京都",
@@ -801,10 +801,12 @@ export const SOURCES: Source[] = [
 			name: "サクラ荘",
 			address: "非公開",
 			summary:
-				"京都で拡大中のオープンシェアハウス。現在三軒展開中。シェアハウス・ルームシェアを始めたい方の相談も受け付けます。",
+				"京都大学の近くにあるオープンシェアハウス。どなたでも歓迎します。宿泊もできます。",
+			url: "https://kyotosakurasou.wixsite.com/skr-kyoto",
 			// X のヘッダー画像を取れなかったので、バナーにも X のアイコンを使う
 			photo: "/sources/sakurasou-icon.jpg",
 			xHandle: "sakurasou_kyoto",
+			instagram: "sakurasoukyoto",
 			icon: "/sources/sakurasou-icon.jpg",
 		},
 		role: "space",
