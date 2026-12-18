@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageOk, overspent, retractPlan } from "./digest-send";
+import { imageOk, overspent, postUrl, retractPlan } from "./digest-send";
 
 describe("overspent", () => {
 	it("減り方が、投稿の本数ぶん + 余裕の中なら false", () => {
@@ -68,5 +68,16 @@ describe("retractPlan", () => {
 			"2026-12-12",
 		]);
 		expect(plan.unsure.map((p) => p.day)).toEqual(["2026-12-11", "2026-12-10"]);
+	});
+});
+
+describe("postUrl", () => {
+	it("出した投稿を開ける URL（運営への知らせに付ける）", () => {
+		expect(postUrl("x", null, "123")).toBe(
+			"https://x.com/magari_cc/status/123",
+		);
+		expect(postUrl("misskey", "yami.ski", "abc")).toBe(
+			"https://yami.ski/notes/abc",
+		);
 	});
 });

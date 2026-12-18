@@ -82,6 +82,16 @@ export function retractPlan(posts: Post[], eventIds: string[]) {
 
 export type Channel = "x" | "misskey";
 
+// 出した投稿を開ける URL。運営への知らせに付けて、何が出たかをすぐ見られるようにする
+export const postUrl = (
+	channel: Channel,
+	host: string | null,
+	id: string,
+): string =>
+	channel === "x"
+		? `https://x.com/${X_ACCOUNT}/status/${id}`
+		: `https://${host}/notes/${id}`;
+
 export const getChannel = async (db: Db, channel: Channel = "x") =>
 	(
 		await db
@@ -229,6 +239,7 @@ export async function sendDigest(
 	}
 
 	let sent = 0;
+	const urls: string[] = [];
 	let uploaded = 0;
 	let checked = false;
 	let stopped = "";
@@ -301,8 +312,11 @@ export async function sendDigest(
 		if (left.length < draft.eventIds.length) {
 			if (await api.remove(token, res.id))
 				await db.update(botPosts).set({ state: "deleted" }).where(mine);
-			else notes.push(`消えた会を載せた投稿を消せません: ${res.id}`);
-		}
+			else
+				notes.push(
+					`消えた会を載せた投稿を消せません: ${postUrl("x", null, res.id)}`,
+				);
+		} else urls.push(postUrl("x", null, res.id));
 
 		// 画像を付けた最初の 1 本で、料金を確かめる
 		if (mediaIds.length && !checked && X_POST_BEARER && before !== null) {
@@ -335,6 +349,7 @@ export async function sendDigest(
 			`${day} ${sent}/${drafts.length} 本を投稿（画像 ${uploaded} 枚、残高 ${before === null ? "読めず" : `$${before}`}）`,
 			...(stopped ? [stopped] : []),
 			...notes,
+			...urls,
 		].join("\n"),
 	);
 }
@@ -425,9 +440,13 @@ export async function sendMisskeyDigest(
 				`${day} 消えた会が載っていたので、出したノートを消しました${tail}`,
 			);
 		}
-		return done(`${day} 消えた会を載せたノートを消せません: ${res.id}${tail}`);
+		return done(
+			`${day} 消えた会を載せたノートを消せません: ${postUrl("misskey", channel.host, res.id)}${tail}`,
+		);
 	}
-	return done(`${day} ${draft.eventIds.length} 件を 1 本で投稿${tail}`);
+	return done(
+		`${day} ${draft.eventIds.length} 件を 1 本で投稿${tail}\n${postUrl("misskey", channel.host, res.id)}`,
+	);
 }
 
 // 掲載をやめた人の会を載せた投稿を、X と Misskey からも消す。止めている間（paused）も動く
