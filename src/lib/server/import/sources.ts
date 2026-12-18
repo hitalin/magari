@@ -782,8 +782,8 @@ export const SOURCES: Source[] = [
 			address: "大阪府大阪市都島区都島本通2-8-10",
 			summary:
 				"谷町線 都島駅 2号出口から徒歩3分。19時〜25時（月曜のみ24時まで）、定休日なし。飲食物持ち込み可、Wi-Fi・電源あり。",
-			// X にヘッダー画像が無いので、バナーにも X のアイコンを使う
-			photo: "/sources/shisha-sangama-icon.jpg",
+			// X のヘッダー画像とアイコン
+			photo: "/sources/shisha-sangama.jpg",
 			xHandle: "shisha_sangama",
 			instagram: "shisha_sangama",
 			icon: "/sources/shisha-sangama-icon.jpg",
