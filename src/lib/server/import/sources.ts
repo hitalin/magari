@@ -696,6 +696,8 @@ export const SOURCES: Source[] = [
 			kind: "group",
 			name: "かみな",
 			summary: "",
+			// かみな秋葉原の X のポスト（2026-09-28）の店の写真
+			photo: "/sources/kamina.jpg",
 			// かみな秋葉原の X のアイコン
 			icon: "/sources/kamina-akihabara-icon.jpg",
 		},
