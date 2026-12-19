@@ -47,8 +47,6 @@
 
 	--spacing-header: 64px;
 	--container-content: 56rem;
-	/* 会の流れを読むページ（みんなの一覧、プロフィール）の幅。X のタイムラインの列（600px）と同じくらい */
-	--container-feed: 40rem;
 }
 
 :root {
