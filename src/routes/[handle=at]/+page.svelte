@@ -239,8 +239,8 @@ async function printPoster(i: number) {
 <header class="profile-card mt-6 mb-8 p-5 sm:p-6">
 	<!-- 名刺の部分は X や Misskey のプロフィールと同じ並び: カードの上辺いっぱいにバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID。
 	     写真が無ければ、同じ高さの段ボールの帯。顔の縁取りも段ボール -->
-	<div class="kraft -mx-5 -mt-5 aspect-[3/1] overflow-hidden sm:-mx-6 sm:-mt-6">
-		{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" />{/if}
+	<div class="kraft relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
+		{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" /><span class="profile-fade"></span>{/if}
 	</div>
 	<div class="flex items-start justify-between gap-3">
 		<div class="kraft relative -mt-10 shrink-0 rounded-full p-1 sm:-mt-14">
