@@ -19,7 +19,7 @@ let {
 	collapse?: boolean;
 	// デスクトップでの列の数（狭い画面は幅に入るだけ）
 	columns?: number;
-	// プロフィールのタブでは、X や Misskey のメディア欄のように、傾けずテープも貼らず、同じ大きさの升に詰めて並べる
+	// X や Misskey のメディア欄のように、傾けずテープも貼らず、同じ大きさの升に詰めて並べる
 	tiles?: boolean;
 } = $props();
 

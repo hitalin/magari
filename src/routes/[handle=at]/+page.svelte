@@ -284,6 +284,11 @@ async function printPoster(i: number) {
 		{/each}
 		{#if actor.kind === 'space' && !actor.address}<a href={reviewsUrl} class="chip" rel="noopener">Google マップの口コミ ›</a>{/if}
 	</div>
+	<!-- X のフォロー数の行にあたる所。これからの間の数と、予定表の購読 -->
+	<p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+		<span><span class="font-bold tabular-nums text-text">{upcoming.length}</span> これからの間</span>
+		<a href="webcal://{page.url.host}/@{actor.handle}/feed.ics" class="more">カレンダーで購読</a>
+	</p>
 	{#if actor.facilities.length}
 		<div class="pills mt-3">
 			{#each actor.facilities as f (f)}<span class="chip chip-plain">{f}</span>{/each}
@@ -394,16 +399,16 @@ async function printPoster(i: number) {
 {/if}
 
 <!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。
-     タブは X や Misskey のプロフィールと同じ: 幅いっぱいに等分して、選んでいるタブの下に線を一本（.profile-tabs） -->
-<nav class="profile-tabs mb-6" aria-label="見せ方">
+     タブは X や Misskey のプロフィールと同じ: 幅いっぱいに等分して、選んでいるタブの下に線を一本（.tabs。みんなの一覧の EventViews と同じ） -->
+<nav class="tabs mb-6" aria-label="見せ方">
 	{#each tabs as t (t.id)}
 		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
 	{/each}
 </nav>
 {#if tab === 'wall'}<div class="mb-6 flex justify-end"><FlyerFilter /></div>{/if}
 
-<!-- タブの中身も X や Misskey に寄せる（.profile-feed）: 一覧は罫線で区切った 1 枚の流れ、フライヤーは升に詰めたメディア欄 -->
-<div class="profile-feed">
+<!-- タブの中身も X や Misskey に寄せる: 一覧は日ごとに罫線で区切った 1 枚の流れ、フライヤーは升に詰めたメディア欄。.feed は中の道具（ボタン）を丸くする -->
+<div class="feed">
 {#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
 	<section class="mb-12" aria-label="間取り">
@@ -451,14 +456,9 @@ async function printPoster(i: number) {
 		{/if}
 	</section>
 {:else}
+	<!-- 見出しは置かない（X や Misskey のタイムラインと同じ。件数と購読は名刺のカードにある）。読み上げにだけ残す -->
 	<section class="mb-12">
-	<div class="section-head">
-		<h2 class="section-title">これからの間</h2>
-		<span class="flex items-center gap-3">
-			<a href="webcal://{page.url.host}/@{actor.handle}/feed.ics" class="more text-sm">カレンダーで購読</a>
-			<span class="chip">{upcoming.length} 間</span>
-		</span>
-	</div>
+	<h2 class="sr-only">これからの間</h2>
 
 	{#if upcoming.length === 0}
 		<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
@@ -469,11 +469,9 @@ async function printPoster(i: number) {
 	<!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->
 	{#if data.past.length}
 		<section class="mb-12">
-			<div class="section-head">
-				<h2 class="section-title">これまでの間</h2>
-				{#if data.morePast}<a href="/@{actor.handle}/past" class="more">すべて見る ›</a>{/if}
-			</div>
+			<h2 class="sr-only">これまでの間</h2>
 			<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
+			{#if data.morePast}<p class="text-right text-sm"><a href="/@{actor.handle}/past" class="more">これまでの間をすべて見る ›</a></p>{/if}
 		</section>
 	{/if}
 {/if}

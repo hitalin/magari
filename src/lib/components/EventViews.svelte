@@ -5,7 +5,7 @@ import { faceSrc } from "#lib/media.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import { page } from "$app/state";
 
-// children: その見せ方だけのボタン（壁の絞り込みなど）。切り替えと同じ行の右に置く
+// children: その見せ方だけのボタン（壁の絞り込みなど）。切り替えの下の行の右に置く
 let { children }: { children?: Snippet } = $props();
 
 // イベントの見せ方の切り替え。一覧・フライヤー・カレンダーは同じイベントの別の見せ方で、それぞれ URL を持つ。
@@ -35,14 +35,15 @@ const current = $derived(tags.find((t) => t.handle === group));
 		{/each}
 	</nav>
 {/if}
-<!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。ひとつの枠に並べ、いまいる所だけ面を一段明るくする -->
-<div class="mt-5 mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-<nav class="views" aria-label="見せ方">
+<!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。X や Misskey のタブと同じく、幅いっぱいに等分して、いまいる所の下に線を一本（.tabs）。
+     その見せ方だけのボタンは、タブの下の行の右に置く（何も無ければ行ごと消す） -->
+<nav class="tabs mt-5 mb-6" aria-label="見せ方">
 	{#each views as v (v.href)}
 		{@const active = page.url.pathname.startsWith(v.href)}
 		<a href={tagHref(v.href, group)} aria-current={active ? 'page' : undefined}>{v.label}</a>
 	{/each}
 </nav>
+<div class="feed mb-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 [&:not(:has(*))]:hidden">
 {@render children?.()}
 </div>
 {#if group}
