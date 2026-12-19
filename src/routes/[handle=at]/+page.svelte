@@ -136,10 +136,7 @@ const hasAccess = $derived(
 );
 // 管理者のいないハコ・団体は、店や団体の公式ページではない。名前とリンクと店の写真だけを出す（アイコンと紹介文はサーバーが落とす）
 const unofficial = $derived(actor.kind !== "person" && !actor.hasManager);
-// ハコはバナーを出さず、丸いアイコンだけにする。X アイコンが無ければ写真を丸く切り抜く
-const icon = $derived(
-	actor.avatarUrl ?? (actor.kind === "space" ? actor.headerUrl : null),
-);
+const space = $derived(actor.kind === "space");
 // 都道府県から書いた住所。Google マップで場所を特定しやすくする
 const address = $derived(fullAddress(actor.region, actor.address));
 const mapUrl = $derived(
@@ -240,25 +237,23 @@ async function printPoster(i: number) {
 </svelte:head>
 
 <!-- ハコ（箱）のページは段ボールの看板。上から、名前、紹介、リンクと設備、アクセス、声のかけ方。列には分けない（中身の量で左右の釣り合いが崩れるため） -->
-<header class="{actor.kind === 'space' ? 'cardboard mt-6' : 'panel mt-4'} mb-8 p-5 sm:p-6">
+<header class="{space ? 'cardboard mt-6' : 'panel mt-4'} mb-8 p-5 sm:p-6">
 	<!-- 名刺の部分は X や Misskey のプロフィールと同じ並び: カードの上辺いっぱいにバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID。
-	     ハコはバナーを出さない（写真は丸い顔に使う）。写真の無い人・団体は、同じ高さの無地の帯 -->
-	{#if actor.kind !== 'space'}
-		<div class="-mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-[11px] bg-surface-2 sm:-mx-6 sm:-mt-6">
-			{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" />{/if}
-		</div>
-	{/if}
+	     人・団体・ハコとも同じ。写真が無ければ、同じ高さの無地の帯。段ボールは角を丸めず、帯と顔の縁取りも段ボールの色にする -->
+	<div class="-mx-5 -mt-5 aspect-[3/1] overflow-hidden sm:-mx-6 sm:-mt-6 {space ? 'bg-[rgb(42_30_19/0.18)]' : 'rounded-t-[11px] bg-surface-2'}">
+		{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" />{/if}
+	</div>
 	<div class="flex items-start justify-between gap-3">
 		<!-- バナーに重なる顔は、カードの地の色で縁取る -->
-		<div class="relative shrink-0 rounded-full {actor.kind === 'space' ? '' : '-mt-10 bg-surface p-1 sm:-mt-14'}">
-			{#if icon}
-				<Picture src={icon} alt="" sizes="7rem" class="h-20 w-20 rounded-full border border-line object-cover sm:h-28 sm:w-28" />
+		<div class="relative -mt-10 shrink-0 rounded-full p-1 sm:-mt-14 {space ? 'bg-[#c9a67a]' : 'bg-surface'}">
+			{#if actor.avatarUrl}
+				<Picture src={actor.avatarUrl} alt="" sizes="7rem" class="h-20 w-20 rounded-full border border-line object-cover sm:h-28 sm:w-28" />
 			{:else}
 				<span class="grid h-20 w-20 place-items-center rounded-full border border-line bg-accent-soft font-serif text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...actor.name][0]}</span>
 			{/if}
 		</div>
 		{#if canEdit || canEditAsOperator}
-			<div class="flex flex-wrap justify-end gap-2 {actor.kind === 'space' ? '' : 'mt-3'}">
+			<div class="mt-3 flex flex-wrap justify-end gap-2">
 				{#if canEdit}
 					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
 					<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
