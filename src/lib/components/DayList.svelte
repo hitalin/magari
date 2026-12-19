@@ -64,7 +64,7 @@ const days = $derived.by(() => {
 
 {#each days as day (day.key)}
 	<section class="day mb-10" id="d-{day.key}">
-		<svelte:element this={`h${level}`} class="day-rule mb-3">{#if todayLabel && day.key === today}{todayLabel}{:else}{day.label?.[1]}<span class="day-week">{day.label?.[2]}曜日</span>{/if}</svelte:element>
+		<svelte:element this={`h${level}`} class="day-rule mb-3">{#if todayLabel && day.key === today}{todayLabel}{:else}{day.label?.[1]}<span class="day-week">{day.label?.[2]}曜日</span>{/if}<span class="day-dash" aria-hidden="true"></span></svelte:element>
 		<div class="rule-list times">
 			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 				{#if item.kind === 'event'}
