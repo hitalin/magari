@@ -81,7 +81,6 @@ function formValues(actor: ManagedActor, linked?: LinkedSns): SpaceFormValues {
 		name: actor.name,
 		catch: actor.catch ?? "",
 		summary: actor.summary ?? "",
-		body: actor.body ?? "",
 		facilities: actor.facilities.join(", "),
 		floorPlan: actor.floorPlan ?? "",
 		address: actor.address ?? "",

@@ -29,6 +29,7 @@ import { actorJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { faceSrc } from "#lib/media.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
+import { lead } from "#lib/text.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
 import { vacantDays } from "#lib/vacancy.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
@@ -167,18 +168,12 @@ const tab = $derived(
 			? "plan"
 			: "timeline"),
 );
-// タブの下に続く節への目次
-const sections = $derived(
-	[actor.body && { id: "about", label: "紹介" }].filter(
-		(s): s is { id: string; label: string } => !!s,
-	),
-);
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
 const seats = $derived(planSeats(actor.rooms));
 // 間取りを立体で見ているか
 let solid = $state(false);
-const description = $derived(actor.catch ?? actor.summary ?? undefined);
+const description = $derived(actor.catch ?? lead(actor.summary) ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
 // 空いている日（管理者のいるハコが、出すと決めた曜日だけ）。HTML は全員に同じものを配るので、今日がいつかはブラウザで決める
@@ -266,7 +261,8 @@ async function printPoster(i: number) {
 		@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
 	</p>
 	{#if actor.catch}<p class="mt-3 font-serif text-lg text-accent-ink">{actor.catch}</p>{/if}
-	{#if actor.summary}<p class="mt-3 max-w-[34em] whitespace-pre-line">{actor.summary}</p>{/if}
+	<!-- 紹介（Bio）は 1 つだけ。短いひとことも、長い案内（## 見出し、- 箇条書き）も、名前の下のここに出す -->
+	{#if actor.summary}<div class="mt-3 max-w-[40em]"><Blocks text={actor.summary} /></div>{/if}
 	{#if unofficial}
 		<p class="mt-3 max-w-[34em] text-xs text-muted">
 			非公式のページです。運営者の方は<a href="/claim/{actor.handle}" class="underline underline-offset-2 hover:text-accent-ink">引き取り</a>か<a href="/takedown/{actor.handle}" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">取り下げ</a>ができます。
@@ -319,12 +315,6 @@ async function printPoster(i: number) {
 				<a href="/new?space={actor.handle}" class="chip">日が決まっていたら、ここでまがりする ›</a>
 			</div>
 		</div>
-	{/if}
-	<!-- ページ内の目次は、長くなるハコ・団体のページだけ。人のページは短いので出さない -->
-	{#if actor.kind !== 'person' && sections.length}
-		<nav class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="このページ">
-			{#each sections as s (s.id)}<a href="#{s.id}" class="hover:text-accent-ink">{s.label} ›</a>{/each}
-		</nav>
 	{/if}
 </header>
 
@@ -476,13 +466,6 @@ async function printPoster(i: number) {
 	{/if}
 {/if}
 </div>
-
-{#if actor.body}
-	<section id="about" class="mb-12 max-w-[40em] scroll-mt-20">
-		<div class="section-head"><h2 class="section-title">紹介</h2></div>
-		<Blocks text={actor.body} />
-	</section>
-{/if}
 
 {#if social.rest.length}
 	<section class="mb-12">

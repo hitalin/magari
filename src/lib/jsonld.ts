@@ -1,6 +1,7 @@
 // 検索エンジンに渡す構造化データ（schema.org の JSON-LD）。検索に載せるページにだけ書く。
 // 店の名前で検索した人に、検索結果の中で予定を見せてもらうため
 import { dayKey } from "./date";
+import { lead } from "./text";
 import type { ActorProfile, EventDetail } from "./types";
 
 type JsonLd = Record<string, unknown>;
@@ -67,7 +68,7 @@ export function actorJsonLd(a: ActorProfile, origin: string): JsonLd | null {
 					: "Place",
 		name: a.name,
 		url: `${origin}/@${a.handle}`,
-		description: a.catch ?? a.summary,
+		description: a.catch ?? lead(a.summary),
 		image: image?.startsWith("/") ? origin + image : image,
 		address: a.address,
 		sameAs: [

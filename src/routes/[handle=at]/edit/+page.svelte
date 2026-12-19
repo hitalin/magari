@@ -142,21 +142,17 @@ const KIND_WORD: Record<string, string> = {
 	<div class="section-head"><h2 class="section-sub">紹介</h2></div>
 	<form method="POST" action="?/profile" class="space-y-6">
 		{@render error('profile')}
-		<!-- 人のページは、名前・ひとこと・紹介文・リンクだけ。ハコ向けの欄（キャッチコピー・設備・アクセス）は出さない -->
+		<!-- 人のページは、名前・紹介・リンクだけ。ハコ向けの欄（キャッチコピー・設備・アクセス）は出さない -->
 		{#if person}
 			<Field label="名前"><input name="name" value={v.name} required maxlength="50" class="input" /></Field>
-			<Field label="ひとこと" hint="名前の下に出る自己紹介。何をしている人か、どんな会を開けるか"><textarea name="summary" rows="3" maxlength="200" class="input" placeholder="例: 月に一度、間借りでカレー屋をやっています。">{v.summary}</textarea></Field>
-			<Field label="紹介文" hint="長く書きたいときに。「## 見出し」「- 箇条書き」が使えます">
-				<textarea name="body" rows="6" class="input">{v.body}</textarea>
-			</Field>
+			<Field label="紹介" hint="名前の下に出る自己紹介。何をしている人か、どんな会を開けるか。長く書くときは「## 見出し」「- 箇条書き」が使えます"><textarea name="summary" rows="5" maxlength="10000" class="input" placeholder="例: 月に一度、間借りでカレー屋をやっています。">{v.summary}</textarea></Field>
 		{:else}
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Field label="名前"><input name="name" value={v.name} required maxlength="50" class="input" /></Field>
 			<Field label="キャッチコピー" hint="見出しの下に大きく出ます"><input name="catch" value={v.catch} maxlength="100" class="input" placeholder="例: 出会い、つながる、みんなのスタンド。" /></Field>
 		</div>
-		<Field label="ひとこと" hint="一覧や検索結果に出る短い説明"><input name="summary" value={v.summary} maxlength="200" class="input" /></Field>
-		<Field label="紹介文" hint="「## 見出し」「- 箇条書き」が使えます。コンセプト、使い方、利用の流れなど">
-			<textarea name="body" rows="12" class="input">{v.body}</textarea>
+		<Field label="紹介" hint="名前の下に出ます。最初の段落は、一覧や検索結果の短い説明にもなります。「## 見出し」「- 箇条書き」が使えます。コンセプト、使い方、利用の流れなど">
+			<textarea name="summary" rows="12" maxlength="10000" class="input">{v.summary}</textarea>
 		</Field>
 		<Field label="設備" hint="カンマ区切り。例: 厨房, 客席 8 席, Wi-Fi, 電源, 食器・調理器具, お酒あり">
 			<input name="facilities" value={v.facilities} class="input" />

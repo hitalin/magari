@@ -683,7 +683,6 @@ export async function getActorByHandle(
 			address: actors.address,
 			region: actors.region,
 			catch: actors.catch,
-			body: actors.body,
 			facilities: actors.facilities,
 			floorPlan: actors.floorPlan,
 			hours: actors.hours,

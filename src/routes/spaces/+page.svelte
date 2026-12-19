@@ -13,6 +13,7 @@ import { spaceText } from "#lib/search.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
 import { tagHref } from "#lib/tags.ts";
+import { lead } from "#lib/text.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -92,8 +93,8 @@ const words = (name: string) =>
 					<div class="flex-1 px-1 sm:px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
 						<div class="min-w-0">
 							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold text-balance [word-break:keep-all] [overflow-wrap:anywhere] group-hover:text-accent-ink">{#each words(s.name) as w, i (i)}{w}<wbr />{/each}</h2>
-							{#if s.catch ?? s.summary}
-								<p class="mt-1 line-clamp-1 text-meta leading-relaxed text-muted">{s.catch ?? s.summary}</p>
+							{#if s.catch ?? lead(s.summary)}
+								<p class="mt-1 line-clamp-1 text-meta leading-relaxed text-muted">{s.catch ?? lead(s.summary)}</p>
 							{/if}
 						</div>
 					</div>

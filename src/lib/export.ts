@@ -28,7 +28,6 @@ export function toExport(input: {
 			name: a.name,
 			summary: a.summary ?? null,
 			catch: a.catch ?? null,
-			body: a.body ?? null,
 			avatar: a.avatarUrl ?? null,
 			header: media(a.headerKey),
 			posters: ((a.posterKeys as string[] | undefined) ?? []).map(media),

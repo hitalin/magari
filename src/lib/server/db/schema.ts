@@ -30,6 +30,7 @@ export const actors = sqliteTable(
 		// person かつユーザー本人を表す Actor の場合に設定。登録時に自動作成する。
 		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
 		name: text("name").notNull(),
+		// 紹介（Bio）。短いひとことでも、長い案内でも、この 1 つに書く。簡易記法（## 見出し、- 箇条書き、空行で段落）
 		summary: text("summary"),
 		// 外部（X / Misskey）のアイコン URL。ログイン時に写す
 		avatarUrl: text("avatar_url"),
@@ -52,8 +53,6 @@ export const actors = sqliteTable(
 		region: text("region"),
 		// 場のホームページ相当（saki-stand.com の上位互換）
 		catch: text("catch"),
-		// 紹介文。簡易記法（## 見出し、- 箇条書き、空行で段落）
-		body: text("body"),
 		facilities: text("facilities", { mode: "json" })
 			.$type<string[]>()
 			.notNull()

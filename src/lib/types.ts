@@ -108,7 +108,6 @@ export type ActorProfile = ActorRef & {
 	region: string | null;
 	// 場のホームページ相当
 	catch: string | null;
-	body: string | null;
 	facilities: string[];
 	// 間取り（見取り図）。ハコの中の区画
 	rooms: Room[];

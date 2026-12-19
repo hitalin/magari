@@ -12,8 +12,7 @@ const tooLong = (label: string, s: string, max: number) =>
 export type SpaceFormValues = {
 	name: string;
 	catch: string;
-	summary: string;
-	body: string;
+	summary: string; // 紹介。簡易記法（## 見出し、- 箇条書き）
 	facilities: string; // カンマ・読点区切り
 	floorPlan: string; // 間取り（見取り図）の記法
 	address: string;
@@ -35,7 +34,6 @@ export const EMPTY_SPACE_FORM: SpaceFormValues = {
 	name: "",
 	catch: "",
 	summary: "",
-	body: "",
 	facilities: "",
 	floorPlan: "",
 	address: "",
@@ -57,7 +55,6 @@ export type ParsedSpace = {
 	name: string;
 	catch: string | null;
 	summary: string | null;
-	body: string | null;
 	facilities: string[];
 	floorPlan: string | null;
 	address: string | null;
@@ -131,8 +128,7 @@ export function parseSpaceForm(
 	const limits: [string, string, number][] = [
 		["名前", v.name, 50],
 		["キャッチコピー", v.catch, 100],
-		["ひとこと", v.summary, 200],
-		["紹介文", v.body, 10000],
+		["紹介", v.summary, 10000],
 		["住所", v.address, 200],
 		["都道府県", v.region, 10],
 		["アクセス", v.access, 300],
@@ -178,7 +174,6 @@ export function parseSpaceForm(
 			name: v.name,
 			catch: nullable(v.catch),
 			summary: nullable(v.summary),
-			body: nullable(v.body),
 			facilities,
 			floorPlan: nullable(v.floorPlan),
 			address: nullable(v.address),

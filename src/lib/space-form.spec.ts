@@ -123,4 +123,20 @@ describe("ここで開けるには", () => {
 		const r = parseSpaceForm({ ...EMPTY_SPACE_FORM, name: "カレー屋" });
 		expect(r.ok && r.values.openDays).toBeNull();
 	});
+	it("紹介は 1 つの欄（summary）に長く書ける。別の紹介文の欄は持たない", () => {
+		const r = parseSpaceForm({
+			...EMPTY_SPACE_FORM,
+			name: "カレー屋",
+			summary: "あ".repeat(10000),
+		});
+		expect(r.ok).toBe(true);
+		expect("body" in EMPTY_SPACE_FORM).toBe(false);
+		expect(
+			parseSpaceForm({
+				...EMPTY_SPACE_FORM,
+				name: "カレー屋",
+				summary: "あ".repeat(10001),
+			}).ok,
+		).toBe(false);
+	});
 });

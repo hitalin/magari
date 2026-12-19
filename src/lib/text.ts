@@ -33,3 +33,16 @@ export function parseBlocks(text: string | null | undefined): Block[] {
 	flush();
 	return blocks;
 }
+
+// 紹介の頭の 1 行。一覧や検索結果、meta description のような、短い説明の要る所に使う
+export function lead(text: string | null | undefined): string | null {
+	const first = parseBlocks(text)[0];
+	if (!first) return null;
+	const line =
+		first.type === "p"
+			? first.lines.join(" ")
+			: first.type === "h2"
+				? first.text
+				: first.items[0];
+	return [...line].slice(0, 200).join("") || null;
+}
