@@ -136,7 +136,7 @@ const hasAccess = $derived(
 );
 // 管理者のいないハコ・団体は、店や団体の公式ページではない。名前とリンクと店の写真だけを出す（アイコンと紹介文はサーバーが落とす）
 const unofficial = $derived(actor.kind !== "person" && !actor.hasManager);
-// ハコはバナーを出さず、人のプロフィールと同じく丸いアイコンにする。X アイコンが無ければ写真を丸く切り抜く
+// ハコはバナーを出さず、丸いアイコンだけにする。X アイコンが無ければ写真を丸く切り抜く
 const icon = $derived(
 	actor.avatarUrl ?? (actor.kind === "space" ? actor.headerUrl : null),
 );
@@ -239,37 +239,39 @@ async function printPoster(i: number) {
 	{#if unofficial}<meta name="robots" content="noindex" />{:else if ld}{@html jsonLdScript(ld)}{/if}
 </svelte:head>
 
-{#if actor.headerUrl && actor.kind !== 'space'}
-	<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="mt-4 aspect-[21/9] w-full rounded-lg border border-line object-cover sm:aspect-[3/1]" />
-{/if}
-
 <!-- ハコ（箱）のページは段ボールの看板。上から、名前、紹介、リンクと設備、アクセス、声のかけ方。列には分けない（中身の量で左右の釣り合いが崩れるため） -->
 <header class="{actor.kind === 'space' ? 'cardboard mt-6' : 'panel mt-4'} mb-8 p-5 sm:p-6">
-	<!-- 左に顔、その右に名前と @ID、編集とモデレーション。長い名前が折り返さないよう、幅いっぱいに置く -->
-	<div class="flex items-center gap-4">
-		{#if icon}
-			<Picture src={icon} alt="" sizes="6rem" class="h-16 w-16 shrink-0 rounded-full border border-line object-cover sm:h-20 sm:w-20" />
-		{:else}
-			<span class="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-20 sm:w-20" aria-hidden="true">{[...actor.name][0]}</span>
-		{/if}
-		<div class="min-w-0 flex-1">
-			<h1 class="text-[clamp(1.5rem,3vw,2rem)] leading-tight">{actor.name}</h1>
-			<p class="mt-1 text-sm text-muted">
-				@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
-			</p>
-			{#if canEditAsOperator}
-				<div class="mt-2 flex flex-wrap gap-2">
-					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">{actor.hasManager ? '運営として直す' : '運営としてポスターを替える'}</a>
-				</div>
-			{/if}
-			{#if canEdit}
-				<div class="mt-2 flex flex-wrap gap-2">
-					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
-					<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
-				</div>
+	<!-- 名刺の部分は X や Misskey のプロフィールと同じ並び: カードの上辺いっぱいにバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID。
+	     ハコはバナーを出さない（写真は丸い顔に使う）。写真の無い人・団体は、同じ高さの無地の帯 -->
+	{#if actor.kind !== 'space'}
+		<div class="-mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-[11px] bg-surface-2 sm:-mx-6 sm:-mt-6">
+			{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" />{/if}
+		</div>
+	{/if}
+	<div class="flex items-start justify-between gap-3">
+		<!-- バナーに重なる顔は、カードの地の色で縁取る -->
+		<div class="relative shrink-0 rounded-full {actor.kind === 'space' ? '' : '-mt-10 bg-surface p-1 sm:-mt-14'}">
+			{#if icon}
+				<Picture src={icon} alt="" sizes="7rem" class="h-20 w-20 rounded-full border border-line object-cover sm:h-28 sm:w-28" />
+			{:else}
+				<span class="grid h-20 w-20 place-items-center rounded-full border border-line bg-accent-soft font-serif text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...actor.name][0]}</span>
 			{/if}
 		</div>
+		{#if canEdit || canEditAsOperator}
+			<div class="flex flex-wrap justify-end gap-2 {actor.kind === 'space' ? '' : 'mt-3'}">
+				{#if canEdit}
+					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
+					<a href="/@{actor.handle}/moderation" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">モデレーション</a>
+				{:else}
+					<a href="/@{actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">{actor.hasManager ? '運営として直す' : '運営としてポスターを替える'}</a>
+				{/if}
+			</div>
+		{/if}
 	</div>
+	<h1 class="mt-3 text-[clamp(1.5rem,3vw,2rem)] leading-tight">{actor.name}</h1>
+	<p class="mt-1 text-sm text-muted">
+		@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
+	</p>
 	{#if actor.catch}<p class="mt-3 font-serif text-lg text-accent-ink">{actor.catch}</p>{/if}
 	{#if actor.summary}<p class="mt-3 max-w-[34em] whitespace-pre-line">{actor.summary}</p>{/if}
 	{#if unofficial}
