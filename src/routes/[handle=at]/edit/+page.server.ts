@@ -26,6 +26,7 @@ import {
 	listMembers,
 	type ManagedActor,
 	removeMember,
+	setAvatarUrl,
 	setGroup,
 	setHeaderKey,
 	setPosterKeys,
@@ -147,6 +148,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		asOperator,
 		posterOnly,
 		headerUrl: mediaUrl(actor.headerKey),
+		avatarUrl: actor.avatarUrl,
 		posters: actor.posterKeys.map((key) => ({ key, url: `/i/${key}` })),
 		maxPosters: MAX_POSTERS,
 		calendarUrl: actor.calendarUrl ?? "",
@@ -253,6 +255,39 @@ export const actions: Actions = {
 		await setHeaderKey(locals.db, actor.id, key);
 		if (actor.headerKey) await deleteMedia(env.MEDIA, actor.headerKey);
 		return { section: "header", ok: true };
+	},
+	// ハコ・団体の丸いアイコン。人のアイコンはログイン元から写すので、ここでは替えない
+	avatar: async ({ request, locals, params }) => {
+		const { actor } = await editable(locals, params.handle);
+		if (actor.kind === "person") error(404, "見つかりません");
+		const form = await request.formData();
+		const file = form.get("avatar");
+		if (!(file instanceof File) || file.size === 0)
+			return fail(400, { section: "avatar", error: "画像を選んでください" });
+		const ext = IMAGE_TYPES[file.type];
+		if (!ext)
+			return fail(400, { section: "avatar", error: "JPEG / PNG / WebP だけ" });
+		if (file.size > MAX_IMAGE)
+			return fail(400, { section: "avatar", error: "5MB までにしてください" });
+		const key = `avatars/${actor.id}/${shortId()}.${ext}`;
+		await env.MEDIA.put(key, await file.arrayBuffer(), {
+			httpMetadata: { contentType: file.type },
+		});
+		await setAvatarUrl(locals.db, actor.id, mediaUrl(key));
+		// 前のアイコンが R2 にあれば消す（外の URL のままなら何もしない）
+		if (actor.avatarUrl?.startsWith("/i/"))
+			await deleteMedia(env.MEDIA, actor.avatarUrl.slice(3));
+		return { section: "avatar", ok: true };
+	},
+	removeAvatar: async ({ locals, params }) => {
+		const { actor } = await editable(locals, params.handle);
+		if (actor.kind === "person") error(404, "見つかりません");
+		if (actor.avatarUrl) {
+			await setAvatarUrl(locals.db, actor.id, null);
+			if (actor.avatarUrl.startsWith("/i/"))
+				await deleteMedia(env.MEDIA, actor.avatarUrl.slice(3));
+		}
+		return { section: "avatar", ok: true };
 	},
 	// ハコのポスターを 1 枚足す。ページに、会のフライヤーと同じように貼る
 	poster: async ({ request, locals, params }) => {

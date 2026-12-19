@@ -970,6 +970,31 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 		).status,
 		303,
 	);
+	// 作った団体は、丸いアイコンを上げて替えられる。外すと頭文字に戻る。人のページには無い（ログイン元から写す）
+	const upAvatar = (handle) => {
+		const body = new FormData();
+		body.set("avatar", new File(["png"], "icon.png", { type: "image/png" }));
+		return get(`/@${handle}/edit?/avatar`, {
+			method: "POST",
+			cookie: SESSION,
+			headers: { origin: BASE },
+			body,
+		});
+	};
+	assert.equal((await upAvatar("smoke_scene")).status, 200);
+	const sceneIcon = (await json("/api/actors/smoke_scene")).actor.avatarUrl;
+	assert.match(sceneIcon, /^\/i\/avatars\//);
+	assert.equal((await get(sceneIcon)).status, 200);
+	assert.equal(
+		(await post("/@smoke_scene/edit?/removeAvatar", {})).status,
+		200,
+	);
+	assert.equal(
+		(await json("/api/actors/smoke_scene")).actor.avatarUrl ?? null,
+		null,
+	);
+	assert.equal((await get(sceneIcon)).status, 404);
+	assert.equal((await upAvatar("smoke_test")).status, 404);
 	const join = (group, opts) =>
 		post("/@smoke_kept/edit?/group", { group }, { cookie: KEEPER, ...opts });
 	// ハコの管理者でない人、人のページは断る
@@ -1326,7 +1351,7 @@ check(
 		const vacantHtml = await vacant.text();
 		assert.match(vacantHtml, /\?\/poster/);
 		assert.doesNotMatch(vacantHtml, /\?\/profile|\?\/header|見られた数/);
-		for (const action of ["profile", "header", "removeHeader"])
+		for (const action of ["profile", "header", "removeHeader", "removeAvatar"])
 			assert.equal(
 				(await post(`/@smoke_vacant/edit?/${action}`, { name: "空き家" }, opts))
 					.status,

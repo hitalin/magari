@@ -77,10 +77,33 @@ const KIND_WORD: Record<string, string> = {
 		{/if}
 	</div>
 	<p class="mt-2 text-xs text-dim">
-		{#if data.kind === 'space'}店のロゴや外観の写真。ハコ一覧のバナーと、ページの丸いアイコン（中央を丸く切り抜く）と、X で共有したときの画像になります。{:else}ページの上と、X で共有したときの画像になります。{/if}
+		{#if data.kind === 'space'}店のロゴや外観の写真。ハコ一覧のバナーと、ページの丸いアイコン（下でアイコンを上げていないとき。中央を丸く切り抜く）と、X で共有したときの画像になります。{:else}ページの上と、X で共有したときの画像になります。{/if}
 		JPEG / PNG / WebP、5MB まで。
 	</p>
 </section>
+
+{#if !person}
+<section class="mb-12">
+	<div class="section-head"><h2 class="section-sub">アイコン</h2></div>
+	{@render error('avatar')}
+	{#if data.avatarUrl}
+		<img src={data.avatarUrl} alt="" class="mb-3 h-20 w-20 rounded-full border border-line object-cover" />
+	{/if}
+	<div class="flex flex-wrap items-center gap-3">
+		<form method="POST" action="?/avatar" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+			<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required class="input max-w-xs" onchange={(e) => e.currentTarget.form?.requestSubmit()} />
+			<noscript><button type="submit" class="btn">{data.avatarUrl ? '差し替える' : 'アップロード'}</button></noscript>
+		</form>
+		{#if data.avatarUrl}
+			<form method="POST" action="?/removeAvatar"><button type="submit" class="btn">外す</button></form>
+		{/if}
+	</div>
+	<p class="mt-2 text-xs text-dim">
+		名前の左と、会の一覧に出る丸いアイコン。{#if data.kind === 'space'}外すと、写真の中央を丸く切り抜いて出します。{:else}外すと、名前の頭文字になります。{/if}
+		JPEG / PNG / WebP、5MB まで。
+	</p>
+</section>
+{/if}
 
 {/if}
 

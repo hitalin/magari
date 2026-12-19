@@ -303,6 +303,17 @@ export async function setHeaderKey(
 		.where(eq(actors.id, actorId));
 }
 
+export async function setAvatarUrl(
+	db: Db,
+	actorId: string,
+	avatarUrl: string | null,
+) {
+	await db
+		.update(actors)
+		.set({ avatarUrl, updatedAt: new Date() })
+		.where(eq(actors.id, actorId));
+}
+
 export async function setPosterKeys(
 	db: Db,
 	actorId: string,
