@@ -327,6 +327,7 @@ h4,
 	   広い画面では日付を線の左の列に出す。狭い画面では線の右、カードの上 */
 	.day {
 		position: relative;
+		margin-bottom: 2.5rem;
 		padding-left: 1.25rem;
 	}
 	.day::before {
@@ -810,6 +811,123 @@ h4,
 			var(--color-surface-2) 50%,
 			transparent
 		);
+	}
+	/* プロフィールの見せ方のタブ。X や Misskey と同じく、幅いっぱいに等分し、選んでいるタブの下に線を一本 */
+	.profile-tabs {
+		display: flex;
+		border-bottom: 1px solid var(--color-line);
+		font-size: 0.95rem;
+		font-weight: 700;
+	}
+	.profile-tabs > a {
+		position: relative;
+		flex: 1;
+		padding: 0.9rem 0.25rem;
+		text-align: center;
+		white-space: nowrap;
+		color: var(--color-muted);
+		transition:
+			color 0.15s,
+			background-color 0.15s;
+	}
+	.profile-tabs > a:hover {
+		color: var(--color-text);
+		background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+	}
+	.profile-tabs > a[aria-current] {
+		color: var(--color-text);
+	}
+	.profile-tabs > a[aria-current]::after {
+		content: "";
+		position: absolute;
+		bottom: -1px;
+		left: 50%;
+		width: 3.5rem;
+		height: 3px;
+		border-radius: 999px;
+		background: var(--color-accent);
+		transform: translateX(-50%);
+	}
+	/* プロフィールのタブの中身（.profile-feed）。X や Misskey のタイムラインと同じく、会を 1 件ずつのカードにせず、
+	   名刺のカードと同じ半透明の 1 枚に罫線で区切って流す。縦の点線は引かず、日付は左右に線を引いた小さな区切りにする */
+	.profile-feed .day {
+		display: block;
+		margin-bottom: 0;
+		padding-left: 0;
+	}
+	.profile-feed .day::before,
+	.profile-feed .day + .day::after {
+		content: none;
+	}
+	.profile-feed .day > .rule-list {
+		padding-left: 0;
+	}
+	.profile-feed .day-rule {
+		position: static;
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin: 0;
+		padding-block: 1rem 0.75rem;
+		font-family: var(--font-sans);
+		font-size: var(--text-meta);
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		color: var(--color-muted);
+		container-type: normal;
+	}
+	.profile-feed :target > .day-rule {
+		color: var(--color-accent-ink);
+	}
+	.profile-feed .day-rule::before,
+	.profile-feed .day-rule::after {
+		content: "";
+		position: static;
+		z-index: auto;
+		flex: 1;
+		width: auto;
+		height: 1px;
+		border-radius: 0;
+		background: var(--color-line);
+		backdrop-filter: none;
+		mask-image: none;
+	}
+	.profile-feed .day-week {
+		display: inline;
+		margin-left: 0.5em;
+		font-size: inherit;
+	}
+	.profile-feed .rule-list.times {
+		gap: 0;
+		overflow: hidden;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+		backdrop-filter: blur(15px);
+	}
+	.profile-feed .rule-list.times > .row {
+		padding: 0.9rem 1rem;
+		border: 0;
+		border-bottom: 1px solid var(--color-line);
+		border-radius: 0;
+		background: transparent;
+	}
+	.profile-feed .rule-list.times > .row:last-child {
+		border-bottom: 0;
+	}
+	@media (hover: hover) {
+		.profile-feed .rule-list.times > .row:hover {
+			background: color-mix(in srgb, var(--color-text) 5%, transparent);
+		}
+	}
+	.profile-feed .rule-list.times > a.row:active {
+		background: color-mix(in srgb, var(--color-text) 5%, transparent);
+	}
+	/* カレンダーの切り替えと前後のボタンも、名刺のカードと同じく端まで丸くする */
+	.profile-feed .btn,
+	.profile-feed .views,
+	.profile-feed .views > button {
+		border-radius: 999px;
 	}
 	/* バナーの写真は、下端へ向けて暗く沈める（Misskey のバナーと同じ） */
 	.profile-fade {

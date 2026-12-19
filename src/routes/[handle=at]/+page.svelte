@@ -393,16 +393,17 @@ async function printPoster(i: number) {
 	</dialog>
 {/if}
 
-<!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。狭い画面では 4 つが 1 行に入るよう、左右を詰める -->
-<div class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-	<nav class="views max-w-full overflow-x-auto whitespace-nowrap" aria-label="見せ方">
-		{#each tabs as t (t.id)}
-			<a href="?tab={t.id}" class="max-sm:px-[0.6rem]" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
-		{/each}
-	</nav>
-	{#if tab === 'wall'}<FlyerFilter />{/if}
-</div>
+<!-- 切り替えても、見ている位置は動かさない。戻るボタンでタブをたどらせない。
+     タブは X や Misskey のプロフィールと同じ: 幅いっぱいに等分して、選んでいるタブの下に線を一本（.profile-tabs） -->
+<nav class="profile-tabs mb-6" aria-label="見せ方">
+	{#each tabs as t (t.id)}
+		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
+	{/each}
+</nav>
+{#if tab === 'wall'}<div class="mb-6 flex justify-end"><FlyerFilter /></div>{/if}
 
+<!-- タブの中身も X や Misskey に寄せる（.profile-feed）: 一覧は罫線で区切った 1 枚の流れ、フライヤーは升に詰めたメディア欄 -->
+<div class="profile-feed">
 {#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
 	<section class="mb-12" aria-label="間取り">
@@ -441,12 +442,12 @@ async function printPoster(i: number) {
 	</section>
 {:else if tab === 'wall'}
 	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->
-	<section class="mb-12 pt-4">
+	<section class="mb-12">
 		<h2 class="sr-only">フライヤー</h2>
 		{#if flyers.length === 0}
 			<Empty title={wallView.uploaded && upcoming.length ? '画像のフライヤーを上げた間は、まだありません。' : 'これからの間はまだありません。'} />
 		{:else}
-			<FlyerWall events={flyers} columns={wallView.cols} collapse={false} />
+			<FlyerWall events={flyers} columns={wallView.cols} collapse={false} tiles />
 		{/if}
 	</section>
 {:else}
@@ -476,6 +477,7 @@ async function printPoster(i: number) {
 		</section>
 	{/if}
 {/if}
+</div>
 
 {#if actor.body}
 	<section id="about" class="mb-12 max-w-[40em] scroll-mt-20">
