@@ -83,12 +83,13 @@ async function unlink(id: string) {
 		{#if items.length === 0}
 			<Empty title={empty} />
 		{:else}
-			<div class="rule-list">
+			<!-- みんなの一覧やプロフィールと同じ、半透明の 1 枚に罫線で区切った流れ。行はつぶやきの形で、上に日時、その下に題、さらに下に札と操作 -->
+			<div class="rule-list times">
 				{#each items as e (e.id)}
 					<div class="row">
-						<span class="text-xs tabular-nums text-muted">{formatWhen(e).replace(' ', '\n')}</span>
-						<span class="min-w-0">
-							<a href="/e/{e.id}/edit" class="block font-serif text-md font-bold hover:text-accent-ink">{e.title}</a>
+						<span class="block text-sm tabular-nums leading-snug text-muted">{formatWhen(e)}</span>
+						<span class="block min-w-0">
+							<a href="/e/{e.id}/edit" class="mt-0.5 block font-serif text-md font-bold leading-snug hover:text-accent-ink">{e.title}</a>
 							<span class="mt-1 flex flex-wrap gap-2 text-xs text-muted">
 								<!-- 下書きは見出しで分かり、公開は既定なので、札は中止だけ -->
 								{#if e.status === 'cancelled'}<span class="chip chip-plain">中止</span>{/if}
