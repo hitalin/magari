@@ -93,7 +93,7 @@ $effect(() => {
 	<h2 class="sr-only">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
 {/if}
 
-<div class="overflow-hidden rounded-md border border-line bg-surface/60">
+<div class="overflow-hidden rounded-lg border border-line bg-surface/50 backdrop-blur-[15px]">
 	<div class="grid grid-cols-7 border-b border-line text-center">
 		{#each WEEKDAYS as w, i (w)}
 			<div class="label py-2 {i === 0 ? 'text-accent-ink' : ''}">{w}</div>
