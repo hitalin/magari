@@ -858,7 +858,7 @@ h4,
 	.cardboard:nth-child(4n + 3)::before {
 		--tape-tilt: -0.4deg;
 	}
-	/* 壁に貼ったフライヤー。会ごとの傾き（--tilt）で貼り、上辺をマスキングテープで留める */
+	/* 壁に貼ったフライヤー。会ごとの傾き（--tilt）で貼り、上辺をガムテープで留める */
 	.flyer-pin {
 		position: relative;
 		display: block;
@@ -889,12 +889,9 @@ h4,
 		left: 50%;
 		width: min(42%, 96px);
 		height: 18px;
-		background-color: rgb(236 226 200 / 0.78);
-		background-image: repeating-linear-gradient(
-			90deg,
-			rgb(255 255 255 / 0.18) 0 1px,
-			transparent 1px 4px
-		);
+		background-color: var(--color-accent);
+		background-image: var(--tape-weave), var(--tape-sheen);
+		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
 		clip-path: polygon(
 			2% 0,
 			98% 0,
