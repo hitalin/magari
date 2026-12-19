@@ -288,10 +288,9 @@ export const actions: Actions = {
 		}
 		return { section: "avatar", ok: true };
 	},
-	// ハコのポスターを 1 枚足す。ページに、会のフライヤーと同じように貼る
+	// ポスターを 1 枚足す（人・団体・ハコのどのページにも）。ページに、会のフライヤーと同じように貼る
 	poster: async ({ request, locals, params }) => {
 		const { actor } = await editable(locals, params.handle, true);
-		if (actor.kind !== "space") error(404, "見つかりません");
 		const form = await request.formData();
 		const file = form.get("poster");
 		if (!(file instanceof File) || file.size === 0)
@@ -328,7 +327,7 @@ export const actions: Actions = {
 	removePoster: async ({ request, locals, params }) => {
 		const { actor } = await editable(locals, params.handle, true);
 		const key = str(await request.formData(), "key");
-		// 消すのは、このハコに貼ってある画像だけ
+		// 消すのは、このページに貼ってある画像だけ
 		if (actor.posterKeys.includes(key)) {
 			await setPosterKeys(
 				locals.db,
