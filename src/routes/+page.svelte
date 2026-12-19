@@ -115,7 +115,7 @@ const WORDS = [
 		</div>
 		{#if data.open.length}
 			<section class="day mb-10">
-				<h3 class="day-rule day-now mb-3">今開いている<span class="day-dash" aria-hidden="true"></span></h3>
+				<h3 class="day-rule day-now mb-3"><span class="day-dash" aria-hidden="true"></span>今開いている<span class="day-dash" aria-hidden="true"></span></h3>
 				<div class="rule-list times">
 					{#each data.open as event (event.id)}
 						<EventRow {event} />
@@ -126,7 +126,7 @@ const WORDS = [
 		{#if today.length}
 			<!-- 日付ではなく「今日これから」と言う（トップに出すのは今日のぶんだけ） -->
 			<section class="day mb-10">
-				<h3 class="day-rule mb-3">今日これから<span class="day-dash" aria-hidden="true"></span></h3>
+				<h3 class="day-rule mb-3"><span class="day-dash" aria-hidden="true"></span>今日これから<span class="day-dash" aria-hidden="true"></span></h3>
 				<div class="rule-list times">
 					{#each today as event (event.id)}
 						<EventRow {event} />

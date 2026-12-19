@@ -47,6 +47,8 @@
 
 	--spacing-header: 64px;
 	--container-content: 56rem;
+	/* 会の流れを読むページ（みんなの一覧、プロフィール）の幅。X のタイムラインの列（600px）と同じくらい */
+	--container-feed: 40rem;
 }
 
 :root {
@@ -323,7 +325,7 @@ h4,
 		background: var(--color-surface-2);
 	}
 
-	/* 日ごとの並び（タイムライン）: 日付はどの幅でも一覧の上の行で、その右に同じ行で破線を引く。
+	/* 日ごとの並び（タイムライン）: 日付はどの幅でも一覧の上の行のまんなかで、その左右に同じ行で破線を引く。
 	   縦の点線と、日付ごとの点は置かない */
 	.day {
 		position: relative;
@@ -340,11 +342,11 @@ h4,
 		z-index: 2;
 		padding-block: 0.75rem 0.25rem;
 		margin-top: -0.75rem;
-		/* 日付の右に、同じ行で路面の破線を引く（.day-dash） */
+		/* 日付は行のまんなか。その左右に、同じ行で路面の破線を引く（.day-dash） */
 		display: flex;
 		align-items: center;
 	}
-	/* 日付の区切りの破線。日付の右から行の端まで。細く、右へ向けて消す */
+	/* 日付の区切りの破線。日付の左右から行の端まで。細く、端へ向けて消す */
 	.day-dash {
 		flex: 1;
 		height: 1px;
@@ -355,6 +357,11 @@ h4,
 			transparent 14px 24px
 		);
 		mask-image: linear-gradient(to right, #000 60%, transparent);
+	}
+	.day-dash:first-child {
+		order: -2;
+		margin-inline: 0 1rem;
+		mask-image: linear-gradient(to left, #000 60%, transparent);
 	}
 	/* 残っている日付の下を通るカードは、ナビと同じくぼかしで溶かす（下端へ向けて消えるので帯に見えない）。
 	   地の色は、貼り付いている間だけ敷く（いつも敷くと、アスファルトの上で帯に見える）。

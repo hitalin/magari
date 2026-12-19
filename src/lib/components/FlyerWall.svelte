@@ -13,14 +13,11 @@ let {
 	events,
 	collapse = true,
 	columns = 4,
-	tiles = false,
 }: {
 	events: EventSummary[];
 	collapse?: boolean;
 	// デスクトップでの列の数（狭い画面は幅に入るだけ）
 	columns?: number;
-	// X や Misskey のメディア欄のように、傾けずテープも貼らず、同じ大きさの升に詰めて並べる
-	tiles?: boolean;
 } = $props();
 
 const items = $derived.by(() => {
@@ -39,7 +36,7 @@ const items = $derived.by(() => {
 const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 </script>
 
-<div class="wall" class:tiles style="--cols: {columns}">
+<div class="wall" style="--cols: {columns}">
 	{#each items as { key, item } (item.kind === 'event' ? item.event.id : `g-${key}-${item.actor.handle}`)}
 		{#if item.kind === 'event'}
 			{@const e = item.event}
@@ -84,32 +81,5 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 			grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
 			column-gap: calc(7.5rem / var(--cols, 4));
 		}
-	}
-	/* 升に詰める並べ方。どの升も自動のビラと同じ A 判の縦横比にし、上げた画像は升いっぱいに切り抜く */
-	.wall.tiles {
-		gap: 4px;
-		overflow: hidden;
-		border-radius: var(--radius-lg);
-	}
-	.wall.tiles > :global(a.flyer-pin) {
-		aspect-ratio: 1 / 1.414;
-		overflow: hidden;
-		transform: none;
-		box-shadow: none;
-		animation: none;
-		transition: filter 0.15s;
-	}
-	.wall.tiles > :global(a.flyer-pin::before) {
-		content: none;
-	}
-	.wall.tiles > :global(a.flyer-pin img) {
-		height: 100%;
-		object-fit: cover;
-	}
-	.wall.tiles > :global(a.flyer-pin:is(:hover, :focus-visible)) {
-		filter: brightness(1.12);
-	}
-	.wall.tiles > :global(a.flyer-pin:focus-visible) {
-		outline-offset: -3px;
 	}
 </style>

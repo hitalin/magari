@@ -157,7 +157,7 @@ export const snapshot: Snapshot = {
 {/if}
 {#if openEvents.length}
 	<section class="day mb-10">
-		<h2 class="day-rule day-now mb-3">今開いている<span class="day-dash" aria-hidden="true"></span></h2>
+		<h2 class="day-rule day-now mb-3"><span class="day-dash" aria-hidden="true"></span>今開いている<span class="day-dash" aria-hidden="true"></span></h2>
 		<div class="rule-list times">
 			{#each openEvents as event (event.id)}
 				<EventRow {event} />

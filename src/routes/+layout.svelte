@@ -144,6 +144,8 @@ const onScroll = () => {
 // 途中までスクロールした位置で開き直したときも、最初から敷く
 $effect(onScroll);
 const EVENT_VIEWS = ["/events", "/wall", "/calendar"];
+// 会の流れを読むページは、X のタイムラインと同じくらいの幅に絞る（フライヤーの壁とカレンダーは、幅が要るので絞らない）
+const FEED_ROUTES = ["/events", "/[handle=at]", "/[handle=at]/past"];
 const isActive = (href: string) =>
 	(href === "/events" ? EVENT_VIEWS : [href]).some((p) =>
 		page.url.pathname.startsWith(p),
@@ -234,7 +236,7 @@ const wordless = $derived(
 
 <Graffiti />
 
-<main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" data-restores={filterItems ? '' : undefined}>
+<main id="main" class="mx-auto {FEED_ROUTES.includes(page.route.id ?? '') ? 'max-w-feed' : 'max-w-content'} px-4 pt-6 pb-20" data-restores={filterItems ? '' : undefined}>
 	{#if offline}
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}

@@ -37,13 +37,13 @@ const events = $derived(once ? firstOfRepeats(filtered) : filtered);
 <EventViews>
 <FlyerFilter />
 </EventViews>
-<section>
+<section class="pt-4">
 	<!-- 見出しは上の切り替え（EventViews）の「フライヤー」が兼ねる。読み上げにだけ残す -->
 	<h1 class="sr-only">フライヤー</h1>
 	{#if events.length === 0}
 		<Empty title={emptyTitle(uploaded ? '画像のフライヤーを上げた間は、まだありません。' : area.length ? `${area.join('・')}では、まだ誰もくねくねしていません。` : 'まだ誰もくねくねしていません。', true)} />
 	{:else}
 		<!-- まとめのビラも自動のビラなので、画像だけのときは畳まない -->
-		<FlyerWall {events} columns={cols} collapse={!uploaded} tiles />
+		<FlyerWall {events} columns={cols} collapse={!uploaded} />
 	{/if}
 </section>

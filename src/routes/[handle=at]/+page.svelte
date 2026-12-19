@@ -407,7 +407,7 @@ async function printPoster(i: number) {
 </nav>
 {#if tab === 'wall'}<div class="mb-6 flex justify-end"><FlyerFilter /></div>{/if}
 
-<!-- タブの中身も X や Misskey に寄せる: 一覧は日ごとに罫線で区切った 1 枚の流れ、フライヤーは升に詰めたメディア欄。.feed は中の道具（ボタン）を丸くする -->
+<!-- タブの中身も X や Misskey に寄せる: 一覧は日ごとに罫線で区切った 1 枚の流れ（フライヤーは、テープで貼った壁のまま）。.feed は中の道具（ボタン）を丸くする -->
 <div class="feed">
 {#if tab === 'plan'}
 	<!-- 間取り: ハコの中の区画。間はこのどれかで開かれる -->
@@ -447,12 +447,12 @@ async function printPoster(i: number) {
 	</section>
 {:else if tab === 'wall'}
 	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->
-	<section class="mb-12">
+	<section class="mb-12 pt-4">
 		<h2 class="sr-only">フライヤー</h2>
 		{#if flyers.length === 0}
 			<Empty title={wallView.uploaded && upcoming.length ? '画像のフライヤーを上げた間は、まだありません。' : 'これからの間はまだありません。'} />
 		{:else}
-			<FlyerWall events={flyers} columns={wallView.cols} collapse={false} tiles />
+			<FlyerWall events={flyers} columns={wallView.cols} collapse={false} />
 		{/if}
 	</section>
 {:else}
