@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import { redirect } from "@sveltejs/kit";
 import { cardKeys } from "#lib/card.ts";
+import { getActorByHandle } from "#lib/server/events.ts";
 import {
 	deleteMyData,
+	listHostedEventIds,
 	listManagedActorIds,
 	listMyEvents,
 	requireLogin,
@@ -22,13 +24,21 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 	// 店の X でハコを引き取っただけの人は、自分のページ（人）を持たない
 	const session = requireLogin(locals);
 	const actor = locals.actor;
-	const [actorIds, accounts, managed] = await Promise.all([
+	const [actorIds, accounts, managed, profile, mine] = await Promise.all([
 		listManagedActorIds(locals.db, session.user.id, actor, env.ADMIN_HANDLE),
 		locals.auth.api.listUserAccounts({ headers: request.headers }),
 		listManagedActors(locals.db, session.user.id),
+		actor ? getActorByHandle(locals.db, actor.handle) : null,
+		actor ? listHostedEventIds(locals.db, actor.id) : null,
 	]);
 	const all = await listMyEvents(locals.db, session.user.id, actorIds);
 	const now = Date.now();
+	// 自分が主催の、公開か「ページだけ」の会は、自分のページ（/@handle）に並ぶので、ここでは繰り返さない。
+	// 出すのは、そこに並ばない会: 下書き、URL 限定、管理しているハコ・団体の会（自分が主催に入っていないもの）
+	const rest = all.filter(
+		(e) =>
+			e.status !== "draft" && (e.visibility === "unlisted" || !mine?.has(e.id)),
+	);
 	const toItem = (e: (typeof all)[number]) => ({
 		id: e.id,
 		title: e.title,
@@ -41,6 +51,8 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 	});
 	return {
 		actor,
+		// 上のカードは自分のページと同じ名刺のカード。そのバナーの写真
+		headerUrl: profile?.headerUrl ?? null,
 		// 自分のページが無い人に出す、ログインしたアカウントの名前と顔
 		account: { name: session.user.name, image: session.user.image ?? null },
 		managed,
@@ -60,16 +72,12 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 			detail: a.providerId === "miauth" ? `@${a.accountId}` : null,
 		})),
 		drafts: all.filter((e) => e.status === "draft").map(toItem),
-		upcoming: all
-			.filter(
-				(e) => e.status !== "draft" && e.startsAt.getTime() >= now - 86_400_000,
-			)
+		upcoming: rest
+			.filter((e) => e.startsAt.getTime() >= now - 86_400_000)
 			.reverse()
 			.map(toItem),
-		past: all
-			.filter(
-				(e) => e.status !== "draft" && e.startsAt.getTime() < now - 86_400_000,
-			)
+		past: rest
+			.filter((e) => e.startsAt.getTime() < now - 86_400_000)
 			.map(toItem),
 	};
 };

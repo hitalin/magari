@@ -1,7 +1,7 @@
 <script lang="ts">
 import { authClient } from "#lib/auth-client.ts";
-import Empty from "#lib/components/Empty.svelte";
 import MisskeyForm from "#lib/components/MisskeyForm.svelte";
+import Picture from "#lib/components/Picture.svelte";
 import PushToggle from "#lib/components/PushToggle.svelte";
 import { formatWhen } from "#lib/date.ts";
 import { MISSKEY_ICON, SNS_ICON } from "#lib/sns.ts";
@@ -52,37 +52,37 @@ async function unlink(id: string) {
 
 <svelte:head><title>自分 | イベントカレンダー◱</title></svelte:head>
 
-<header class="panel mt-4 mb-8 p-6 sm:p-8">
-	<div class="flex items-start gap-5">
-		{#if face}
-			<img src={face} alt="" class="h-20 w-20 shrink-0 rounded-full border border-line object-cover sm:h-24 sm:w-24" />
-		{:else}
-			<span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border border-line bg-accent-soft font-serif text-3xl text-accent-ink sm:h-24 sm:w-24" aria-hidden="true">{[...name][0] ?? ''}</span>
-		{/if}
-		<div class="min-w-0">
-			<p class="label">自分</p>
-			<h1 class="mt-1 text-2xl">{name}</h1>
-			{#if data.actor}<p class="text-sm text-muted">@{data.actor.handle}</p>{/if}
+<!-- 自分のページ（/@handle）と同じ名刺のカード（.profile-card）: 上辺にバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID -->
+<header class="profile-card mt-6 mb-8 p-5 sm:p-6">
+	<div class="kraft relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
+		{#if data.headerUrl}<Picture src={data.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" /><span class="profile-fade"></span>{/if}
+	</div>
+	<div class="flex items-start justify-between gap-3">
+		<div class="kraft relative -mt-10 shrink-0 rounded-full p-1 sm:-mt-14">
+			{#if face}
+				<img src={face} alt="" class="h-20 w-20 rounded-full object-cover sm:h-28 sm:w-28" />
+			{:else}
+				<span class="grid h-20 w-20 place-items-center rounded-full bg-surface font-serif text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...name][0] ?? ''}</span>
+			{/if}
+		</div>
+		<div class="mt-3 flex flex-wrap justify-end gap-2">
+			<!-- 開ける入口はナビの「まがり」だけ。ログインにまつわるもの（パスキー）は下の「ログイン方法」にまとめる -->
+			{#if data.actor}
+				<a href="/@{data.actor.handle}" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">自分のページ ›</a>
+				<a href="/@{data.actor.handle}/edit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ページを編集</a>
+			{/if}
+			{#if data.isAdmin}<a href="/admin" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">運営の画面 ›</a>{/if}
+			<form method="POST" action="/logout"><button type="submit" class="btn px-2 py-2 text-xs sm:px-3 sm:text-sm">ログアウト</button></form>
 		</div>
 	</div>
-	<div class="mt-5 flex flex-wrap gap-2">
-		<!-- 開ける入口はナビの「まがり」だけ。ログインにまつわるもの（パスキー）は下の「ログイン方法」にまとめる -->
-		{#if data.actor}
-			<a href="/@{data.actor.handle}" class="btn">自分のページ ›</a>
-			<a href="/@{data.actor.handle}/edit" class="btn">ページを編集</a>
-		{/if}
-		{#if data.isAdmin}<a href="/admin" class="btn">運営の画面 ›</a>{/if}
-		<form method="POST" action="/logout"><button type="submit" class="btn">ログアウト</button></form>
-	</div>
+	<h1 class="mt-3 text-[clamp(1.5rem,3vw,2rem)] leading-tight">{name}</h1>
+	<p class="mt-1 text-sm text-muted">{#if data.actor}@{data.actor.handle} · {/if}自分</p>
 	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分の名前で間を開けるときに、<a href="/welcome?next=/me" class="underline underline-offset-2 hover:text-accent-ink">自分のページ</a>を作ります。</p>{/if}
 </header>
 
-{#snippet list(title: string, items: typeof data.upcoming, empty: string)}
+{#snippet list(title: string, items: typeof data.drafts)}
 	<section class="mb-10">
 		<div class="section-head"><h2 class="section-sub">{title}</h2><span class="chip">{items.length} 間</span></div>
-		{#if items.length === 0}
-			<Empty title={empty} />
-		{:else}
 			<!-- みんなの一覧やプロフィールと同じ、半透明の 1 枚に罫線で区切った流れ。行はつぶやきの形で、上に日時、その下に題、さらに下に札と操作 -->
 			<div class="rule-list times">
 				{#each items as e (e.id)}
@@ -102,13 +102,14 @@ async function unlink(id: string) {
 					</div>
 				{/each}
 			</div>
-		{/if}
 	</section>
 {/snippet}
 
-{@render list('これからの間', data.upcoming, 'まだくねくねしていません。上の「まがり」から開けられます。')}
-{#if data.drafts.length}{@render list('下書き', data.drafts, '')}{/if}
-{#if data.past.length}{@render list('これまでの間', data.past, '')}{/if}
+<!-- 自分が主催の公開の会は、自分のページ（上の「自分のページ ›」）に並ぶので、ここでは繰り返さない。
+     出すのは、そこに並ばない会だけ: 下書き、URL 限定、管理しているハコ・団体の会。自分のページの無い人には、ぜんぶ出る -->
+{#if data.drafts.length}{@render list('下書き', data.drafts)}{/if}
+{#if data.upcoming.length}{@render list(data.actor ? '自分のページに出ていない間' : 'これからの間', data.upcoming)}{/if}
+{#if data.past.length}{@render list(data.actor ? '自分のページに出ていない、これまでの間' : 'これまでの間', data.past)}{/if}
 
 <section class="mb-10">
 	<div class="section-head">

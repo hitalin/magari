@@ -355,6 +355,18 @@ export async function listMyEvents(
 	}));
 }
 
+// そのページ（Actor）が主催に入っている会の ID。/me で、自分のページに並んでいる会を見分けるのに使う
+export async function listHostedEventIds(
+	db: Db,
+	actorId: string,
+): Promise<Set<string>> {
+	const rows = await db
+		.select({ id: eventHosts.eventId })
+		.from(eventHosts)
+		.where(eq(eventHosts.actorId, actorId));
+	return new Set(rows.map((r) => r.id));
+}
+
 // 自分が編集できる会（作成者か主催者。取り込んだ会は不可）
 export async function getEditableEvent(
 	db: Db,
